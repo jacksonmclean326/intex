@@ -25,6 +25,11 @@ jobs:
           npm ci
           npm run build
 
+      - name: Apply database migrations
+        run: npm run db:migrate
+        env:
+          DATABASE_URL: ${{ secrets.DATABASE_URL }}
+
       - name: Prepare Elastic Beanstalk bundle
         run: |
           printf 'web: npm run start:prod\n' > Procfile

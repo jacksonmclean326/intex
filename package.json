@@ -6,6 +6,7 @@
   "scripts": {
     "build": "ng build --configuration=production",
     "db:seed": "tsx ./src/db/seed/main.ts",
+    "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:pull": "drizzle-kit pull",
     "start": "ng serve",

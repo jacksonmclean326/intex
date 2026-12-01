@@ -39,11 +39,23 @@ The deployment workflow requires these repository **Actions secrets** in
 | `EB_APPLICATION_NAME`   | Elastic Beanstalk application name.                                            |
 | `EB_ENVIRONMENT_NAME`   | Elastic Beanstalk environment to update.                                       |
 | `EB_DEPLOY_BUCKET`      | S3 bucket for Elastic Beanstalk application version bundles.                   |
+| `DATABASE_URL`          | PostgreSQL connection string used by the deployment workflow to apply migrations. |
 
 The deployment identity needs permission to upload bundles to the deployment
 bucket and create/update Elastic Beanstalk application versions and environments.
-The deployment workflow still uses a self-hosted runner labeled `linux` and
-`build`; configure a matching runner before triggering a deployment.
+The deployment workflow applies checked-in Drizzle migrations with
+`npm run db:migrate` before updating Elastic Beanstalk. Review and commit each
+migration before deploying; migrations run before the app rollout, so schema
+changes should remain compatible with the currently running app if deployment
+later fails.
+
+The workflow uses a self-hosted runner labeled `linux` and `build` because the
+production database is private. The runner must have network access to the
+database (for example, run it in the database VPC and allow its security group
+to connect on PostgreSQL's port). The runner is not needed for Elastic Beanstalk
+or S3 access by themselves; those AWS API calls can run on a GitHub-hosted
+runner. If database access is later provided securely to GitHub-hosted runners,
+the deployment job can switch to `ubuntu-latest`.
 
 Configure these application environment variables in the Elastic Beanstalk environment (they are runtime configuration, not workflow secrets):
 

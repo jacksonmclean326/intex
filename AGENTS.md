@@ -5,3 +5,5 @@ For all backend procedures, make it a procedure using the template pattern of ot
 Always defer archetectural questions or other reasons to doubt to the user and never infer information or hallicinate. Use native mat materials with proper style overrides in materials.scss or in the local stylesheet as needed. To aviod a sloppy looking site, strive for simplicity and ease of use of filling in every spot with random boxes/information. Seek to maintain a highly responsive page (minus the admin layout pages) and strive for simplicity and readibility in the css and html.
 
 Never modify the schema without consulting the user first
+
+Make sure to always check prettier and eslint before finsishing as those tests are required to pass
