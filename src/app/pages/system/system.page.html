@@ -1,0 +1,14 @@
+<!-- fhss-synced-file -->
+
+@let title = config.title;
+@let message = config.message;
+@let image = config.image;
+
+<div class="container">
+  @if (image) {
+    <img [src]="`/system/${image}`" [alt]="title" />
+  }
+  <h1>{{ title ?? 'Application Error' }}</h1>
+  <p>{{ message ?? 'Oops! Something went wrong!' }}</p>
+  <a matButton="filled" href="/">Go back home</a>
+</div>

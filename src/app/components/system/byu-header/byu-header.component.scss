@@ -1,0 +1,328 @@
+// fhss-synced-file
+
+$byu-primary-background: #ffffff;
+$byu-secondary-background: #002e5d;
+$byu-accent-background: #0047ba;
+
+$byu-primary-color: #141414;
+$byu-secondary-color: #002e5d;
+$byu-muted-color: #666666;
+$byu-accent-color: #ffffff;
+
+$byu-info: #1fb3d1;
+$byu-success: #10a170;
+$byu-warning: #ffb700;
+$byu-error: #e61744;
+
+:host {
+  display: block;
+  container: byu-header-container / inline-size;
+  z-index: 999;
+}
+
+.skip-to-main-content {
+  position: fixed;
+  top: 1em;
+  left: 1em;
+  transform: translateX(-200%);
+  z-index: 1000;
+
+  background-color: $byu-accent-background;
+  color: $byu-accent-color;
+  border-radius: 2px;
+  padding: 0.5em 1em;
+  text-decoration: none;
+
+  &:focus,
+  &:focus-visible,
+  &:active {
+    transform: translateX(0);
+  }
+}
+
+.signin {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  font-size: 16px;
+  color: $byu-accent-color;
+  cursor: pointer;
+
+  .signin-icon {
+    display: flex;
+    margin-right: 0px;
+    align-items: center;
+    height: 20px;
+    width: 20px;
+  }
+
+  .signin-link {
+    text-decoration: none;
+  }
+}
+
+header {
+  color: $byu-accent-color;
+  position: relative;
+
+  --padding: 16px;
+  --logo-extra-padding: 5px;
+  --logo-width: 100px;
+  --title-gap: 8px;
+
+  --item-padding-block: 16px;
+  --item-padding-inline: 22px;
+  --item-padding: var(--item-padding-block) var(--item-padding-inline);
+
+  --dropdown-arrow-width: 6px;
+
+  --sqrt2: 1.414;
+
+  button {
+    background-color: transparent;
+    border: none;
+  }
+
+  .top {
+    background-color: $byu-secondary-background;
+    display: flex;
+    align-items: center;
+    padding: var(--padding);
+    padding-left: 0;
+
+    .logo {
+      width: var(--logo-width);
+      height: 25px;
+      margin-inline: var(--logo-extra-padding);
+      background-image: url('../../../../../public/system/BYU_monogram_white@2x.png');
+      background-size: cover;
+      background-position: center;
+    }
+
+    .hamburger {
+      display: none;
+    }
+
+    .titles {
+      display: flex;
+      flex-direction: column;
+      gap: var(--title-gap);
+      padding-left: var(--padding);
+      border-left: 1px solid rgba(255, 255, 255, 0.25);
+      margin-right: auto;
+
+      .breadcrumbs {
+        byu-header-link {
+          display: inline;
+
+          &:not(:first-child) {
+            padding-left: 10px;
+          }
+
+          &:not(:last-child) {
+            padding-right: 10px;
+            border-right: 1px solid rgba(255, 255, 255, 0.25);
+          }
+        }
+
+        &:empty {
+          display: none;
+        }
+      }
+    }
+  }
+
+  .bottom {
+    box-shadow: 0px 3px 10px 0px rgba(204, 197, 197, 0.5);
+    background-color: $byu-primary-background;
+
+    nav {
+      display: flex;
+      flex-direction: row;
+      flex-wrap: wrap;
+      padding-left: calc(
+        var(--logo-width) + 2 * var(--logo-extra-padding) +
+          var(--padding) - var(--item-padding-inline)
+      );
+
+      .signin {
+        display: none;
+      }
+
+      .nav-item {
+        display: block;
+        transition: all 0.25s;
+        text-decoration: none;
+
+        &:hover {
+          box-shadow: inset 0 -5px 0 0 #002e5d;
+          background-color: #f1f1f1;
+        }
+
+        .nav-item-content {
+          display: inline-block;
+          padding: var(--item-padding);
+          font-size: 16px;
+          text-decoration: none;
+          font-family: inherit;
+          color: #002e5d;
+        }
+
+        &.dropdown {
+          position: relative;
+
+          &.active {
+            box-shadow: inset 0 -5px 0 0 #002e5d;
+          }
+
+          .nav-item-content {
+            position: relative;
+            padding-right: calc(
+              var(--item-padding-inline) + var(--dropdown-arrow-width) *
+                var(--sqrt2)
+            );
+            cursor: pointer;
+          }
+
+          .nav-item-content::after {
+            content: '';
+            width: var(--dropdown-arrow-width);
+            aspect-ratio: 1 / 1;
+            border-bottom: 2px solid $byu-secondary-color;
+            border-right: 2px solid $byu-secondary-color;
+            position: absolute;
+            right: calc(
+              (
+                  var(--item-padding-inline) + var(--dropdown-arrow-width) *
+                    var(--sqrt2)
+                ) /
+                2
+            );
+            top: 50%;
+            transform-origin: 75% 75%;
+            transform: translateY(-75%) rotate(45deg);
+            transition: transform 200ms ease-in-out;
+          }
+
+          &.open .nav-item-content::after {
+            transform: translateY(-75%) rotate(225deg);
+          }
+
+          .dropdown-item-menu {
+            position: absolute;
+            background: $byu-primary-background;
+            z-index: 1000;
+            top: calc(100% - 5px);
+            padding: 0;
+            width: max-content;
+            box-shadow: 0px 3px 3px 0px rgba(204, 197, 197, 0.75);
+
+            .dropdown-item {
+              &:hover {
+                background-color: #f1f1f1;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}
+
+@container byu-header-container (width <= 800px) {
+  header {
+    --padding: 12px;
+    --logo-extra-padding: 3px;
+    --title-gap: 2px;
+
+    .top {
+      .logo {
+        width: 65px;
+      }
+
+      .signin {
+        display: none;
+      }
+
+      .hamburger {
+        display: block;
+        margin-left: var(--padding);
+        .bar {
+          --width: 28px;
+          --height: 2px;
+          --gap: calc(var(--width) / 3 - var(--height));
+
+          display: block;
+          width: var(--width);
+          height: var(--height);
+          background-color: $byu-accent-color;
+
+          transition: all 200ms ease;
+
+          &:nth-child(2) {
+            margin-block: var(--gap);
+          }
+        }
+
+        &.open .bar:nth-child(1) {
+          transform: translateY(calc(1 * (var(--gap) + var(--height))))
+            rotate(45deg);
+        }
+
+        &.open .bar:nth-child(2) {
+          width: 0;
+        }
+
+        &.open .bar:nth-child(3) {
+          transform: translateY(calc(-1 * (var(--gap) + var(--height))))
+            rotate(-45deg);
+        }
+      }
+    }
+
+    .bottom {
+      position: absolute;
+      width: 100%;
+
+      nav {
+        display: none;
+        flex-direction: column;
+        flex-wrap: nowrap;
+        padding-left: 0;
+
+        &.open {
+          display: flex;
+        }
+
+        .signin {
+          display: flex;
+          color: $byu-secondary-color;
+          align-self: end;
+          padding: 1em;
+        }
+
+        .nav-item {
+          &:hover {
+            box-shadow: inset 5px 0 0 0 #002e5d;
+          }
+
+          &.dropdown {
+            .nav-item-content {
+              display: block;
+            }
+
+            .dropdown-item-menu {
+              position: static;
+              width: auto;
+              box-shadow: none;
+
+              .dropdown-item {
+                padding-left: 1em;
+              }
+            }
+          }
+        }
+      }
+    }
+  }
+}

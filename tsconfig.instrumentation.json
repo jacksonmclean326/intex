@@ -1,0 +1,12 @@
+// fhss-synced-file
+
+{
+  "extends": "./tsconfig.json",
+  "compilerOptions": {
+    "module": "preserve",
+    "outDir": "dist/server",
+    "rootDir": "src",
+    "sourceMap": false
+  },
+  "include": ["src/instrumentation.ts"]
+}

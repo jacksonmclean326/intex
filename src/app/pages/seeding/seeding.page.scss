@@ -1,0 +1,22 @@
+:host {
+  display: block;
+  padding: 1em;
+}
+
+h1 {
+  font-size: 24px;
+  font-weight: 500;
+  margin-bottom: 0.5em;
+}
+
+.options {
+  display: grid;
+  grid-template-columns: auto auto auto 1fr;
+  align-items: center;
+  gap: 1em;
+  margin-bottom: 0.5em;
+}
+
+.option-key {
+  font-weight: 500;
+}

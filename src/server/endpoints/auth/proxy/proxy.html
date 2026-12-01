@@ -1,0 +1,465 @@
+<!-- fhss-synced-file -->
+
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>NetID Proxy Selection</title>
+    <meta name="color-scheme" content="light dark" />
+    <style>
+      :root {
+        --bg: #0b0c0e;
+        --panel: #121418;
+        --muted: #a8b0bb;
+        --text: #e7ecf3;
+        --brand: #4f8cff;
+        --brand-600: #3c73d6;
+        --ok: #22c55e;
+        --warn: #f59e0b;
+        --error: #ef4444;
+        --border: #252a33;
+        --row: #0f1115;
+        --row-hover: #131722;
+        --chip: #1b2230;
+        --shadow: 0 10px 30px rgba(0, 0, 0, 0.35);
+      }
+      @media (prefers-color-scheme: light) {
+        :root {
+          --bg: #f6f7fb;
+          --panel: #ffffff;
+          --muted: #5c6572;
+          --text: #0d1321;
+          --brand: #1f6feb;
+          --brand-600: #1b5fc7;
+          --ok: #16a34a;
+          --warn: #d97706;
+          --error: #dc2626;
+          --border: #e6e8ee;
+          --row: #ffffff;
+          --row-hover: #f4f7ff;
+          --chip: #f2f5fb;
+          --shadow: 0 10px 30px rgba(22, 38, 64, 0.08);
+        }
+      }
+
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family:
+          ui-sans-serif,
+          system-ui,
+          -apple-system,
+          Segoe UI,
+          Roboto,
+          'Helvetica Neue',
+          Arial,
+          'Apple Color Emoji',
+          'Segoe UI Emoji';
+        background:
+          radial-gradient(
+            1300px 700px at 20% -10%,
+            rgba(79, 140, 255, 0.12),
+            transparent 60%
+          ),
+          radial-gradient(
+            1000px 600px at 120% 10%,
+            rgba(34, 197, 94, 0.1),
+            transparent 50%
+          ),
+          var(--bg);
+        color: var(--text);
+        padding: 2rem;
+        line-height: 1.35;
+        min-height: 100vh;
+      }
+
+      .container {
+        max-width: 1100px;
+        margin: 0 auto;
+      }
+      .header {
+        display: grid;
+        gap: 0.5rem;
+        margin-bottom: 1rem;
+      }
+      .title {
+        font-size: clamp(1.4rem, 1.5rem + 0.5vw, 2rem);
+        font-weight: 800;
+        letter-spacing: 0.2px;
+      }
+      .subtitle {
+        color: var(--muted);
+        font-size: 0.95rem;
+      }
+
+      .toolbar {
+        display: grid;
+        grid-template-columns: 1fr;
+        gap: 0.75rem;
+        align-items: center;
+        margin: 1rem 0 1.25rem;
+      }
+      .search {
+        position: relative;
+      }
+      .search input {
+        width: 100%;
+        padding: 0.75rem 2.5rem 0.75rem 2.5rem;
+        background: var(--panel);
+        border: 1px solid var(--border);
+        color: var(--text);
+        border-radius: 12px;
+        outline: none;
+        box-shadow: var(--shadow);
+      }
+      .search .icon {
+        position: absolute;
+        inset: 0 auto 0 0.75rem;
+        display: grid;
+        place-items: center;
+        pointer-events: none;
+        color: var(--muted);
+        font-size: 1rem;
+      }
+      .kbd {
+        position: absolute;
+        right: 0.5rem;
+        top: 50%;
+        translate: 0 -50%;
+        font-size: 0.7rem;
+        padding: 0.15rem 0.35rem;
+        border-radius: 6px;
+        border: 1px solid var(--border);
+        color: var(--muted);
+        background: var(--chip);
+      }
+
+      .card {
+        background: var(--panel);
+        border: 1px solid var(--border);
+        border-radius: 16px;
+        box-shadow: var(--shadow);
+        overflow: clip;
+      }
+
+      table {
+        width: 100%;
+        border-collapse: separate;
+        border-spacing: 0;
+      }
+      thead th {
+        text-align: left;
+        font-size: 0.8rem;
+        letter-spacing: 0.4px;
+        font-weight: 700;
+        color: var(--muted);
+        padding: 0.85rem 1rem;
+        background: linear-gradient(
+          to bottom,
+          rgba(0, 0, 0, 0),
+          rgba(0, 0, 0, 0.03)
+        );
+      }
+      tbody tr {
+        background: var(--row);
+      }
+      tbody tr + tr td {
+        border-top: 1px dashed var(--border);
+      }
+      td {
+        padding: 1rem;
+        vertical-align: middle;
+      }
+      tbody tr:hover {
+        background: var(--row-hover);
+      }
+
+      .meta {
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+
+      .chip {
+        display: inline-flex;
+        align-items: center;
+        gap: 0.4rem;
+        padding: 0.25rem 0.5rem;
+        border-radius: 999px;
+        background: var(--chip);
+        border: 1px solid var(--border);
+        font-size: 0.78rem;
+        color: var(--muted);
+      }
+      .roles {
+        display: flex;
+        gap: 0.35rem;
+        flex-wrap: wrap;
+      }
+
+      .actions {
+        display: flex;
+        gap: 0.5rem;
+        justify-content: flex-end;
+      }
+      .btn {
+        appearance: none;
+        border: 1px solid var(--brand-600);
+        background: linear-gradient(180deg, var(--brand), var(--brand-600));
+        color: white;
+        padding: 0.55rem 0.8rem;
+        border-radius: 10px;
+        font-weight: 700;
+        text-decoration: none;
+        display: inline-flex;
+        align-items: center;
+        gap: 0.5rem;
+        box-shadow: 0 6px 18px rgba(31, 111, 235, 0.25);
+        transition: transform 0.08s ease;
+        white-space: nowrap;
+      }
+      .btn:hover {
+        transform: translateY(-1px);
+      }
+      .btn.secondary {
+        background: transparent;
+        color: var(--text);
+        border-color: var(--border);
+        box-shadow: none;
+      }
+
+      .empty {
+        text-align: center;
+        padding: 3rem 1rem;
+        color: var(--muted);
+      }
+      .footer-note {
+        margin-top: 1rem;
+        color: var(--muted);
+        font-size: 0.85rem;
+      }
+
+      @media (max-width: 760px) {
+        .toolbar {
+          grid-template-columns: 1fr;
+        }
+        thead {
+          display: none;
+        }
+        tbody,
+        tr,
+        td {
+          display: block;
+          width: 100%;
+        }
+        tr {
+          border-bottom: 1px solid var(--border);
+        }
+        td {
+          padding: 0.75rem 1rem;
+        }
+        td[data-label]::before {
+          content: attr(data-label);
+          display: block;
+          font-size: 0.75rem;
+          color: var(--muted);
+          margin-bottom: 0.2rem;
+          font-weight: 700;
+          letter-spacing: 0.3px;
+        }
+        .actions {
+          justify-content: flex-start;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <div class="container">
+      <div class="header" role="banner">
+        <div class="title">Select a NetID to Proxy</div>
+        <div class="subtitle">Search, sort, and proxy into a user account.</div>
+      </div>
+
+      <div class="toolbar" role="search">
+        <div class="search">
+          <span class="icon" aria-hidden="true">🔎</span>
+          <input
+            id="search"
+            type="search"
+            placeholder="Search by netID, name, BYU ID, role, permission…" />
+          <kbd class="kbd">/</kbd>
+        </div>
+      </div>
+
+      <div class="card" role="region" aria-label="Users list">
+        <table aria-describedby="results-info">
+          <thead>
+            <tr>
+              <th scope="col">User</th>
+              <th scope="col">NetID</th>
+              <th scope="col">Account</th>
+              <th scope="col">Roles</th>
+              <th scope="col" style="text-align: right">Actions</th>
+            </tr>
+          </thead>
+          <tbody id="rows">
+            <!-- Rows injected by script -->
+          </tbody>
+        </table>
+        <div id="empty" class="empty" hidden>No users match your filters.</div>
+      </div>
+
+      <p id="results-info" class="footer-note">
+        Tip: Press <strong>/</strong> to focus search. Use the copy button to
+        quickly copy a NetID.
+      </p>
+    </div>
+  </body>
+  <script>
+    const USERS = 'INJECT USERS';
+    const NEXT_URI = 'INJECT NEXT_URI';
+
+    // === Utilities ===
+    const fullName = u => {
+      const first = u.preferredFirstName || u.firstName || '';
+      const last = u.preferredLastName || u.lastName || '';
+      const base = `${first} ${last}`.trim();
+      return base || u.netId || 'Unknown';
+    };
+    const buildProxyHref = netId => {
+      const base = `/auth/proxy?net_id=${encodeURIComponent(netId)}`;
+      return NEXT_URI
+        ? `${base}&next_uri=${encodeURIComponent(NEXT_URI)}`
+        : base;
+    };
+    const copy = async text => {
+      try {
+        await navigator.clipboard.writeText(text);
+        return true;
+      } catch {
+        return false;
+      }
+    };
+
+    // === Rendering ===
+    const rowsEl = document.getElementById('rows');
+    const emptyEl = document.getElementById('empty');
+    const searchEl = document.getElementById('search');
+
+    let state = { q: '' };
+
+    const matches = (u, q) => {
+      if (!q) return true;
+      const needle = q.toLowerCase();
+      const hay = [
+        u.netId,
+        u.byuId,
+        u.firstName,
+        u.middleName,
+        u.lastName,
+        u.preferredFirstName,
+        u.preferredLastName,
+        u.accountType,
+        ...(u.roles || []),
+        ...(u.permissions || []),
+      ]
+        .filter(Boolean)
+        .join(' ')
+        .toLowerCase();
+      return hay.includes(needle);
+    };
+
+    const render = () => {
+      const q = state.q.trim();
+
+      const list = USERS.filter(u => matches(u, q));
+
+      rowsEl.innerHTML = '';
+      emptyEl.hidden = list.length !== 0;
+
+      const frag = document.createDocumentFragment();
+      for (const u of list) {
+        const tr = document.createElement('tr');
+
+        const nameTd = document.createElement('td');
+        nameTd.className = 'name';
+        nameTd.setAttribute('data-label', 'User');
+        nameTd.innerHTML = `
+      <div>
+        <div style="font-weight:700">${fullName(u)}</div>
+        <div class="meta">
+          ${u.byuId ? `BYU ID: ${u.byuId}` : ''}
+        </div>
+      </div>
+    `;
+
+        const netTd = document.createElement('td');
+        netTd.setAttribute('data-label', 'NetID');
+        netTd.innerHTML = `
+      <div style="display:flex;align-items:center;gap:.5rem;">
+        <code style="font-weight:700">${u.netId || '—'}</code>
+        <button class="btn secondary" type="button" aria-label="Copy NetID ${u.netId}">
+          Copy
+        </button>
+      </div>
+    `;
+
+        const acctTd = document.createElement('td');
+        acctTd.setAttribute('data-label', 'Account');
+        acctTd.innerHTML = `<span class="chip">${u.accountType || '—'}</span>`;
+
+        const rolesTd = document.createElement('td');
+        rolesTd.setAttribute('data-label', 'Roles');
+        const roles = (u.roles || []).slice(0, 3);
+        rolesTd.innerHTML = roles.length
+          ? `<div class="roles">${roles.map(r => `<span class="chip">${r}</span>`).join(' ')}</div>`
+          : `<span class="meta">—</span>`;
+
+        const actTd = document.createElement('td');
+        actTd.className = 'actions';
+        actTd.setAttribute('data-label', 'Actions');
+        actTd.innerHTML = `
+      <a class="btn" href="${buildProxyHref(u.netId)}" aria-label="Proxy into ${u.netId}">
+        Proxy
+      </a>
+    `;
+
+        // wire copy button
+        const copyBtn = netTd.querySelector('button');
+        copyBtn.addEventListener('click', async () => {
+          const ok = await copy(u.netId || '');
+          copyBtn.textContent = ok ? 'Copied!' : 'Copy';
+          if (ok) setTimeout(() => (copyBtn.textContent = 'Copy'), 1200);
+        });
+
+        tr.append(nameTd, netTd, acctTd, rolesTd, actTd);
+        frag.appendChild(tr);
+      }
+      rowsEl.appendChild(frag);
+    };
+
+    // === Events / UX ===
+    let t;
+    searchEl.addEventListener('input', e => {
+      clearTimeout(t);
+      t = setTimeout(() => {
+        state.q = e.target.value;
+        render();
+      }, 90);
+    });
+
+    // Keyboard shortcuts
+    window.addEventListener('keydown', e => {
+      if (e.key === '/' && document.activeElement !== searchEl) {
+        e.preventDefault();
+        searchEl.focus();
+        searchEl.select();
+      }
+    });
+
+    // Initial render
+    render();
+  </script>
+</html>

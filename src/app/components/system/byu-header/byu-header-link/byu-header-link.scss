@@ -1,0 +1,82 @@
+// fhss-synced-file
+
+:host {
+  display: flex;
+
+  &.breadcrumb a {
+    color: #a6abb1;
+    text-decoration: none;
+    font-size: 16px;
+
+    &[href]:hover {
+      color: white;
+    }
+  }
+
+  &.title a {
+    color: white;
+    font-size: 24px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  &.subtitle a {
+    color: white;
+    font-size: 16px;
+    font-weight: 500;
+    text-decoration: none;
+  }
+
+  &.nav-item a {
+    display: inline-block;
+    padding: var(--item-padding);
+    font-size: 16px;
+    text-decoration: none;
+    color: #002e5d;
+
+    &.active {
+      box-shadow: inset 0 -5px 0 0 #002e5d;
+    }
+  }
+
+  &.dropdown-item a {
+    display: inline-block;
+    padding: var(--item-padding);
+    width: 100%;
+    max-width: 400px;
+    font-size: 16px;
+    text-decoration: none;
+    color: #002e5d;
+  }
+}
+
+a[href]:hover {
+  cursor: pointer;
+}
+
+@container byu-header-container (width <= 800px) {
+  :host {
+    &.breadcrumb a {
+      font-size: 12px;
+    }
+
+    &.title a {
+      font-size: 24px;
+    }
+
+    &.subtitle a {
+      font-size: 14px;
+    }
+
+    &.nav-item a {
+      padding: var(--item-padding);
+      font-size: 16px;
+    }
+
+    &.dropdown-item a {
+      padding: var(--item-padding);
+      font-size: 16px;
+      max-width: 100%;
+    }
+  }
+}

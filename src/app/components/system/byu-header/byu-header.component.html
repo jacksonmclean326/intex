@@ -1,0 +1,121 @@
+<!-- fhss-synced-file -->
+
+@let title = config().title;
+@let subtitle = config().subtitle;
+@let breadcrumbs = config().breadcrumbs;
+@let signin = config().signin ?? true;
+@let menu = config().menu;
+@let authenticated = auth.authenticated();
+
+<ng-template #signinTemplate>
+  <button class="signin" (click)="authenticated ? auth.logout() : auth.login()">
+    <span>{{ auth.preferredName() }}</span>
+    <svg
+      class="signin-icon"
+      aria-hidden="true"
+      focusable="false"
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 100 100">
+      <path
+        fill="currentcolor"
+        d="M50 95c-26 0-34-18-34-18 3-12 8-18 17-18 5 5 10 7 17 7s12-2 17-7c9 0 14 6 17 18 0 0-7 18-34 18z"></path>
+      <circle
+        cx="50"
+        cy="50"
+        r="45"
+        fill="none"
+        stroke="currentcolor"
+        stroke-width="10"></circle>
+      <circle fill="currentcolor" cx="50" cy="40" r="20"></circle>
+    </svg>
+    <span class="signin-link">{{
+      authenticated ? 'Sign Out' : 'Sign In'
+    }}</span>
+  </button>
+</ng-template>
+
+<a
+  class="skip-to-main-content"
+  href="#maincontent"
+  (click)="skipToMain($event)">
+  Skip to main content
+</a>
+
+<header>
+  <div class="top">
+    <a
+      href="https://www.byu.edu"
+      class="logo"
+      aria-label="Brigham Young University home">
+    </a>
+    <div class="titles">
+      <div class="breadcrumbs">
+        @for (breadcrumb of breadcrumbs; track breadcrumb) {
+          <byu-header-link [headerItem]="breadcrumb" class="breadcrumb" />
+        }
+      </div>
+      <byu-header-link [headerItem]="title" class="title" />
+      @if (subtitle) {
+        <byu-header-link [headerItem]="subtitle" class="subtitle" />
+      }
+    </div>
+    @if (signin) {
+      <ng-container *ngTemplateOutlet="signinTemplate" />
+    }
+    @if (signin || menu) {
+      <button
+        type="button"
+        class="hamburger"
+        [class.open]="isMenuOpen()"
+        (click)="toggleMenu()"
+        [attr.aria-expanded]="isMenuOpen()"
+        aria-controls="byu-header-nav"
+        aria-label="Menu">
+        <div class="bar"></div>
+        <div class="bar"></div>
+        <div class="bar"></div>
+      </button>
+    }
+  </div>
+  <div class="bottom">
+    <nav id="byu-header-nav" [class.open]="isMenuOpen()">
+      @if (signin) {
+        <ng-container *ngTemplateOutlet="signinTemplate" />
+      }
+      @for (menuItem of menu; track menuItem.text) {
+        @if (isMenuLink(menuItem)) {
+          @if (isMenuLinkVisible(menuItem)) {
+            <byu-header-link [headerItem]="menuItem" class="nav-item" />
+          }
+        } @else {
+          @if (isMenuDropdownVisible(menuItem)) {
+            <div
+              class="nav-item dropdown"
+              [class.open]="openDropdown === menuItem"
+              [class.active]="isMenuDropdownActive(menuItem)">
+              <button
+                type="button"
+                class="nav-item-content"
+                (click)="toggleDropdown(menuItem)"
+                [attr.aria-expanded]="openDropdown === menuItem">
+                {{ menuItem.text }}
+              </button>
+              @if (openDropdown === menuItem) {
+                <div class="dropdown-item-menu">
+                  @for (dropItem of menuItem.items; track dropItem.text) {
+                    @if (isMenuLinkVisible(dropItem)) {
+                      <byu-header-link
+                        [headerItem]="dropItem"
+                        itemType="dropdown"
+                        class="dropdown-item" />
+                    }
+                  }
+                </div>
+              }
+            </div>
+          }
+        }
+      }
+    </nav>
+  </div>
+</header>

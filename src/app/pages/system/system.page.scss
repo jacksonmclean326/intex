@@ -1,0 +1,34 @@
+// fhss-synced-file
+
+:host {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
+h1 {
+  font-size: 48px;
+  font-weight: 500;
+}
+
+p {
+  font-size: 20px;
+}
+
+a {
+  margin-top: 1em;
+}
+
+.container {
+  text-align: center;
+}
+
+img {
+  margin-inline: auto;
+  background-size: cover;
+  background-position: center;
+  width: 200px;
+  height: 200px;
+}
