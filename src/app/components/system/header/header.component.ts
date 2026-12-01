@@ -48,8 +48,8 @@ type MenuDropdown = {
 type HeaderMenu = MenuLink | MenuDropdown;
 
 export type HeaderConfig = {
-  /** Main site title: a link or plain text */
-  title: HeaderLink | string;
+  /** Optional heading shown beside the site logo */
+  title?: HeaderLink | string;
 
   /** Optional subtitle: a link or plain text */
   subtitle?: HeaderLink | string;
