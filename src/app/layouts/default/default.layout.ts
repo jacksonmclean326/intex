@@ -14,7 +14,7 @@ import {
 })
 export class DefaultLayout {
   readonly headerConfig: HeaderConfig = {
-    title: 'FHSS Starter App',
+    title: 'Solomon Rise & Care Association',
     menu: [{ text: 'Home', path: '/' }],
   };
 }
