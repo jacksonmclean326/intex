@@ -31,7 +31,7 @@
   align-items: center;
   gap: 10px;
   font-size: 16px;
-  color: colors.$accent-color;
+  color: colors.$secondary-color;
   cursor: pointer;
 
   .signin-icon {
@@ -48,12 +48,12 @@
 }
 
 header {
-  color: colors.$accent-color;
+  color: colors.$secondary-color;
   position: relative;
 
   --padding: 16px;
   --logo-extra-padding: 5px;
-  --logo-width: 100px;
+  --logo-width: 64px;
   --title-gap: 8px;
 
   --item-padding-block: 16px;
@@ -70,7 +70,7 @@ header {
   }
 
   .top {
-    background-color: colors.$secondary-background;
+    background-color: colors.$primary-background;
     display: flex;
     align-items: center;
     padding: var(--padding);
@@ -78,10 +78,12 @@ header {
 
     .logo {
       width: var(--logo-width);
-      height: 25px;
+      height: var(--logo-width);
+      flex: 0 0 var(--logo-width);
       margin-inline: var(--logo-extra-padding);
-      background-image: url('../../../../../public/system/srca-full-color.svg');
-      background-size: cover;
+      background-image: url('../../../../../public/system/srca-icon-color.svg');
+      background-repeat: no-repeat;
+      background-size: contain;
       background-position: center;
     }
 
@@ -94,7 +96,7 @@ header {
       flex-direction: column;
       gap: var(--title-gap);
       padding-left: var(--padding);
-      border-left: 1px solid rgba(255, 255, 255, 0.25);
+      border-left: 1px solid rgba(colors.$secondary-color, 0.2);
 
       .breadcrumbs {
         header-link {
@@ -106,7 +108,7 @@ header {
 
           &:not(:last-child) {
             padding-right: 10px;
-            border-right: 1px solid rgba(255, 255, 255, 0.25);
+            border-right: 1px solid rgba(colors.$secondary-color, 0.2);
           }
         }
 
@@ -132,8 +134,8 @@ header {
         text-decoration: none;
 
         &:hover {
-          box-shadow: inset 0 -3px 0 0 colors.$accent-color;
-          background-color: rgba(255, 255, 255, 0.08);
+          box-shadow: inset 0 -3px 0 0 colors.$secondary-color;
+          background-color: rgba(colors.$secondary-color, 0.08);
         }
 
         .nav-item-content {
@@ -142,7 +144,7 @@ header {
           font-size: 16px;
           text-decoration: none;
           font-family: inherit;
-          color: colors.$accent-color;
+          color: colors.$secondary-color;
           cursor: pointer;
         }
 
@@ -150,7 +152,7 @@ header {
           position: relative;
 
           &.active {
-            box-shadow: inset 0 -3px 0 0 colors.$accent-color;
+            box-shadow: inset 0 -3px 0 0 colors.$secondary-color;
           }
 
           .nav-item-content {
@@ -166,8 +168,8 @@ header {
             content: '';
             width: var(--dropdown-arrow-width);
             aspect-ratio: 1 / 1;
-            border-bottom: 2px solid colors.$accent-color;
-            border-right: 2px solid colors.$accent-color;
+            border-bottom: 2px solid colors.$secondary-color;
+            border-right: 2px solid colors.$secondary-color;
             position: absolute;
             right: calc(
               (
@@ -197,7 +199,7 @@ header {
 
             .dropdown-item {
               &:hover {
-                background-color: #f1f1f1;
+                background-color: colors.$hover-background;
               }
             }
           }
@@ -211,13 +213,10 @@ header {
   header {
     --padding: 12px;
     --logo-extra-padding: 3px;
+    --logo-width: 52px;
     --title-gap: 2px;
 
     .top {
-      .logo {
-        width: 65px;
-      }
-
       .signin {
         display: none;
       }
@@ -252,14 +251,14 @@ header {
           width: 100%;
 
           &:hover {
-            box-shadow: inset 5px 0 0 0 #002e5d;
-            background-color: #f1f1f1;
+            box-shadow: inset 5px 0 0 0 colors.$secondary-color;
+            background-color: colors.$hover-background;
           }
 
           .nav-item-content {
             display: block;
             width: 100%;
-            color: #002e5d;
+            color: colors.$secondary-color;
             text-align: left;
           }
 
@@ -288,7 +287,7 @@ header {
           display: block;
           width: var(--width);
           height: var(--height);
-          background-color: colors.$accent-color;
+          background-color: colors.$secondary-color;
 
           transition: all 200ms ease;
 

@@ -1,13 +1,18 @@
+$srca-blue: #0051ba;
+$srca-green: #215b33;
+$srca-yellow: #fcd116;
+
 $primary-background: #ffffff;
-$secondary-background: #002e5d;
-$accent-background: #0047ba;
+$secondary-background: $srca-blue;
+$accent-background: $srca-blue;
 
 $primary-color: #141414;
-$secondary-color: #002e5d;
+$secondary-color: $srca-blue;
 $muted-color: #666666;
+$hover-background: #f1f1f1;
 $accent-color: #ffffff;
 
-$info: #1fb3d1;
-$success: #10a170;
-$warning: #ffb700;
+$info: $srca-blue;
+$success: $srca-green;
+$warning: $srca-yellow;
 $error: #e61744;

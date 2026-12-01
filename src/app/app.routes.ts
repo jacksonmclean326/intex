@@ -9,8 +9,14 @@ import { permissionGuard } from './guards/system/permission/permission.guard';
 import { GetInvolvedPage } from './pages/get-involved/get-involved.page';
 import { OurWorkPage } from './pages/our-work/our-work.page';
 import { ProjectPage } from './pages/project/project.page';
+import { FieldPage } from './pages/field/field.page';
 
 export const routes: Routes = [
+  {
+    path: 'field',
+    component: FieldPage,
+    canActivate: [permissionGuard(['make_field_changes'])],
+  },
   {
     path: '',
     component: DefaultLayout,

@@ -3,6 +3,7 @@
   <a
     [routerLink]="item.routerLink"
     routerLinkActive="active"
+    [routerLinkActiveOptions]="{ exact: item.routerLink === '/' }"
     [target]="item.newTab ? '_blank' : '_self'"
     >{{ item.text }}</a
   >

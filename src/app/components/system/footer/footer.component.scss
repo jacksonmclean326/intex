@@ -1,6 +1,9 @@
 @use '../../../styles/colors.scss';
 
 footer {
+  position: relative;
+  isolation: isolate;
+  overflow: hidden;
   font-family:
     'HCo Ringside Narrow SSm', 'Open Sans', Helvetica, Arial, sans-serif;
   font-weight: 400;
@@ -8,11 +11,53 @@ footer {
   color: colors.$accent-color;
   background-color: colors.$secondary-background;
   text-align: center;
-  padding: 10px 20px;
+  padding: 16px 20px 48px;
+
+  &::before,
+  &::after {
+    content: '';
+    position: absolute;
+    z-index: -1;
+    bottom: 0;
+    pointer-events: none;
+  }
+
+  &::before {
+    right: 0;
+    width: min(70%, 720px);
+    height: 32px;
+    background-color: colors.$srca-green;
+    clip-path: polygon(
+      0 100%,
+      0 76%,
+      18% 68%,
+      38% 72%,
+      58% 58%,
+      78% 39%,
+      100% 0,
+      100% 100%
+    );
+  }
+
+  &::after {
+    right: 0;
+    width: min(64%, 660px);
+    height: 22px;
+    background-color: colors.$srca-yellow;
+    clip-path: polygon(
+      0 100%,
+      18% 91%,
+      40% 86%,
+      61% 70%,
+      81% 47%,
+      100% 12%,
+      100% 100%
+    );
+  }
 }
 
 p {
-  margin: 8px 0;
+  margin: 4px 0;
 }
 
 a {
@@ -29,8 +74,8 @@ a {
     'HCo Ringside Narrow SSm Bold', 'Open Sans', Helvetica, Arial, sans-serif;
   font-weight: 700;
   font-size: 20px;
-  letter-spacing: 5px;
-  margin-bottom: 18px;
+  letter-spacing: normal;
+  margin-bottom: 8px;
 
   a:hover {
     text-decoration: none;
