@@ -1,0 +1,80 @@
+@use '@angular/material' as mat;
+@use '../../styles/colors';
+
+:host {
+  display: block;
+  max-inline-size: 58rem;
+  margin-inline: auto;
+}
+
+section {
+  padding: clamp(1rem, 4vw, 2rem);
+  border-block-start: 0.375rem solid colors.$srca-yellow;
+  border-radius: 0.875rem;
+  background: colors.$primary-background;
+  box-shadow: 0 0.25rem 1rem rgba(colors.$srca-blue, 0.1);
+}
+
+h2 {
+  font-size: clamp(1.5rem, 3vw, 2rem);
+  font-weight: 700;
+  line-height: 1.2;
+}
+
+.intro {
+  margin-block: 0.375rem 1.5rem;
+  line-height: 1.5;
+}
+
+fieldset {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1rem;
+  min-inline-size: 0;
+  border: 0;
+}
+
+.full-width {
+  grid-column: 1 / -1;
+}
+
+.checkboxes {
+  display: grid;
+  justify-items: start;
+}
+
+textarea {
+  resize: vertical;
+}
+
+.form-actions {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-block-start: 1rem;
+
+  button {
+    @include mat.button-overrides(
+      (
+        filled-container-color: colors.$srca-blue,
+        filled-container-shape: 0.5rem,
+        filled-container-height: 2.75rem,
+      )
+    );
+  }
+}
+
+.submission-status {
+  color: colors.$success;
+
+  &.error {
+    color: var(--mat-sys-error);
+  }
+}
+
+@media (max-width: 40rem) {
+  fieldset {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

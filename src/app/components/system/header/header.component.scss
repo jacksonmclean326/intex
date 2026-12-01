@@ -85,9 +85,8 @@ header {
     border-bottom: 1px solid rgba(colors.$secondary-color, 0.12);
 
     .logo {
-      width: var(--logo-width);
-      height: var(--logo-width);
-      flex: 0 0 var(--logo-width);
+      flex: 0 1 var(--logo-width);
+      min-inline-size: 0;
       margin-inline: var(--logo-extra-padding);
       background-image: url('/system/BlueLogo.png');
       background-repeat: no-repeat;
@@ -235,7 +234,7 @@ header {
   header {
     --padding: 12px;
     --logo-extra-padding: 3px;
-    --logo-width: 52px;
+    --logo-width: 66px;
     --title-gap: 2px;
 
     .top {
@@ -319,7 +318,7 @@ header {
 
       .hamburger {
         display: block;
-        margin-left: var(--padding);
+        margin-inline-start: auto;
         .bar {
           --width: 28px;
           --height: 2px;

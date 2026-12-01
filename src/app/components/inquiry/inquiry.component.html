@@ -1,0 +1,195 @@
+<section id="inquiry-form" aria-labelledby="inquiry-heading">
+  <h2 id="inquiry-heading">Send an inquiry</h2>
+  <p class="intro">{{ introduction() }}</p>
+
+  <form [formRoot]="inquiryForm" novalidate>
+    <fieldset [inert]="submitting()">
+      <mat-form-field>
+        <mat-label>Name</mat-label>
+        <input matInput autocomplete="name" [formField]="inquiryForm.name" />
+        <mat-error>{{ inquiryForm.name().errors()[0]?.message }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Email</mat-label>
+        <input
+          matInput
+          type="email"
+          autocomplete="email"
+          [formField]="inquiryForm.email" />
+        <mat-error>{{ inquiryForm.email().errors()[0]?.message }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Inquiry type</mat-label>
+        <mat-select [formField]="inquiryForm.type">
+          @for (option of inquiryTypes; track option[0]) {
+            <mat-option [value]="option[0]">{{ option[1] }}</mat-option>
+          }
+        </mat-select>
+        <mat-error>{{ inquiryForm.type().errors()[0]?.message }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Phone (optional)</mat-label>
+        <input
+          matInput
+          type="tel"
+          autocomplete="tel"
+          [formField]="inquiryForm.phone" />
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Country</mat-label>
+        <select
+          matNativeControl
+          autocomplete="country"
+          [formField]="inquiryForm.country">
+          <option value=""></option>
+          @for (country of countries; track country.code) {
+            <option [value]="country.code">{{ country.label }}</option>
+          }
+        </select>
+        <mat-error>{{ inquiryForm.country().errors()[0]?.message }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>State or province (if applicable)</mat-label>
+        <input
+          matInput
+          autocomplete="address-level1"
+          [formField]="inquiryForm.state" />
+      </mat-form-field>
+
+      @if (!inquiryForm.onBehalfOfOrganization().hidden()) {
+        <mat-checkbox
+          class="full-width"
+          [formField]="inquiryForm.onBehalfOfOrganization">
+          I’m contacting you on behalf of an organization
+        </mat-checkbox>
+      }
+
+      @if (!inquiryForm.organization().hidden()) {
+        <mat-form-field>
+          <mat-label>Organization</mat-label>
+          <input
+            matInput
+            autocomplete="organization"
+            [formField]="inquiryForm.organization" />
+          <mat-error>{{
+            inquiryForm.organization().errors()[0]?.message
+          }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Role</mat-label>
+          <input
+            matInput
+            autocomplete="organization-title"
+            [formField]="inquiryForm.role" />
+          <mat-error>{{ inquiryForm.role().errors()[0]?.message }}</mat-error>
+        </mat-form-field>
+      }
+
+      @if (!inquiryForm.university().hidden()) {
+        <mat-form-field>
+          <mat-label>University</mat-label>
+          <input matInput [formField]="inquiryForm.university" />
+          <mat-error>{{
+            inquiryForm.university().errors()[0]?.message
+          }}</mat-error>
+        </mat-form-field>
+
+        <mat-form-field>
+          <mat-label>Program</mat-label>
+          <input matInput [formField]="inquiryForm.program" />
+          <mat-error>{{
+            inquiryForm.program().errors()[0]?.message
+          }}</mat-error>
+        </mat-form-field>
+      }
+
+      <mat-form-field>
+        <mat-label>Pillars of interest</mat-label>
+        <mat-select multiple [formField]="inquiryForm.pillar">
+          @for (option of pillars; track option[0]) {
+            <mat-option [value]="option[0]">{{ option[1] }}</mat-option>
+          }
+        </mat-select>
+        <mat-error>{{ inquiryForm.pillar().errors()[0]?.message }}</mat-error>
+      </mat-form-field>
+
+      <mat-form-field>
+        <mat-label>Types of support</mat-label>
+        <mat-select multiple [formField]="inquiryForm.typeOfSupport">
+          @for (option of supportTypes; track option[0]) {
+            <mat-option [value]="option[0]">{{ option[1] }}</mat-option>
+          }
+        </mat-select>
+        <mat-error>{{
+          inquiryForm.typeOfSupport().errors()[0]?.message
+        }}</mat-error>
+      </mat-form-field>
+
+      @if (!inquiryForm.givingRange().hidden()) {
+        <mat-form-field class="full-width">
+          <mat-label>Giving frequency</mat-label>
+          <mat-select [formField]="inquiryForm.givingRange">
+            @for (option of givingRanges; track option[0]) {
+              <mat-option [value]="option[0]">{{ option[1] }}</mat-option>
+            }
+          </mat-select>
+          <mat-error>{{
+            inquiryForm.givingRange().errors()[0]?.message
+          }}</mat-error>
+        </mat-form-field>
+      }
+
+      <mat-form-field class="full-width">
+        <mat-label>Message</mat-label>
+        <textarea
+          matInput
+          rows="4"
+          [formField]="inquiryForm.message"></textarea>
+        <mat-error>{{ inquiryForm.message().errors()[0]?.message }}</mat-error>
+      </mat-form-field>
+
+      <div class="full-width checkboxes">
+        <mat-checkbox [formField]="inquiryForm.newsletterOptIn">
+          Send me the newsletter
+        </mat-checkbox>
+
+        <mat-checkbox
+          aria-describedby="inquiry-consent-error"
+          [formField]="inquiryForm.consentToContact">
+          I agree to be contacted about this inquiry
+        </mat-checkbox>
+        <mat-error id="inquiry-consent-error">
+          @if (inquiryForm.consentToContact().touched()) {
+            {{ inquiryForm.consentToContact().errors()[0]?.message }}
+          }
+        </mat-error>
+      </div>
+    </fieldset>
+
+    <div class="form-actions">
+      <button matButton="filled" type="submit" [disabled]="submitting()">
+        {{ submitting() ? 'Sending…' : 'Send inquiry' }}
+      </button>
+
+      <p
+        class="submission-status"
+        [class.error]="submissionStatus() === 'error'"
+        role="status">
+        @switch (submissionStatus()) {
+          @case ('success') {
+            Thank you for reaching out. We received your inquiry.
+          }
+          @case ('error') {
+            We couldn’t send your inquiry. Please try again.
+          }
+        }
+      </p>
+    </div>
+  </form>
+</section>

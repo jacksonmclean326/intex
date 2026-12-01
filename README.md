@@ -1,5 +1,7 @@
 # INTEX project
 
+This project is for section 2 team 1
+
 ## Local development
 
 The devcontainer runs the app alongside local PostgreSQL and a SeaweedFS S3-compatible
