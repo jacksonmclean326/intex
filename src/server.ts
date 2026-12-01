@@ -25,13 +25,6 @@ import { healthHandler } from './server/endpoints/system/health';
 import { readyHandler } from './server/endpoints/system/ready';
 import { customOnStart } from './server/config/custom-on-start';
 import { customEndpoints } from './server/config/custom-endpoints';
-import {
-  createFastifyLogOptions,
-  getBaseLogger,
-  onRequestLog,
-  onResponseLog,
-} from './server/utils/logger/logger';
-import z, { ZodError } from 'zod';
 import { sessionHandler } from './server/endpoints/auth/session/session';
 import { validateEnabledClients } from './server/clients/client.checks';
 import {
@@ -45,9 +38,7 @@ import {
 /**
  * Fastify application creation
  */
-const app = Fastify({
-  ...createFastifyLogOptions(),
-});
+const app = Fastify();
 app.register(cookie);
 app.register(formbody);
 app.register(multipart, {
@@ -55,9 +46,6 @@ app.register(multipart, {
     fileSize: 100 * 1024 * 1024,
   },
 });
-
-app.addHook('onRequest', onRequestLog);
-app.addHook('onResponse', onResponseLog);
 
 /**
  * Serve static files from /browser of built app.
@@ -83,19 +71,9 @@ app.register(fastifyTRPCPlugin, {
   trpcOptions: {
     router: appRouter,
     createContext,
-    onError({ error, ctx, req }): void {
+    onError({ error }): void {
       // trigger a token refresh
       if (error.message === 'INVALID_ACCESS_TOKEN') return;
-
-      // prettify zod errors and log them
-      if (error.cause instanceof ZodError) {
-        const logger = ctx?.log ?? req.log;
-        logger.warn({
-          eventName: 'trpc.error.zod',
-          msg: z.prettifyError(error.cause),
-          code: error.code,
-        });
-      }
     },
   } satisfies FastifyTRPCPluginOptions<AppRouter>['trpcOptions'],
 });
@@ -155,8 +133,7 @@ app.get('/*', async (req, res) => {
     } else {
       res.callNotFound();
     }
-  } catch (err) {
-    req.log.error(err);
+  } catch {
     res.code(500);
   }
 });
@@ -171,7 +148,6 @@ if (isMainModule(import.meta.url)) {
     validateEnabledClients();
     await customOnStart();
   } catch (error) {
-    getBaseLogger().fatal(error);
     process.exit(1);
   }
 
@@ -181,7 +157,6 @@ if (isMainModule(import.meta.url)) {
 
   app.listen({ port: getEnv().PORT, host: '0.0.0.0' }, err => {
     if (err) {
-      getBaseLogger().fatal(err);
       process.exit(1);
     }
   });

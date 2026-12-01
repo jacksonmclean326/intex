@@ -1,5 +1,4 @@
 import { RouteHandlerMethod } from 'fastify';
-import { getBaseLogger } from '../../utils/logger/logger';
 import { pingEnabledClients } from '../../clients/client.checks';
 import db from '../../../db';
 import { sql } from 'drizzle-orm';
@@ -20,8 +19,7 @@ export const readyHandler: RouteHandlerMethod = async (req, res) => {
     }
 
     return await res.send({ msg: 'Ready to receive requests' });
-  } catch (err) {
-    getBaseLogger().error(err);
+  } catch {
     return res.status(500).send({ msg: `Not ready.` });
   }
 };

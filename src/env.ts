@@ -5,7 +5,6 @@ import {
 } from './server/config/auth-mode';
 import type { AuthMode } from './server/config/auth-mode';
 import { customEnv } from './server/config/custom-env';
-import { getBaseLogger } from './server/utils/logger/logger';
 
 const urlOpts = { protocol: /^https?$/ };
 
@@ -76,17 +75,6 @@ export function getEnv(): Env {
   if (!cachedEnv) {
     const { error, data } = envSchema.safeParse(process.env);
     if (error) {
-      getBaseLogger().fatal({
-        msg: 'Invalid env variables',
-        eventName: 'sys.env.parse',
-        issues: error.issues.map(i => {
-          if (i.code === 'custom') return i.message;
-          const key = i.path.join('.');
-          if (i.code === 'invalid_type') return `${key}: missing`;
-          const note = 'note' in i ? (i.note as string) : undefined;
-          return `${key}: ${i.message}${note ? ` (${note})` : ''}`;
-        }),
-      });
       throw new Error('Invalid env variables');
     }
     cachedEnv = data;

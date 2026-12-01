@@ -3,14 +3,12 @@ import { CreateFastifyContextOptions } from '@trpc/server/adapters/fastify';
 import superjson from 'superjson';
 import { Feature, FEATURE_FLAGS } from '../../features';
 import { effectivePermissions } from '../services/system/permission/permission';
-import { FastifyBaseLogger } from 'fastify';
 import { verifyAccessToken } from '../services/system/auth/auth';
 import db from '../../db';
 import { Permission, userTable } from '../../db/schema/user';
 import { eq } from 'drizzle-orm';
 
 type Context = {
-  log: FastifyBaseLogger;
   userId: string | undefined;
   user: typeof userTable.$inferSelect | undefined;
 };
@@ -30,8 +28,7 @@ export async function createContext({
     : [];
   const userId = user?.id;
 
-  const log = req.log.child({ loggerType: 'trpc', userId, cognitoSub });
-  return { log, userId, user };
+  return { userId, user };
 }
 
 const t = initTRPC.context<Context>().meta<Meta>().create({
@@ -41,17 +38,11 @@ const t = initTRPC.context<Context>().meta<Meta>().create({
 
 export const router = t.router;
 
-const errorMiddleware = t.middleware(async ({ ctx, next }) => {
+const errorMiddleware = t.middleware(async ({ next }) => {
   const result = await next();
   if (result.ok) return result;
 
-  const cause = result.error.cause;
-  if (cause !== undefined) {
-    ctx.log.error({
-      eventName: 'trpc.error',
-      msg: result.error.message,
-      cause,
-    });
+  if (result.error.cause !== undefined) {
     throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR' });
   }
 

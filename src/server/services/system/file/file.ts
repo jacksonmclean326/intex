@@ -16,7 +16,6 @@ import {
   DeleteFileError,
 } from './file.types';
 import { err, ok, Result } from '../../../../utils/result';
-import { getBaseLogger } from '../../../utils/logger/logger';
 import { FileClientProvider } from '../../../clients/providers/file.pvdr';
 
 /**
@@ -44,7 +43,6 @@ export async function generateFileUploadUrl(
     );
     return ok({ key, url });
   } catch (error) {
-    getBaseLogger().error(error);
     return err('An unknown error occurred');
   }
 }
@@ -76,7 +74,6 @@ export async function generateFileDownloadUrl(
 
     return ok(res);
   } catch (error) {
-    getBaseLogger().error(error);
     return err('An unknown error occurred');
   }
 }
@@ -107,7 +104,6 @@ export async function putFile(
     );
     return ok(key);
   } catch (error) {
-    getBaseLogger().error(error);
     if (error instanceof S3ServiceException) {
       switch (error.name) {
         case 'EntityTooLarge':
@@ -147,7 +143,6 @@ export async function getFile(
     if (isS3NotFoundError(error)) {
       return ok(null);
     }
-    getBaseLogger().error(error);
     if (error instanceof S3ServiceException) {
       switch (error.name) {
         case 'NoSuchBucket':
@@ -184,7 +179,6 @@ export async function deleteFile(
 
     return ok();
   } catch (error) {
-    getBaseLogger().error(error);
     if (error instanceof S3ServiceException) {
       switch (error.name) {
         case 'NoSuchKey':
