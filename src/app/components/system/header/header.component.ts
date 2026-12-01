@@ -9,10 +9,7 @@ import {
 import { NgTemplateOutlet } from '@angular/common';
 import { UrlTree, Router } from '@angular/router';
 import { AuthService } from '../../../services/auth/auth.service';
-import {
-  HeaderLink,
-  NormalizedHeaderItem,
-} from './byu-header-link/byu-header-link';
+import { HeaderLink, NormalizedHeaderItem } from './header-link/header-link';
 import { Permission } from '../../../../db/schema/user';
 
 type MenuLink = {
@@ -68,13 +65,13 @@ export type HeaderConfig = {
 };
 
 @Component({
-  selector: 'byu-header',
+  selector: 'custom-header',
   imports: [NormalizedHeaderItem, NgTemplateOutlet],
-  templateUrl: './byu-header.component.html',
-  styleUrl: './byu-header.component.scss',
+  templateUrl: './header.component.html',
+  styleUrl: './header.component.scss',
   encapsulation: ViewEncapsulation.ShadowDom,
 })
-export class ByuHeaderComponent {
+export class HeaderComponent {
   auth = inject(AuthService);
   config = input.required<HeaderConfig>();
   router = inject(Router);

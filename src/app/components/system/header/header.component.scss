@@ -14,7 +14,7 @@ $byu-error: #e61744;
 
 :host {
   display: block;
-  container: byu-header-container / inline-size;
+  container: header-container / inline-size;
   z-index: 999;
 }
 
@@ -92,7 +92,7 @@ header {
       width: var(--logo-width);
       height: 25px;
       margin-inline: var(--logo-extra-padding);
-      background-image: url('../../../../../public/system/BYU_monogram_white@2x.png');
+      background-image: url('../../../../../public/system/srca-full-color.svg');
       background-size: cover;
       background-position: center;
     }
@@ -227,7 +227,7 @@ header {
   }
 }
 
-@container byu-header-container (width <= 800px) {
+@container header-container (width <= 800px) {
   header {
     --padding: 12px;
     --logo-extra-padding: 3px;

@@ -49,12 +49,12 @@
     <div class="titles">
       <div class="breadcrumbs">
         @for (breadcrumb of breadcrumbs; track breadcrumb) {
-          <byu-header-link [headerItem]="breadcrumb" class="breadcrumb" />
+          <header-link [headerItem]="breadcrumb" class="breadcrumb" />
         }
       </div>
-      <byu-header-link [headerItem]="title" class="title" />
+      <header-link [headerItem]="title" class="title" />
       @if (subtitle) {
-        <byu-header-link [headerItem]="subtitle" class="subtitle" />
+        <header-link [headerItem]="subtitle" class="subtitle" />
       }
     </div>
     @if (signin) {
@@ -83,7 +83,7 @@
       @for (menuItem of menu; track menuItem.text) {
         @if (isMenuLink(menuItem)) {
           @if (isMenuLinkVisible(menuItem)) {
-            <byu-header-link [headerItem]="menuItem" class="nav-item" />
+            <header-link [headerItem]="menuItem" class="nav-item" />
           }
         } @else {
           @if (isMenuDropdownVisible(menuItem)) {
@@ -102,7 +102,7 @@
                 <div class="dropdown-item-menu">
                   @for (dropItem of menuItem.items; track dropItem.text) {
                     @if (isMenuLinkVisible(dropItem)) {
-                      <byu-header-link
+                      <header-link
                         [headerItem]="dropItem"
                         itemType="dropdown"
                         class="dropdown-item" />

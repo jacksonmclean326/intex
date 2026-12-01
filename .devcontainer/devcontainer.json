@@ -8,14 +8,10 @@
   "remoteUser": "node",
   "updateRemoteUserUID": true,
   "postCreateCommand": "npm ci",
-  "forwardPorts": [4200, 4000, 5432, 8333],
+  "forwardPorts": [4200, 5432, 8333],
   "portsAttributes": {
     "4200": {
       "label": "Angular development server",
-      "onAutoForward": "notify"
-    },
-    "4000": {
-      "label": "Application server",
       "onAutoForward": "notify"
     }
   },

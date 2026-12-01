@@ -18,10 +18,10 @@ export type HeaderLink = {
 };
 
 @Component({
-  selector: 'byu-header-link',
+  selector: 'header-link',
   imports: [RouterLink, RouterLinkActive],
-  templateUrl: 'byu-header-link.html',
-  styleUrl: 'byu-header-link.scss',
+  templateUrl: 'header-link.html',
+  styleUrl: 'header-link.scss',
 })
 export class NormalizedHeaderItem {
   headerItem = input.required<HeaderLink | string>();

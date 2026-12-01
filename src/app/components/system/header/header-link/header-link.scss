@@ -52,7 +52,7 @@ a[href]:hover {
   cursor: pointer;
 }
 
-@container byu-header-container (width <= 800px) {
+@container header-container (width <= 800px) {
   :host {
     &.breadcrumb a {
       font-size: 12px;
