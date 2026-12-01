@@ -1,53 +1,29 @@
 import { RouteHandlerMethod } from 'fastify';
+import { verifyAccessToken } from '../../../services/system/auth/auth';
 import { effectivePermissions } from '../../../services/system/permission/permission';
-import { verifyAuthCookie } from '../../../services/system/auth/auth';
 import db from '../../../../db';
 import { userTable } from '../../../../db/schema/user';
 import { eq } from 'drizzle-orm';
 
-/**
- * Handles user login requests by redirecting to the appropriate authentication endpoint.
- */
 export const sessionHandler: RouteHandlerMethod = async (req, res) => {
-  try {
-    const proxyCookie = await verifyAuthCookie(req, 'proxy');
-    const refreshCookie = await verifyAuthCookie(req, 'refresh');
+  const claims = await verifyAccessToken(req);
+  if (!claims) return res.code(401).send({ code: 'UNAUTHORIZED' });
 
-    const cookie = refreshCookie ?? proxyCookie;
-    if (cookie === null) return null;
+  const [user] = await db
+    .select()
+    .from(userTable)
+    .where(eq(userTable.cognitoSub, claims.sub));
+  if (!user) return res.code(403).send({ code: 'USER_NOT_AUTHORIZED' });
 
-    const [user] = await db
-      .select()
-      .from(userTable)
-      .where(eq(userTable.id, cookie.sub));
-    if (!user) return null;
-
-    return {
-      id: user.id,
-      netId: user.netId,
-      preferredFirstName: user.preferredFirstName,
-      preferredLastName: user.preferredLastName,
-      accountType: user.accountType,
-      roles: user.roles,
-      effectivePermissions: Array.from(
-        effectivePermissions(user.roles, user.permissions)
-      ),
-    };
-  } catch (err) {
-    if (err instanceof Error) {
-      req.log.error({
-        eventName: 'auth.session.failed',
-        msg: err.message,
-        stack: err.stack,
-        name: err.name,
-        cause: err.cause,
-      });
-    } else {
-      req.log.error({
-        eventName: 'auth.session.failed',
-        err,
-      });
-    }
-    return res.code(500).send({ code: 'INTERNAL_SERVER_ERROR' });
-  }
+  return {
+    id: user.id,
+    cognitoSub: user.cognitoSub,
+    firstName: user.firstName,
+    lastName: user.lastName,
+    email: user.email,
+    roles: user.roles,
+    effectivePermissions: Array.from(
+      effectivePermissions(user.roles, user.permissions)
+    ),
+  };
 };

@@ -27,12 +27,11 @@ export const envSchema = customEnv
     PORT: numSchema(4000),
 
     // AUTH
-    JWT_SECRET: z.string().min(1),
-    OIDC_ISSUER_URL: z.url(urlOpts).optional(),
-    OIDC_CLIENT_ID: z.string().optional(),
-    OIDC_CLIENT_SECRET: z.string().optional(),
-    ACCESS_TOKEN_TIMESPAN_SECONDS: numSchema(3600),
-    REFRESH_TOKEN_TIMESPAN_SECONDS: numSchema(604800),
+    COGNITO_ISSUER_URL: z.url(urlOpts).optional(),
+    COGNITO_CLIENT_ID: z.string().optional(),
+    COGNITO_DOMAIN: z.url(urlOpts).optional(),
+    COGNITO_REDIRECT_URI: z.url(urlOpts).optional(),
+    COGNITO_LOGOUT_URI: z.url(urlOpts).optional(),
 
     // STAGING AUTH
     PASSPHRASE: z.string().optional(),
@@ -53,10 +52,12 @@ export const envSchema = customEnv
   .refine(
     env =>
       env.ENVIRONMENT !== 'prod' ||
-      (env.OIDC_ISSUER_URL !== undefined &&
-        env.OIDC_CLIENT_ID !== undefined &&
-        env.OIDC_CLIENT_SECRET !== undefined),
-    { error: `ENV vars "OIDC_*" must be defined` }
+      (env.COGNITO_ISSUER_URL !== undefined &&
+        env.COGNITO_CLIENT_ID !== undefined &&
+        env.COGNITO_DOMAIN !== undefined &&
+        env.COGNITO_REDIRECT_URI !== undefined &&
+        env.COGNITO_LOGOUT_URI !== undefined),
+    { error: 'COGNITO_* environment variables must be defined in production' }
   )
   .refine(
     env => {

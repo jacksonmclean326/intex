@@ -1,5 +1,5 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
-import { verifyAuthCookie } from '../../services/system/auth/auth';
+import { verifyAccessToken } from '../../services/system/auth/auth';
 import { effectivePermissions } from '../../services/system/permission/permission';
 import { Feature, FEATURE_FLAGS } from '../../../features';
 import { Permission, userTable } from '../../../db/schema/user';
@@ -17,18 +17,17 @@ export async function authenticatedEndpoint(
   request: FastifyRequest,
   reply: FastifyReply
 ) {
-  const cookie = await verifyAuthCookie(request, 'access');
+  const token = await verifyAccessToken(request);
 
-  if (!cookie) {
+  if (!token) {
     reply.code(401).send('Unauthorized');
     return;
   }
 
-  const { sub: userId } = cookie;
   const [user] = await db
     .select()
     .from(userTable)
-    .where(eq(userTable.id, userId));
+    .where(eq(userTable.cognitoSub, token.sub));
   if (!user) {
     reply.code(403).send('Forbidden');
     return;

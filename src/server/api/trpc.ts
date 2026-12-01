@@ -5,7 +5,7 @@ import { Feature, FEATURE_FLAGS } from '../../features';
 import { effectivePermissions } from '../services/system/permission/permission';
 import { trace, SpanStatusCode } from '@opentelemetry/api';
 import { FastifyBaseLogger } from 'fastify';
-import { verifyAuthCookie } from '../services/system/auth/auth';
+import { verifyAccessToken } from '../services/system/auth/auth';
 import db from '../../db';
 import { Permission, userTable } from '../../db/schema/user';
 import { eq } from 'drizzle-orm';
@@ -13,6 +13,7 @@ import { eq } from 'drizzle-orm';
 type Context = {
   log: FastifyBaseLogger;
   userId: string | undefined;
+  user: typeof userTable.$inferSelect | undefined;
 };
 type Meta = {
   requiredPermissions?: Permission[];
@@ -23,11 +24,15 @@ type Meta = {
 export async function createContext({
   req,
 }: CreateFastifyContextOptions): Promise<Context> {
-  const cookie = await verifyAuthCookie(req, 'access');
-  const { sub: userId, proxyUserId } = cookie ?? {};
+  const token = await verifyAccessToken(req);
+  const cognitoSub = token?.sub;
+  const [user] = cognitoSub
+    ? await db.select().from(userTable).where(eq(userTable.cognitoSub, cognitoSub))
+    : [];
+  const userId = user?.id;
 
-  const log = req.log.child({ loggerType: 'trpc', userId, proxyUserId });
-  return { log, userId };
+  const log = req.log.child({ loggerType: 'trpc', userId, cognitoSub });
+  return { log, userId, user };
 }
 
 const t = initTRPC.context<Context>().meta<Meta>().create({

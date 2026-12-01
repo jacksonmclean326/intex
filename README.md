@@ -17,3 +17,13 @@ Configure the following repository **Actions secrets** in **Settings → Secrets
 | `EB_DEPLOY_BUCKET`      | Deploy       | S3 bucket for Elastic Beanstalk application version bundles.                                                                              |
 
 The AWS identity needs access to the CI bucket and test database network as appropriate, and permission to upload deployment bundles and create/update Elastic Beanstalk application versions and environments. The workflows also require self-hosted GitHub Actions runners labeled `linux`, `test` and `linux`, `build`, respectively.
+
+Configure these application environment variables in the Elastic Beanstalk environment (they are runtime configuration, not workflow secrets):
+
+- `COGNITO_ISSUER_URL` — user pool issuer, such as `https://cognito-idp.us-east-1.amazonaws.com/us-east-1_example`.
+- `COGNITO_CLIENT_ID` — public app client ID. Configure the Cognito app client without a client secret and enable Authorization Code grant with PKCE.
+- `COGNITO_DOMAIN` — Cognito hosted UI domain, including `https://`.
+- `COGNITO_REDIRECT_URI` — app callback URL, ending in `/auth/callback`, registered with the Cognito app client.
+- `COGNITO_LOGOUT_URI` — post-logout URL registered with the Cognito app client.
+
+The app database `user` rows must be provisioned with each user's Cognito `sub`; the server uses that value to find app roles and permissions. A valid Cognito login without a matching app user will not authorize API access.

@@ -1,87 +1,57 @@
 import { computed, Injectable, signal } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
+import { inject, PLATFORM_ID } from '@angular/core';
 import { z } from 'zod';
-import {
-  ByuAccountType,
-  byuAccountTypeEnum,
-  Permission,
-  permissionEnum,
-  Role,
-  roleEnum,
-} from '../../../db/schema/user';
-
-type AuthUser = z.infer<typeof authUserSchema>;
+import { Permission, permissionEnum, Role, roleEnum } from '../../../db/schema/user';
 
 const authUserSchema = z.object({
   id: z.string(),
-  netId: z.string(),
-  preferredFirstName: z.string(),
-  preferredLastName: z.string(),
-  accountType: z.enum(byuAccountTypeEnum.enumValues),
+  cognitoSub: z.string(),
+  firstName: z.string(),
+  lastName: z.string(),
+  email: z.string().nullable(),
   roles: z.enum(roleEnum.enumValues).array(),
   effectivePermissions: z.enum(permissionEnum.enumValues).array(),
 });
+type AuthUser = z.infer<typeof authUserSchema>;
+type CognitoConfig = {
+  domain: string;
+  clientId: string;
+  redirectUri: string;
+  logoutUri: string;
+};
+type TokenResponse = { access_token: string; refresh_token?: string; expires_in: number };
+const ACCESS_TOKEN = 'cognito_access_token';
+const REFRESH_TOKEN = 'cognito_refresh_token';
 
-@Injectable({
-  providedIn: 'root',
-})
+@Injectable({ providedIn: 'root' })
 export class AuthService {
-  private readonly readyPromise;
-
-  constructor() {
-    this.readyPromise = this.getSession();
-  }
-
-  /**
-   * Returns a promise that resolves when the authentication service is ready.
-   */
-  ready() {
-    return this.readyPromise;
-  }
-
-  /**
-   * Updates the authentication state by retrieving the current user's information.
-   *
-   * @returns A promise containing the current user's authentication details.
-   */
-  update() {
-    return this.getSession();
-  }
-
+  private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
+  private readonly readyPromise: Promise<AuthUser | null>;
   readonly authenticated = signal(false);
   readonly userId = signal<string | undefined>(undefined);
-  readonly netId = signal<string | undefined>(undefined);
-  readonly preferredFirstName = signal<string | undefined>(undefined);
-  readonly preferredLastName = signal<string | undefined>(undefined);
-  readonly accountType = signal<ByuAccountType | undefined>(undefined);
+  readonly cognitoSub = signal<string | undefined>(undefined);
+  readonly email = signal<string | undefined>(undefined);
+  readonly firstName = signal<string | undefined>(undefined);
+  readonly lastName = signal<string | undefined>(undefined);
   readonly roles = signal(new Set<Role>());
-  /**
-   * Contains all of the user's permissions, meaning those explicitly given, as well as
-   * those provided by the user's roles.
-   *
-   * The result is a `Set` containing all unique permissions granted to the user.
-   */
   readonly effectivePermissions = signal(new Set<Permission>());
+  readonly preferredName = computed(() => `${this.firstName() ?? ''}${this.lastName() ? ` ${this.lastName()}` : ''}`);
 
-  /**
-   * Computes the user's preferred full name by concatenating the preferred first name
-   * and, if available, the preferred last name separated by a space.
-   * If the preferred first name is not set, an empty string is used.
-   * If the preferred last name is not set, only the first name is returned.
-   *
-   * @returns The computed preferred full name as a string.
-   */
-  readonly preferredName = computed(() => {
-    const prefLast = this.preferredLastName();
-    return `${this.preferredFirstName() ?? ''}${prefLast ? ` ${prefLast}` : ''}`;
-  });
+  constructor() {
+    this.readyPromise = this.initialize();
+  }
 
-  private resetAuthState() {
+  ready() { return this.readyPromise; }
+  update() { return this.getSession(); }
+
+  private reset() {
     this.authenticated.set(false);
     this.userId.set(undefined);
-    this.netId.set(undefined);
-    this.preferredFirstName.set(undefined);
-    this.preferredLastName.set(undefined);
-    this.accountType.set(undefined);
+    this.cognitoSub.set(undefined);
+    this.email.set(undefined);
+    this.firstName.set(undefined);
+    this.lastName.set(undefined);
     this.roles.set(new Set());
     this.effectivePermissions.set(new Set());
   }
@@ -89,71 +59,115 @@ export class AuthService {
   private setUser(user: AuthUser) {
     this.authenticated.set(true);
     this.userId.set(user.id);
-    this.netId.set(user.netId);
-    this.preferredFirstName.set(user.preferredFirstName);
-    this.preferredLastName.set(user.preferredLastName);
-    this.accountType.set(user.accountType);
+    this.cognitoSub.set(user.cognitoSub);
+    this.email.set(user.email ?? undefined);
+    this.firstName.set(user.firstName);
+    this.lastName.set(user.lastName);
     this.roles.set(new Set(user.roles));
     this.effectivePermissions.set(new Set(user.effectivePermissions));
   }
 
-  /**
-   * Redirects the user to the login page.
-   * Method is both static and an object method to account for
-   * both functional use and template use
-   *
-   * @param nextUri - (Optional) The URI to redirect to after login.
-   */
-  static login(nextUri?: string): Promise<void> {
-    const queryParam =
-      nextUri && nextUri !== '/'
-        ? `?next_uri=${encodeURIComponent(nextUri)}`
-        : '';
-    window.location.href = `/auth/login${queryParam}`;
-    return new Promise(() => {
-      console.log('redirecting to login');
-    });
-  }
-  /**
-   * Redirects the user to the login page.
-   * Method is both static and an object method to account for
-   * both functional use and template use
-   *
-   * @param nextUri - (Optional) The URI to redirect to after login.
-   */
-  login(nextUri?: string): Promise<void> {
-    return AuthService.login(nextUri);
+  private async config(): Promise<CognitoConfig> {
+    const response = await fetch('/sys/auth-config');
+    if (!response.ok) throw new Error('Cognito configuration unavailable');
+    return response.json() as Promise<CognitoConfig>;
   }
 
-  /**
-   * Logs the user out by resetting the authentication state and redirecting to the logout page.
-   */
+  static async login(nextUri?: string): Promise<void> {
+    const response = await fetch('/sys/auth-config');
+    const config = (await response.json()) as CognitoConfig;
+    const verifier = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
+    const challengeBytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
+    const challenge = btoa(String.fromCharCode(...new Uint8Array(challengeBytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+    const state = crypto.randomUUID();
+    sessionStorage.setItem('cognito_pkce_verifier', verifier);
+    sessionStorage.setItem('cognito_state', state);
+    sessionStorage.setItem('cognito_next', nextUri || '/');
+    const url = new URL('/oauth2/authorize', config.domain);
+    url.search = new URLSearchParams({ response_type: 'code', client_id: config.clientId, redirect_uri: config.redirectUri, scope: 'openid email profile', state, code_challenge: challenge, code_challenge_method: 'S256' }).toString();
+    window.location.assign(url.toString());
+  }
+
+  login(nextUri?: string): Promise<void> { return AuthService.login(nextUri); }
+
   logout() {
-    this.resetAuthState();
-    window.location.href = '/auth/logout';
-    return new Promise(() => {
-      console.log('redirecting to logout');
+    this.reset();
+    localStorage.removeItem(ACCESS_TOKEN);
+    localStorage.removeItem(REFRESH_TOKEN);
+    void this.config().then(config => {
+      const url = new URL('/logout', config.domain);
+      url.search = new URLSearchParams({ client_id: config.clientId, logout_uri: config.logoutUri }).toString();
+      window.location.assign(url.toString());
     });
   }
 
-  /**
-   * Retrieves information about the currently authenticated user.
-   *
-   * @returns A promise that resolves to a `Session` object
-   * representing the current user, or `null` if not authenticated or on error.
-   */
+  async accessToken(): Promise<string | null> {
+    if (!this.isBrowser) return null;
+    let token = localStorage.getItem(ACCESS_TOKEN);
+    const expiresAt = Number(localStorage.getItem('cognito_access_expires') || 0);
+    if (token && expiresAt > Date.now() + 60_000) return token;
+    const refreshToken = localStorage.getItem(REFRESH_TOKEN);
+    if (!refreshToken) return null;
+    try {
+      const config = await this.config();
+      const response = await fetch(new URL('/oauth2/token', config.domain), {
+        method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+        body: new URLSearchParams({ grant_type: 'refresh_token', client_id: config.clientId, refresh_token: refreshToken }),
+      });
+      if (!response.ok) throw new Error('Token refresh failed');
+      const tokens = (await response.json()) as TokenResponse;
+      localStorage.setItem(ACCESS_TOKEN, tokens.access_token);
+      localStorage.setItem('cognito_access_expires', String(Date.now() + tokens.expires_in * 1000));
+      token = tokens.access_token;
+      return token;
+    } catch {
+      localStorage.removeItem(ACCESS_TOKEN);
+      localStorage.removeItem(REFRESH_TOKEN);
+      return null;
+    }
+  }
+
+  private async initialize(): Promise<AuthUser | null> {
+    if (!this.isBrowser) return null;
+    if (window.location.pathname === '/auth/callback') {
+      await this.completeLogin();
+    }
+    return this.getSession();
+  }
+
+  private async completeLogin() {
+    const params = new URLSearchParams(window.location.search);
+    const config = await this.config();
+    const state = sessionStorage.getItem('cognito_state');
+    const verifier = sessionStorage.getItem('cognito_pkce_verifier');
+    if (!params.get('code') || !state || params.get('state') !== state || !verifier) throw new Error('Invalid sign-in response');
+    const response = await fetch(new URL('/oauth2/token', config.domain), {
+      method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+      body: new URLSearchParams({ grant_type: 'authorization_code', client_id: config.clientId, redirect_uri: config.redirectUri, code: params.get('code')!, code_verifier: verifier }),
+    });
+    if (!response.ok) throw new Error('Cognito token exchange failed');
+    const tokens = (await response.json()) as TokenResponse;
+    localStorage.setItem(ACCESS_TOKEN, tokens.access_token);
+    if (tokens.refresh_token) localStorage.setItem(REFRESH_TOKEN, tokens.refresh_token);
+    localStorage.setItem('cognito_access_expires', String(Date.now() + tokens.expires_in * 1000));
+    sessionStorage.removeItem('cognito_state');
+    sessionStorage.removeItem('cognito_pkce_verifier');
+    const next = sessionStorage.getItem('cognito_next') || '/';
+    sessionStorage.removeItem('cognito_next');
+    window.history.replaceState({}, '', next);
+  }
+
   private async getSession(): Promise<AuthUser | null> {
     try {
-      const res = await fetch('/auth/session');
-      const user = authUserSchema.nullable().parse(await res.json());
-      if (!user) {
-        this.resetAuthState();
-        return null;
-      }
+      const token = await this.accessToken();
+      if (!token) { this.reset(); return null; }
+      const response = await fetch('/auth/session', { headers: { Authorization: `Bearer ${token}` } });
+      if (!response.ok) { this.reset(); return null; }
+      const user = authUserSchema.parse(await response.json());
       this.setUser(user);
       return user;
     } catch {
-      this.resetAuthState();
+      this.reset();
       return null;
     }
   }

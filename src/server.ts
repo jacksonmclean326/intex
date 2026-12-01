@@ -21,10 +21,6 @@ import { createContext } from './server/api/trpc';
 import { cronJobFactories } from './server/cron/cron.jobs';
 import { FEATURE_FLAGS } from './features';
 import { getEnv } from './env';
-import { loginHandler } from './server/endpoints/auth/login/login';
-import { logoutHandler } from './server/endpoints/auth/logout/logout';
-import { authCallbackHandler } from './server/endpoints/auth/callback/callback';
-import { proxyHandler } from './server/endpoints/auth/proxy/proxy';
 import { healthHandler } from './server/endpoints/system/health';
 import { readyHandler } from './server/endpoints/system/ready';
 import { customOnStart } from './server/config/custom-on-start';
@@ -36,13 +32,8 @@ import {
   onResponseLog,
 } from './server/utils/logger/logger';
 import z, { ZodError } from 'zod';
-import { refreshHandler } from './server/endpoints/auth/refresh/refresh';
 import { sessionHandler } from './server/endpoints/auth/session/session';
 import { validateEnabledClients } from './server/clients/client.checks';
-import {
-  passphraseHandler,
-  passphraseMiddleware,
-} from './server/endpoints/auth/passphrase/passphrase';
 
 /**
  * Fastify application creation
@@ -106,15 +97,18 @@ app.register(fastifyTRPCPlugin, {
  * Register HTTP endpoints
  */
 app.get('/sys/features', () => FEATURE_FLAGS);
+app.get('/sys/auth-config', () => {
+  const env = getEnv();
+  return {
+    domain: env.COGNITO_DOMAIN,
+    clientId: env.COGNITO_CLIENT_ID,
+    redirectUri: env.COGNITO_REDIRECT_URI,
+    logoutUri: env.COGNITO_LOGOUT_URI,
+  };
+});
 app.get('/sys/health', healthHandler);
 app.get('/sys/ready', readyHandler);
-app.get('/auth/passphrase', passphraseHandler);
-app.get('/auth/login', loginHandler);
-app.get('/auth/logout', logoutHandler);
-app.get('/auth/proxy', proxyHandler);
 app.get('/auth/session', sessionHandler);
-app.post('/auth/refresh', refreshHandler);
-app.get('/auth/callback', authCallbackHandler);
 app.register(customEndpoints);
 
 /**
@@ -123,7 +117,6 @@ app.register(customEndpoints);
 const angularApp = new AngularNodeAppEngine();
 app.get('/*', async (req, res) => {
   try {
-    if (!(await passphraseMiddleware(req, res))) return;
     const ssrResponse = await angularApp.handle(req.raw);
     if (ssrResponse) {
       await writeResponseToNodeResponse(ssrResponse, res.raw);
