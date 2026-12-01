@@ -1,6 +1,6 @@
 import { options, seed } from './seed';
 import { parseArgs } from 'node:util';
-import { OptionDefinition } from './types';
+import type { OptionDefinition } from './types';
 import db from '..';
 
 async function main() {
@@ -11,14 +11,14 @@ async function main() {
   const { values } = parseArgs({ options: helpOptions });
 
   if (values.help) {
-    const entries = Object.entries(options) as [string, OptionDefinition][];
+    const entries = Object.entries<OptionDefinition>(options);
 
     const rows = entries.map(([key, value]) => {
       const shortPart = value.short ? `${value.short}, ` : '';
 
       return {
         short: shortPart,
-        long: `${key}`,
+        long: key,
         type: `(${value.type})`,
         description: value.description,
       };
@@ -30,14 +30,14 @@ async function main() {
       type: Math.max(...rows.map(r => r.type.length)),
     };
 
-    let optionString = rows
+    const optionString = rows
       .map(
         r =>
           '  ' +
-          `${r.short.padEnd(widths.short)}` +
-          `${r.long.padEnd(widths.long + 2)}` +
-          `${r.type.padEnd(widths.type + 2)}` +
-          `${r.description}`
+          r.short.padEnd(widths.short) +
+          r.long.padEnd(widths.long + 2) +
+          r.type.padEnd(widths.type + 2) +
+          r.description
       )
       .join('\n');
 
@@ -52,7 +52,7 @@ async function main() {
       console.log(`\nArguments:\n${args}`);
     }
 
-    await seed(values);
+    await seed();
   }
 }
 
@@ -60,8 +60,8 @@ main()
   .then(async () => {
     await db.$client.end();
   })
-  .catch(async e => {
-    console.error(e);
+  .catch(async (error: unknown) => {
+    console.error(error);
     await db.$client.end();
     process.exit(1);
   });

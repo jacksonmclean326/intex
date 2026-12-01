@@ -202,7 +202,7 @@ export class AuthService {
         ? DEV_PROXY_ACCESS_EXPIRES
         : COGNITO_ACCESS_EXPIRES;
     let token = localStorage.getItem(tokenKey);
-    const expiresAt = Number(localStorage.getItem(expiresKey) || 0);
+    const expiresAt = Number(localStorage.getItem(expiresKey) ?? 0);
     if (token && expiresAt > Date.now() + 60_000) return token;
     if (config.mode === 'dev-proxy') {
       localStorage.removeItem(DEV_PROXY_ACCESS_TOKEN);
@@ -252,12 +252,8 @@ export class AuthService {
     assertCognitoConfig(config);
     const state = sessionStorage.getItem('cognito_state');
     const verifier = sessionStorage.getItem('cognito_pkce_verifier');
-    if (
-      !params.get('code') ||
-      !state ||
-      params.get('state') !== state ||
-      !verifier
-    )
+    const code = params.get('code');
+    if (!code || !state || params.get('state') !== state || !verifier)
       throw new Error('Invalid sign-in response');
     const response = await fetch(new URL('/oauth2/token', config.domain), {
       method: 'POST',
@@ -266,7 +262,7 @@ export class AuthService {
         grant_type: 'authorization_code',
         client_id: config.clientId,
         redirect_uri: config.redirectUri,
-        code: params.get('code')!,
+        code,
         code_verifier: verifier,
       }),
     });
@@ -281,7 +277,7 @@ export class AuthService {
     );
     sessionStorage.removeItem('cognito_state');
     sessionStorage.removeItem('cognito_pkce_verifier');
-    const next = sessionStorage.getItem('cognito_next') || '/';
+    const next = sessionStorage.getItem('cognito_next') ?? '/';
     sessionStorage.removeItem('cognito_next');
     window.history.replaceState({}, '', next);
   }

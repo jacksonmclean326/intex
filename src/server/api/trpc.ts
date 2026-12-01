@@ -1,7 +1,6 @@
 import { initTRPC, TRPCError } from '@trpc/server';
 import { CreateFastifyContextOptions } from '@trpc/server/adapters/fastify';
 import superjson from 'superjson';
-import { Feature, FEATURE_FLAGS } from '../../features';
 import { effectivePermissions } from '../services/system/permission/permission';
 import { verifyAccessToken } from '../services/system/auth/auth';
 import db from '../../db';
@@ -15,7 +14,6 @@ type Context = {
 type Meta = {
   requiredPermissions?: Permission[];
   haveAll?: boolean;
-  implementsFeature?: Feature;
 };
 
 export async function createContext({
@@ -54,25 +52,7 @@ const errorMiddleware = t.middleware(async ({ next }) => {
 
 const procedure = t.procedure.use(errorMiddleware);
 
-/**
- * A tRPC middleware procedure that ensures the request is
- * for an enabled feature.
- */
-export const publicProcedure = procedure.use(({ meta, next }) => {
-  const feature = meta?.implementsFeature;
-
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-  if (!feature) {
-    return next();
-  }
-
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-  if (FEATURE_FLAGS[feature]) {
-    return next();
-  }
-
-  throw new TRPCError({ code: 'NOT_FOUND' });
-});
+export const publicProcedure = procedure;
 
 /**
  * A tRPC middleware procedure that ensures the request is authenticated.

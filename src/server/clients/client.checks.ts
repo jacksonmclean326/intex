@@ -2,20 +2,12 @@ import { CLIENT_PROVIDERS } from '../config/clients';
 
 export function validateEnabledClients() {
   for (const client of CLIENT_PROVIDERS) {
-    try {
-      client.validate();
-    } catch (error) {
-      throw error;
-    }
+    client.validate();
   }
 }
 
 export async function pingEnabledClients() {
   for (const client of CLIENT_PROVIDERS) {
-    try {
-      await client.ping();
-    } catch (error) {
-      throw error;
-    }
+    await client.ping();
   }
 }

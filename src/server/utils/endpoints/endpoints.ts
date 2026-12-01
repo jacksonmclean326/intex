@@ -1,7 +1,6 @@
 import { FastifyRequest, FastifyReply } from 'fastify';
 import { verifyAccessToken } from '../../services/system/auth/auth';
 import { effectivePermissions } from '../../services/system/permission/permission';
-import { Feature, FEATURE_FLAGS } from '../../../features';
 import { Permission, userTable } from '../../../db/schema/user';
 import db from '../../../db';
 import { eq } from 'drizzle-orm';
@@ -55,15 +54,6 @@ export function authorizedEndpoint(
     if (!hasRequiredPermission) {
       reply.code(403).send('Forbidden');
       return;
-    }
-  };
-}
-
-export function featureEndpoint(implementsFeature: Feature) {
-  return async (_request: FastifyRequest, reply: FastifyReply) => {
-    // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition
-    if (!FEATURE_FLAGS[implementsFeature]) {
-      reply.code(404).send('Not Found');
     }
   };
 }

@@ -19,7 +19,6 @@ import {
 import { appRouter } from './server/api/api.routes';
 import { createContext } from './server/api/trpc';
 import { cronJobFactories } from './server/cron/cron.jobs';
-import { FEATURE_FLAGS } from './features';
 import { getAuthMode, getEnv } from './env';
 import { healthHandler } from './server/endpoints/system/health';
 import { readyHandler } from './server/endpoints/system/ready';
@@ -81,7 +80,6 @@ app.register(fastifyTRPCPlugin, {
 /**
  * Register HTTP endpoints
  */
-app.get('/sys/features', () => FEATURE_FLAGS);
 app.get('/sys/auth-config', () => {
   const env = getEnv();
   return {
@@ -148,6 +146,7 @@ if (isMainModule(import.meta.url)) {
     validateEnabledClients();
     await customOnStart();
   } catch (error) {
+    console.error(error);
     process.exit(1);
   }
 

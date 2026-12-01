@@ -1,9 +1,13 @@
 import { pgEnum, snakeCase, text, timestamp } from 'drizzle-orm/pg-core';
 import { tableDefault } from './default';
 
-export const roleEnum = pgEnum('role', ['admin']);
+export const roleEnum = pgEnum('role', ['admin', 'field_operator']);
 export type Role = (typeof roleEnum.enumValues)[number];
-export const permissionEnum = pgEnum('permission', ['do_stuff']);
+export const permissionEnum = pgEnum('permission', [
+  'manage_inquiries',
+  'approve_field_changes',
+  'make_field_changes',
+]);
 export type Permission = (typeof permissionEnum.enumValues)[number];
 
 export const userTable = snakeCase.table('user', {

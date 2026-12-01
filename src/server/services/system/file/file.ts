@@ -42,7 +42,7 @@ export async function generateFileUploadUrl(
       { expiresIn: 60 }
     );
     return ok({ key, url });
-  } catch (error) {
+  } catch {
     return err('An unknown error occurred');
   }
 }
@@ -73,7 +73,7 @@ export async function generateFileDownloadUrl(
     );
 
     return ok(res);
-  } catch (error) {
+  } catch {
     return err('An unknown error occurred');
   }
 }
