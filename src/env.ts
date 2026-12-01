@@ -37,18 +37,7 @@ export const envSchema = customEnv
     PASSPHRASE: z.string().optional(),
     PASSPHRASE_TOKEN_TIMESPAN_SECONDS: numSchema(604800),
 
-    // Telemetry
-    OTEL_EXPORTER_OTLP_ENDPOINT: z.url(urlOpts).optional(),
   })
-  .refine(
-    env => {
-      return !(
-        (env.ENVIRONMENT === 'staging' || env.ENVIRONMENT === 'prod') &&
-        env.OTEL_EXPORTER_OTLP_ENDPOINT === undefined
-      );
-    },
-    { error: `ENV var "OTEL_EXPORTER_OTLP_ENDPOINT" must be defined` }
-  )
   .refine(
     env =>
       env.ENVIRONMENT !== 'prod' ||

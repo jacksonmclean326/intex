@@ -1,5 +1,5 @@
 {
-  "name": "fhss-starter-app",
+  "name": "solomon-rise-and-care",
   "version": "0.0.0",
   "type": "module",
   "private": true,
@@ -7,11 +7,11 @@
     "syncIgnore": []
   },
   "scripts": {
-    "build": "ng build --configuration=production && tsc -p tsconfig.instrumentation.json",
+    "build": "ng build --configuration=production",
     "db:seed": "tsx ./src/db/seed/main.ts",
     "db:push": "drizzle-kit push",
     "start": "ng serve",
-    "start:prod": "node --import ./dist/server/instrumentation.js dist/server/server.mjs",
+    "start:prod": "node dist/server/server.mjs",
     "start:e2e": "PORT=42323 node dist/server/server.mjs"
   },
   "dependencies": {
@@ -32,7 +32,6 @@
     "@fastify/cookie": "^11.1.3",
     "@fastify/formbody": "^9.0.1",
     "@fastify/multipart": "^10.1.6",
-    "@fastify/otel": "^0.21.3",
     "@fastify/static": "^10.1.7",
     "@node-saml/node-saml": "^5.1.0",
     "@trpc/client": "^11.19.0",

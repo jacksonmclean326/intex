@@ -3,7 +3,6 @@ import { CreateFastifyContextOptions } from '@trpc/server/adapters/fastify';
 import superjson from 'superjson';
 import { Feature, FEATURE_FLAGS } from '../../features';
 import { effectivePermissions } from '../services/system/permission/permission';
-import { trace, SpanStatusCode } from '@opentelemetry/api';
 import { FastifyBaseLogger } from 'fastify';
 import { verifyAccessToken } from '../services/system/auth/auth';
 import db from '../../db';
@@ -42,49 +41,6 @@ const t = initTRPC.context<Context>().meta<Meta>().create({
 
 export const router = t.router;
 
-/**
- * OTEL middleware
- */
-const tracer = trace.getTracer('trpc');
-const tracingMiddleware = t.middleware(async ({ path, type, next }) => {
-  return tracer.startActiveSpan(
-    `trpc.${type}.${path}`,
-    {
-      attributes: {
-        'trpc.path': path,
-        'trpc.type': type,
-      },
-    },
-    async span => {
-      try {
-        const result = await next();
-
-        if (!result.ok) {
-          span.recordException(result.error);
-          span.setStatus({
-            code: SpanStatusCode.ERROR,
-            message: result.error.message,
-          });
-          span.setAttribute('trpc.error_code', result.error.code);
-        } else {
-          span.setStatus({ code: SpanStatusCode.OK });
-        }
-
-        return result;
-      } catch (err) {
-        span.recordException(err as Error);
-        span.setStatus({
-          code: SpanStatusCode.ERROR,
-          message: err instanceof Error ? err.message : 'Unknown error',
-        });
-        throw err;
-      } finally {
-        span.end();
-      }
-    }
-  );
-});
-
 const errorMiddleware = t.middleware(async ({ ctx, next }) => {
   const result = await next();
   if (result.ok) return result;
@@ -102,7 +58,7 @@ const errorMiddleware = t.middleware(async ({ ctx, next }) => {
   return result;
 });
 
-const procedure = t.procedure.use(tracingMiddleware).use(errorMiddleware);
+const procedure = t.procedure.use(errorMiddleware);
 
 /**
  * A tRPC middleware procedure that ensures the request is
