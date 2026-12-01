@@ -20,7 +20,7 @@ import { appRouter } from './server/api/api.routes';
 import { createContext } from './server/api/trpc';
 import { cronJobFactories } from './server/cron/cron.jobs';
 import { FEATURE_FLAGS } from './features';
-import { getEnv } from './env';
+import { getAuthMode, getEnv } from './env';
 import { healthHandler } from './server/endpoints/system/health';
 import { readyHandler } from './server/endpoints/system/ready';
 import { customOnStart } from './server/config/custom-on-start';
@@ -34,6 +34,13 @@ import {
 import z, { ZodError } from 'zod';
 import { sessionHandler } from './server/endpoints/auth/session/session';
 import { validateEnabledClients } from './server/clients/client.checks';
+import {
+  createDevProxySession,
+  devProxyPage,
+  devProxyUserSelectionSchema,
+  isDevProxyEnabled,
+  listDevProxyUsers,
+} from './server/endpoints/auth/dev-proxy/dev-proxy';
 
 /**
  * Fastify application creation
@@ -100,6 +107,7 @@ app.get('/sys/features', () => FEATURE_FLAGS);
 app.get('/sys/auth-config', () => {
   const env = getEnv();
   return {
+    mode: getAuthMode(),
     domain: env.COGNITO_DOMAIN,
     clientId: env.COGNITO_CLIENT_ID,
     redirectUri: env.COGNITO_REDIRECT_URI,
@@ -109,6 +117,30 @@ app.get('/sys/auth-config', () => {
 app.get('/sys/health', healthHandler);
 app.get('/sys/ready', readyHandler);
 app.get('/auth/session', sessionHandler);
+app.get('/auth/dev-proxy', async (_req, res) => {
+  if (!isDevProxyEnabled()) return res.code(404).send({ code: 'NOT_FOUND' });
+  return res
+    .header('Cache-Control', 'no-store')
+    .type('text/html; charset=utf-8')
+    .send(devProxyPage);
+});
+app.get('/auth/dev-proxy/users', async (_req, res) => {
+  if (!isDevProxyEnabled()) return res.code(404).send({ code: 'NOT_FOUND' });
+  return res
+    .header('Cache-Control', 'no-store')
+    .send(await listDevProxyUsers());
+});
+app.post('/auth/dev-proxy/session', async (req, res) => {
+  if (!isDevProxyEnabled()) return res.code(404).send({ code: 'NOT_FOUND' });
+  const selection = devProxyUserSelectionSchema.safeParse(req.body);
+  if (!selection.success) {
+    return res.code(400).send({ code: 'INVALID_USER_SELECTION' });
+  }
+
+  const session = await createDevProxySession(selection.data.userId);
+  if (!session) return res.code(404).send({ code: 'USER_NOT_FOUND' });
+  return res.header('Cache-Control', 'no-store').send(session);
+});
 app.register(customEndpoints);
 
 /**

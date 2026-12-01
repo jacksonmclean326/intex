@@ -15,8 +15,11 @@ file service. Their data is stored in Docker volumes and is separate from AWS re
 
 The app reaches PostgreSQL at `db:5432` and S3 storage at `file:8333` from inside the
 Compose network. Port `8333` is also published on the host for local S3 clients.
-Configure a separate Cognito dev pool if you need to test real sign-in; Cognito is not
-emulated by the local containers.
+With `ENVIRONMENT=dev` and no `COGNITO_*` settings, the app shows a local user picker.
+That picker signs into a user in the local database and is unavailable in other
+environments. It lists records from the configured database, so never point this
+development setup at production data. Configure a separate Cognito dev pool if you need
+to test real sign-in.
 
 ## GitHub Actions setup
 

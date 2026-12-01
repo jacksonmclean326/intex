@@ -3,9 +3,6 @@
   "version": "0.0.0",
   "type": "module",
   "private": true,
-  "fhss": {
-    "syncIgnore": []
-  },
   "scripts": {
     "build": "ng build --configuration=production",
     "db:seed": "tsx ./src/db/seed/main.ts",

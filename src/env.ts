@@ -1,4 +1,9 @@
 import z from 'zod';
+import {
+  getAuthMode as getAuthModeForEnv,
+  isCognitoConfigValid,
+} from './server/config/auth-mode';
+import type { AuthMode } from './server/config/auth-mode';
 import { customEnv } from './server/config/custom-env';
 import { getBaseLogger } from './server/utils/logger/logger';
 
@@ -18,6 +23,13 @@ export function checkTestEnv() {
 }
 
 export type Env = z.infer<typeof envSchema>;
+
+export type { AuthMode };
+
+export function getAuthMode(): AuthMode {
+  return getAuthModeForEnv(getEnv());
+}
+
 export const envSchema = customEnv
   .safeExtend({
     APP_NAME: z.string().min(1),
@@ -28,7 +40,7 @@ export const envSchema = customEnv
 
     // AUTH
     COGNITO_ISSUER_URL: z.url(urlOpts).optional(),
-    COGNITO_CLIENT_ID: z.string().optional(),
+    COGNITO_CLIENT_ID: z.string().min(1).optional(),
     COGNITO_DOMAIN: z.url(urlOpts).optional(),
     COGNITO_REDIRECT_URI: z.url(urlOpts).optional(),
     COGNITO_LOGOUT_URI: z.url(urlOpts).optional(),
@@ -36,7 +48,9 @@ export const envSchema = customEnv
     // STAGING AUTH
     PASSPHRASE: z.string().optional(),
     PASSPHRASE_TOKEN_TIMESPAN_SECONDS: numSchema(604800),
-
+  })
+  .refine(isCognitoConfigValid, {
+    error: 'COGNITO_* variables must be either all set or all unset',
   })
   .refine(
     env =>

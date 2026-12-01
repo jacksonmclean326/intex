@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Choose a development user</title>
+    <style>
+      body {
+        font-family: system-ui, sans-serif;
+        margin: 2rem auto;
+        max-width: 52rem;
+        padding: 0 1rem;
+      }
+
+      li {
+        margin-block: 0.5rem;
+      }
+
+      button {
+        cursor: pointer;
+        padding: 0.5rem 0.75rem;
+      }
+
+      #error {
+        color: #b42318;
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <h1>Choose a development user</h1>
+      <p>
+        This user picker is available only in local development without Cognito.
+      </p>
+      <label>
+        Search users
+        <input id="search" type="search" autocomplete="off" />
+      </label>
+      <p id="error" role="alert"></p>
+      <ul id="users" aria-label="Development users"></ul>
+    </main>
+    <script>
+      const usersElement = document.querySelector('#users');
+      const searchElement = document.querySelector('#search');
+      const errorElement = document.querySelector('#error');
+      const requestedPath = new URLSearchParams(location.search).get(
+        'next_uri'
+      );
+      const nextPath =
+        requestedPath?.startsWith('/') &&
+        !requestedPath.startsWith('//') &&
+        !requestedPath.includes('\\')
+          ? requestedPath
+          : '/';
+      let users = [];
+
+      function renderUsers() {
+        const query = searchElement.value.trim().toLowerCase();
+        usersElement.replaceChildren();
+
+        const matches = users.filter(user =>
+          [user.firstName, user.lastName, user.email, ...user.roles]
+            .filter(Boolean)
+            .join(' ')
+            .toLowerCase()
+            .includes(query)
+        );
+
+        for (const user of matches) {
+          const item = document.createElement('li');
+          const button = document.createElement('button');
+          const name = `${user.firstName} ${user.lastName}`.trim();
+          const roles = user.roles.length ? ` (${user.roles.join(', ')})` : '';
+          button.textContent = `${name || user.email || user.id}${roles}`;
+          button.addEventListener('click', () => selectUser(user.id, button));
+          item.append(button);
+          usersElement.append(item);
+        }
+
+        if (matches.length === 0) {
+          const item = document.createElement('li');
+          item.textContent = 'No users found.';
+          usersElement.append(item);
+        }
+      }
+
+      async function selectUser(userId, button) {
+        button.disabled = true;
+        errorElement.textContent = '';
+
+        try {
+          const response = await fetch('/auth/dev-proxy/session', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ userId }),
+          });
+          if (!response.ok)
+            throw new Error('Unable to start a development session.');
+
+          const session = await response.json();
+          localStorage.setItem('dev_proxy_access_token', session.access_token);
+          localStorage.setItem(
+            'dev_proxy_access_expires',
+            String(Date.now() + session.expires_in * 1000)
+          );
+          location.assign(nextPath);
+        } catch (error) {
+          errorElement.textContent =
+            error instanceof Error
+              ? error.message
+              : 'Unable to start a development session.';
+          button.disabled = false;
+        }
+      }
+
+      searchElement.addEventListener('input', renderUsers);
+
+      fetch('/auth/dev-proxy/users', { cache: 'no-store' })
+        .then(async response => {
+          if (!response.ok)
+            throw new Error('Unable to load development users.');
+          users = await response.json();
+          renderUsers();
+        })
+        .catch(error => {
+          errorElement.textContent =
+            error instanceof Error
+              ? error.message
+              : 'Unable to load development users.';
+        });
+    </script>
+  </body>
+</html>

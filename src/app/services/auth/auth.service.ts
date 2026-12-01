@@ -14,20 +14,52 @@ const authUserSchema = z.object({
   effectivePermissions: z.enum(permissionEnum.enumValues).array(),
 });
 type AuthUser = z.infer<typeof authUserSchema>;
-type CognitoConfig = {
-  domain: string;
-  clientId: string;
-  redirectUri: string;
-  logoutUri: string;
+type AuthConfig = {
+  mode: 'cognito' | 'dev-proxy';
+  domain?: string;
+  clientId?: string;
+  redirectUri?: string;
+  logoutUri?: string;
 };
 type TokenResponse = { access_token: string; refresh_token?: string; expires_in: number };
 const ACCESS_TOKEN = 'cognito_access_token';
 const REFRESH_TOKEN = 'cognito_refresh_token';
+const DEV_PROXY_ACCESS_TOKEN = 'dev_proxy_access_token';
+const DEV_PROXY_ACCESS_EXPIRES = 'dev_proxy_access_expires';
+const COGNITO_ACCESS_EXPIRES = 'cognito_access_expires';
+
+function safeNextUri(nextUri?: string) {
+  return nextUri?.startsWith('/') &&
+    !nextUri.startsWith('//') &&
+    !nextUri.includes('\\')
+    ? nextUri
+    : '/';
+}
+
+function assertCognitoConfig(
+  config: AuthConfig
+): asserts config is AuthConfig & {
+  domain: string;
+  clientId: string;
+  redirectUri: string;
+  logoutUri: string;
+} {
+  if (
+    config.mode !== 'cognito' ||
+    !config.domain ||
+    !config.clientId ||
+    !config.redirectUri ||
+    !config.logoutUri
+  ) {
+    throw new Error('Cognito configuration unavailable');
+  }
+}
 
 @Injectable({ providedIn: 'root' })
 export class AuthService {
   private readonly isBrowser = isPlatformBrowser(inject(PLATFORM_ID));
   private readonly readyPromise: Promise<AuthUser | null>;
+  private authConfigPromise?: Promise<AuthConfig>;
   readonly authenticated = signal(false);
   readonly userId = signal<string | undefined>(undefined);
   readonly cognitoSub = signal<string | undefined>(undefined);
@@ -67,22 +99,32 @@ export class AuthService {
     this.effectivePermissions.set(new Set(user.effectivePermissions));
   }
 
-  private async config(): Promise<CognitoConfig> {
-    const response = await fetch('/sys/auth-config');
-    if (!response.ok) throw new Error('Cognito configuration unavailable');
-    return response.json() as Promise<CognitoConfig>;
+  private async config(): Promise<AuthConfig> {
+    this.authConfigPromise ??= (async () => {
+      const response = await fetch('/sys/auth-config');
+      if (!response.ok) throw new Error('Authentication configuration unavailable');
+      return response.json() as Promise<AuthConfig>;
+    })();
+    return this.authConfigPromise;
   }
 
   static async login(nextUri?: string): Promise<void> {
     const response = await fetch('/sys/auth-config');
-    const config = (await response.json()) as CognitoConfig;
+    if (!response.ok) throw new Error('Authentication configuration unavailable');
+    const config = (await response.json()) as AuthConfig;
+    if (config.mode === 'dev-proxy') {
+      const next = encodeURIComponent(safeNextUri(nextUri));
+      window.location.assign(`/auth/dev-proxy?next_uri=${next}`);
+      return;
+    }
+    assertCognitoConfig(config);
     const verifier = Array.from(crypto.getRandomValues(new Uint8Array(32)), b => b.toString(16).padStart(2, '0')).join('');
     const challengeBytes = await crypto.subtle.digest('SHA-256', new TextEncoder().encode(verifier));
     const challenge = btoa(String.fromCharCode(...new Uint8Array(challengeBytes))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
     const state = crypto.randomUUID();
     sessionStorage.setItem('cognito_pkce_verifier', verifier);
     sessionStorage.setItem('cognito_state', state);
-    sessionStorage.setItem('cognito_next', nextUri || '/');
+    sessionStorage.setItem('cognito_next', safeNextUri(nextUri));
     const url = new URL('/oauth2/authorize', config.domain);
     url.search = new URLSearchParams({ response_type: 'code', client_id: config.clientId, redirect_uri: config.redirectUri, scope: 'openid email profile', state, code_challenge: challenge, code_challenge_method: 'S256' }).toString();
     window.location.assign(url.toString());
@@ -94,7 +136,15 @@ export class AuthService {
     this.reset();
     localStorage.removeItem(ACCESS_TOKEN);
     localStorage.removeItem(REFRESH_TOKEN);
+    localStorage.removeItem(DEV_PROXY_ACCESS_TOKEN);
+    localStorage.removeItem(DEV_PROXY_ACCESS_EXPIRES);
+    localStorage.removeItem(COGNITO_ACCESS_EXPIRES);
     void this.config().then(config => {
+      if (config.mode === 'dev-proxy') {
+        window.location.assign('/');
+        return;
+      }
+      assertCognitoConfig(config);
       const url = new URL('/logout', config.domain);
       url.search = new URLSearchParams({ client_id: config.clientId, logout_uri: config.logoutUri }).toString();
       window.location.assign(url.toString());
@@ -103,13 +153,25 @@ export class AuthService {
 
   async accessToken(): Promise<string | null> {
     if (!this.isBrowser) return null;
-    let token = localStorage.getItem(ACCESS_TOKEN);
-    const expiresAt = Number(localStorage.getItem('cognito_access_expires') || 0);
+    const config = await this.config();
+    const tokenKey =
+      config.mode === 'dev-proxy' ? DEV_PROXY_ACCESS_TOKEN : ACCESS_TOKEN;
+    const expiresKey =
+      config.mode === 'dev-proxy'
+        ? DEV_PROXY_ACCESS_EXPIRES
+        : COGNITO_ACCESS_EXPIRES;
+    let token = localStorage.getItem(tokenKey);
+    const expiresAt = Number(localStorage.getItem(expiresKey) || 0);
     if (token && expiresAt > Date.now() + 60_000) return token;
+    if (config.mode === 'dev-proxy') {
+      localStorage.removeItem(DEV_PROXY_ACCESS_TOKEN);
+      localStorage.removeItem(DEV_PROXY_ACCESS_EXPIRES);
+      return null;
+    }
     const refreshToken = localStorage.getItem(REFRESH_TOKEN);
     if (!refreshToken) return null;
     try {
-      const config = await this.config();
+      assertCognitoConfig(config);
       const response = await fetch(new URL('/oauth2/token', config.domain), {
         method: 'POST', headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
         body: new URLSearchParams({ grant_type: 'refresh_token', client_id: config.clientId, refresh_token: refreshToken }),
@@ -117,7 +179,7 @@ export class AuthService {
       if (!response.ok) throw new Error('Token refresh failed');
       const tokens = (await response.json()) as TokenResponse;
       localStorage.setItem(ACCESS_TOKEN, tokens.access_token);
-      localStorage.setItem('cognito_access_expires', String(Date.now() + tokens.expires_in * 1000));
+      localStorage.setItem(COGNITO_ACCESS_EXPIRES, String(Date.now() + tokens.expires_in * 1000));
       token = tokens.access_token;
       return token;
     } catch {
@@ -138,6 +200,7 @@ export class AuthService {
   private async completeLogin() {
     const params = new URLSearchParams(window.location.search);
     const config = await this.config();
+    assertCognitoConfig(config);
     const state = sessionStorage.getItem('cognito_state');
     const verifier = sessionStorage.getItem('cognito_pkce_verifier');
     if (!params.get('code') || !state || params.get('state') !== state || !verifier) throw new Error('Invalid sign-in response');
@@ -149,7 +212,7 @@ export class AuthService {
     const tokens = (await response.json()) as TokenResponse;
     localStorage.setItem(ACCESS_TOKEN, tokens.access_token);
     if (tokens.refresh_token) localStorage.setItem(REFRESH_TOKEN, tokens.refresh_token);
-    localStorage.setItem('cognito_access_expires', String(Date.now() + tokens.expires_in * 1000));
+    localStorage.setItem(COGNITO_ACCESS_EXPIRES, String(Date.now() + tokens.expires_in * 1000));
     sessionStorage.removeItem('cognito_state');
     sessionStorage.removeItem('cognito_pkce_verifier');
     const next = sessionStorage.getItem('cognito_next') || '/';
