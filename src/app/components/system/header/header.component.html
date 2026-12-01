@@ -2,32 +2,33 @@
 @let subtitle = config().subtitle;
 @let breadcrumbs = config().breadcrumbs;
 @let signin = config().signin ?? true;
+@let donate = config().donate;
 @let menu = config().menu;
 @let authenticated = auth.authenticated();
 
 <ng-template #signinTemplate>
   <button class="signin" (click)="authenticated ? auth.logout() : auth.login()">
-    <span>{{ auth.preferredName() }}</span>
     <svg
       class="signin-icon"
       aria-hidden="true"
       focusable="false"
       xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 100 100">
-      <path
-        fill="currentcolor"
-        d="M50 95c-26 0-34-18-34-18 3-12 8-18 17-18 5 5 10 7 17 7s12-2 17-7c9 0 14 6 17 18 0 0-7 18-34 18z"></path>
+      viewBox="0 0 24 24">
       <circle
-        cx="50"
-        cy="50"
-        r="45"
+        cx="12"
+        cy="8"
+        r="4"
         fill="none"
-        stroke="currentcolor"
-        stroke-width="10"></circle>
-      <circle fill="currentcolor" cx="50" cy="40" r="20"></circle>
+        stroke="currentColor"
+        stroke-width="1.8" />
+      <path
+        d="M4.5 21v-2a7.5 7.5 0 0 1 15 0v2"
+        fill="none"
+        stroke="currentColor"
+        stroke-width="1.8" />
     </svg>
     <span class="signin-link">{{
-      authenticated ? 'Sign Out' : 'Sign In'
+      authenticated ? 'Sign Out' : 'Staff Login'
     }}</span>
   </button>
 </ng-template>
@@ -58,7 +59,10 @@
       @for (menuItem of menu; track menuItem.text) {
         @if (isMenuLink(menuItem)) {
           @if (isMenuLinkVisible(menuItem)) {
-            <header-link [headerItem]="menuItem" class="nav-item" />
+            <header-link
+              [headerItem]="menuItem"
+              class="nav-item"
+              [class.donate]="menuItem.text === 'Donate'" />
           }
         } @else {
           @if (isMenuDropdownVisible(menuItem)) {
@@ -92,11 +96,25 @@
       @if (signin) {
         <ng-container *ngTemplateOutlet="signinTemplate" />
       }
+      @if (donate) {
+        <header-link
+          [headerItem]="donate"
+          class="donate-link"
+          [showHeart]="true" />
+      }
     </nav>
 
-    @if (signin) {
-      <ng-container *ngTemplateOutlet="signinTemplate" />
-    }
+    <div class="header-actions">
+      @if (signin) {
+        <ng-container *ngTemplateOutlet="signinTemplate" />
+      }
+      @if (donate) {
+        <header-link
+          [headerItem]="donate"
+          class="donate-link"
+          [showHeart]="true" />
+      }
+    </div>
     @if (signin || menu) {
       <button
         type="button"

@@ -25,6 +25,7 @@ export type HeaderLink = {
 })
 export class NormalizedHeaderItem {
   headerItem = input.required<HeaderLink | string>();
+  showHeart = input(false);
 
   normalizeHeaderItem = computed(() => {
     const item = this.headerItem();

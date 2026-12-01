@@ -60,6 +60,9 @@ export type HeaderConfig = {
   /** Whether the sign in button is shown in the header. Defaults to true */
   signin?: boolean;
 
+  /** Optional donate link displayed beside the sign in button */
+  donate?: HeaderLink;
+
   /** Optional menu items: links or dropdowns, potentially restricted by authentication or permissions */
   menu?: HeaderMenu[];
 };
