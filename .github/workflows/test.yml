@@ -13,9 +13,7 @@ concurrency:
 
 jobs:
   test:
-    runs-on: [self-hosted, linux, test]
-    container:
-      image: node:lts
+    runs-on: ubuntu-latest
 
     env:
       APP_NAME: ci
@@ -27,6 +25,11 @@ jobs:
 
     steps:
       - uses: actions/checkout@v6
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
 
       - name: Install dependencies
         run: npm ci
