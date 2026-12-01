@@ -30,4 +30,3 @@ export const provideTrpc = () => ({
   provide: TRPC_CLIENT,
   useFactory: getClient,
 });
-

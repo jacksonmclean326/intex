@@ -24,7 +24,10 @@ export async function createContext({
   const token = await verifyAccessToken(req);
   const cognitoSub = token?.sub;
   const [user] = cognitoSub
-    ? await db.select().from(userTable).where(eq(userTable.cognitoSub, cognitoSub))
+    ? await db
+        .select()
+        .from(userTable)
+        .where(eq(userTable.cognitoSub, cognitoSub))
     : [];
   const userId = user?.id;
 
