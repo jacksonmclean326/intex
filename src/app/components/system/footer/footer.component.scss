@@ -69,6 +69,12 @@ a {
   }
 }
 
+.contact a {
+  font-weight: 600;
+  text-decoration: underline;
+  text-underline-offset: 0.15em;
+}
+
 .title {
   font-family:
     'HCo Ringside Narrow SSm Bold', 'Open Sans', Helvetica, Arial, sans-serif;

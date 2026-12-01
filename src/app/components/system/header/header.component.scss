@@ -53,7 +53,7 @@ header {
 
   --padding: 16px;
   --logo-extra-padding: 5px;
-  --logo-width: 64px;
+  --logo-width: 80px;
   --title-gap: 8px;
 
   --item-padding-block: 16px;
@@ -73,18 +73,18 @@ header {
     background-color: colors.$primary-background;
     display: flex;
     align-items: center;
-    padding: var(--padding);
-    padding-left: 0;
+    padding: 8px var(--padding) 8px 0;
 
     .logo {
-      width: var(--logo-width);
-      height: var(--logo-width);
-      flex: 0 0 var(--logo-width);
+      flex: 0 1 var(--logo-width);
+      min-inline-size: 0;
       margin-inline: var(--logo-extra-padding);
-      background-image: url('../../../../../public/system/srca-icon-color.svg');
-      background-repeat: no-repeat;
-      background-size: contain;
-      background-position: center;
+
+      img {
+        display: block;
+        inline-size: 100%;
+        block-size: auto;
+      }
     }
 
     .hamburger {
@@ -213,7 +213,7 @@ header {
   header {
     --padding: 12px;
     --logo-extra-padding: 3px;
-    --logo-width: 52px;
+    --logo-width: 66px;
     --title-gap: 2px;
 
     .top {
@@ -278,7 +278,7 @@ header {
 
       .hamburger {
         display: block;
-        margin-left: var(--padding);
+        margin-inline-start: auto;
         .bar {
           --width: 28px;
           --height: 2px;

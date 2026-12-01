@@ -41,18 +41,28 @@
 
 <header>
   <div class="top">
-    <a routerLink="/" class="logo" aria-label="Solomon Rise and Care home"> </a>
-    <div class="titles">
-      <div class="breadcrumbs">
-        @for (breadcrumb of breadcrumbs; track breadcrumb) {
-          <header-link [headerItem]="breadcrumb" class="breadcrumb" />
+    <a routerLink="/" class="logo">
+      <img
+        src="/system/BlueLogoLarge.png"
+        alt="Solomon Rise and Care Association home"
+        width="523"
+        height="560" />
+    </a>
+    @if (title || subtitle || breadcrumbs?.length) {
+      <div class="titles">
+        <div class="breadcrumbs">
+          @for (breadcrumb of breadcrumbs; track breadcrumb) {
+            <header-link [headerItem]="breadcrumb" class="breadcrumb" />
+          }
+        </div>
+        @if (title) {
+          <header-link [headerItem]="title" class="title" />
+        }
+        @if (subtitle) {
+          <header-link [headerItem]="subtitle" class="subtitle" />
         }
       </div>
-      <header-link [headerItem]="title" class="title" />
-      @if (subtitle) {
-        <header-link [headerItem]="subtitle" class="subtitle" />
-      }
-    </div>
+    }
 
     <nav id="header-nav" [class.open]="isMenuOpen()">
       @for (menuItem of menu; track menuItem.text) {
