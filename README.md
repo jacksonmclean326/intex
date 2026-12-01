@@ -1,5 +1,23 @@
 # INTEX project
 
+## Local development
+
+The devcontainer runs the app alongside local PostgreSQL and a SeaweedFS S3-compatible
+file service. Their data is stored in Docker volumes and is separate from AWS resources.
+
+1. Copy `.example.env` to `.env`. The local database and storage credentials in the
+   example are for development only; do not use them outside your machine.
+2. In VS Code, run **Dev Containers: Reopen in Container**. This starts the app,
+   database, and file services. From the repository root, you can also start the services
+   with `docker compose --env-file .env -f .devcontainer/compose.yaml up -d`.
+3. In the devcontainer terminal, run `npm run db:push` to create/update the local database
+   schema, then `npm start` to run the app.
+
+The app reaches PostgreSQL at `db:5432` and S3 storage at `file:8333` from inside the
+Compose network. Port `8333` is also published on the host for local S3 clients.
+Configure a separate Cognito dev pool if you need to test real sign-in; Cognito is not
+emulated by the local containers.
+
 ## GitHub Actions setup
 
 Configure the following repository **Actions secrets** in **Settings → Secrets and variables → Actions**. The test and deployment workflows both use the AWS credentials and region.

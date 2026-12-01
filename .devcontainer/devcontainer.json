@@ -1,9 +1,10 @@
 {
   "name": "Intex Development",
-  "build": {
-    "dockerfile": "Dockerfile",
-    "context": ".."
-  },
+  "dockerComposeFile": "compose.yaml",
+  "service": "app",
+  "runServices": ["app", "db", "file"],
+  "shutdownAction": "stopCompose",
+  "workspaceFolder": "/workspaces/intex",
   "remoteUser": "node",
   "updateRemoteUserUID": true,
   "postCreateCommand": "npm ci",
