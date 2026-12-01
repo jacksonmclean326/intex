@@ -7,6 +7,7 @@ export const permissionEnum = pgEnum('permission', [
   'manage_inquiries',
   'approve_field_changes',
   'make_field_changes',
+  'edit_pages',
 ]);
 export type Permission = (typeof permissionEnum.enumValues)[number];
 

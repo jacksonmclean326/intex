@@ -4,7 +4,7 @@ import { Permission, Role } from './db/schema/user';
  * Maps each user role to an array of permissions granted to that role.
  */
 export const ROLE_PERMISSION_MAP: Record<Role, Permission[]> = {
-  admin: ['manage_inquiries', 'approve_field_changes'],
+  admin: ['manage_inquiries', 'approve_field_changes', 'edit_pages'],
   field_operator: ['make_field_changes'],
 } as const;
 
