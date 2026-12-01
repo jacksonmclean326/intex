@@ -15,6 +15,14 @@ import {
 export class DefaultLayout {
   readonly headerConfig: HeaderConfig = {
     title: 'Solomon Rise & Care Association',
-    menu: [{ text: 'Home', path: '/' }],
+    menu: [
+      { text: 'Home', path: '/' },
+      { text: 'About Us', path: '/about' },
+      {
+        text: 'Admin',
+        path: '/admin',
+        requiredPermissions: ['manage_inquiries', 'approve_field_changes'],
+      },
+    ],
   };
 }
