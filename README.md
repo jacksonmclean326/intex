@@ -31,14 +31,14 @@ required.
 The deployment workflow requires these repository **Actions secrets** in
 **Settings → Secrets and variables → Actions**:
 
-| Secret                  | Description                                                                    |
-| ----------------------- | ------------------------------------------------------------------------------ |
-| `AWS_ACCESS_KEY_ID`     | AWS access key for the deployment identity.                                    |
-| `AWS_SECRET_ACCESS_KEY` | Secret key for that AWS identity.                                              |
-| `AWS_REGION`            | AWS region containing the deployment bucket and Elastic Beanstalk environment. |
-| `EB_APPLICATION_NAME`   | Elastic Beanstalk application name.                                            |
-| `EB_ENVIRONMENT_NAME`   | Elastic Beanstalk environment to update.                                       |
-| `EB_DEPLOY_BUCKET`      | S3 bucket for Elastic Beanstalk application version bundles.                   |
+| Secret                  | Description                                                                       |
+| ----------------------- | --------------------------------------------------------------------------------- |
+| `AWS_ACCESS_KEY_ID`     | AWS access key for the deployment identity.                                       |
+| `AWS_SECRET_ACCESS_KEY` | Secret key for that AWS identity.                                                 |
+| `AWS_REGION`            | AWS region containing the deployment bucket and Elastic Beanstalk environment.    |
+| `EB_APPLICATION_NAME`   | Elastic Beanstalk application name.                                               |
+| `EB_ENVIRONMENT_NAME`   | Elastic Beanstalk environment to update.                                          |
+| `EB_DEPLOY_BUCKET`      | S3 bucket for Elastic Beanstalk application version bundles.                      |
 | `DATABASE_URL`          | PostgreSQL connection string used by the deployment workflow to apply migrations. |
 
 The deployment identity needs permission to upload bundles to the deployment

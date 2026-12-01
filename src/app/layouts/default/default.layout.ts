@@ -18,11 +18,12 @@ export class DefaultLayout {
     menu: [
       { text: 'Home', path: '/' },
       { text: 'About Us', path: '/about' },
-      {
-        text: 'Admin',
-        path: '/admin',
-        requiredPermissions: ['manage_inquiries', 'approve_field_changes'],
-      },
+      { text: 'Get Involved', path: '/get-involved' },
+      // {
+      //   text: 'Admin',
+      //   path: '/admin',
+      //   requiredPermissions: ['manage_inquiries', 'approve_field_changes'],
+      // },
     ],
   };
 }
