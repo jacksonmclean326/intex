@@ -23,7 +23,8 @@
       "extensions": [
         "angular.ng-template",
         "dbaeumer.vscode-eslint",
-        "esbenp.prettier-vscode"
+        "esbenp.prettier-vscode",
+        "openai.chatgpt"
       ]
     }
   }
