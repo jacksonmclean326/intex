@@ -6,6 +6,9 @@ import { AboutPage } from './pages/about/about.page';
 import { AdminLayout } from './layouts/admin/admin.layout';
 import { ManageInquiriesPage } from './pages/manage-inquiries/manage-inquiries.page';
 import { permissionGuard } from './guards/system/permission/permission.guard';
+import { GetInvolvedPage } from './pages/get-involved/get-involved.page';
+import { OurWorkPage } from './pages/our-work/our-work.page';
+import { ProjectPage } from './pages/project/project.page';
 
 export const routes: Routes = [
   {
@@ -14,6 +17,9 @@ export const routes: Routes = [
     children: [
       { path: '', pathMatch: 'full', component: HomePage },
       { path: 'about', component: AboutPage },
+      { path: 'get-involved', component: GetInvolvedPage },
+      { path: 'our-work', component: OurWorkPage },
+      { path: 'project/:projectId', component: ProjectPage },
       {
         path: 'admin',
         component: AdminLayout,

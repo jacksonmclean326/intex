@@ -53,6 +53,47 @@
         <header-link [headerItem]="subtitle" class="subtitle" />
       }
     </div>
+
+      <nav id="header-nav" [class.open]="isMenuOpen()">
+        @for (menuItem of menu; track menuItem.text) {
+          @if (isMenuLink(menuItem)) {
+            @if (isMenuLinkVisible(menuItem)) {
+              <header-link [headerItem]="menuItem" class="nav-item" />
+            }
+          } @else {
+            @if (isMenuDropdownVisible(menuItem)) {
+              <div
+                class="nav-item dropdown"
+                [class.open]="openDropdown === menuItem"
+                [class.active]="isMenuDropdownActive(menuItem)">
+                <button
+                  type="button"
+                  class="nav-item-content"
+                  (click)="toggleDropdown(menuItem)"
+                  [attr.aria-expanded]="openDropdown === menuItem">
+                  {{ menuItem.text }}
+                </button>
+                @if (openDropdown === menuItem) {
+                  <div class="dropdown-item-menu">
+                    @for (dropItem of menuItem.items; track dropItem.text) {
+                      @if (isMenuLinkVisible(dropItem)) {
+                        <header-link
+                          [headerItem]="dropItem"
+                          itemType="dropdown"
+                          class="dropdown-item" />
+                      }
+                    }
+                  </div>
+                }
+              </div>
+            }
+          }
+        }
+        @if (signin) {
+          <ng-container *ngTemplateOutlet="signinTemplate" />
+        }
+      </nav>
+
     @if (signin) {
       <ng-container *ngTemplateOutlet="signinTemplate" />
     }
@@ -70,46 +111,5 @@
         <div class="bar"></div>
       </button>
     }
-  </div>
-  <div class="bottom">
-    <nav id="header-nav" [class.open]="isMenuOpen()">
-      @if (signin) {
-        <ng-container *ngTemplateOutlet="signinTemplate" />
-      }
-      @for (menuItem of menu; track menuItem.text) {
-        @if (isMenuLink(menuItem)) {
-          @if (isMenuLinkVisible(menuItem)) {
-            <header-link [headerItem]="menuItem" class="nav-item" />
-          }
-        } @else {
-          @if (isMenuDropdownVisible(menuItem)) {
-            <div
-              class="nav-item dropdown"
-              [class.open]="openDropdown === menuItem"
-              [class.active]="isMenuDropdownActive(menuItem)">
-              <button
-                type="button"
-                class="nav-item-content"
-                (click)="toggleDropdown(menuItem)"
-                [attr.aria-expanded]="openDropdown === menuItem">
-                {{ menuItem.text }}
-              </button>
-              @if (openDropdown === menuItem) {
-                <div class="dropdown-item-menu">
-                  @for (dropItem of menuItem.items; track dropItem.text) {
-                    @if (isMenuLinkVisible(dropItem)) {
-                      <header-link
-                        [headerItem]="dropItem"
-                        itemType="dropdown"
-                        class="dropdown-item" />
-                    }
-                  }
-                </div>
-              }
-            </div>
-          }
-        }
-      }
-    </nav>
   </div>
 </header>

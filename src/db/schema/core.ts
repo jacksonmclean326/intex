@@ -5,6 +5,7 @@ import {
   integer,
   uuid,
   timestamp,
+  unique,
 } from 'drizzle-orm/pg-core';
 import { tableDefault } from './default';
 import {
@@ -39,12 +40,16 @@ export const inquiryTable = snakeCase.table('inquiry', {
   sourcePage: text().notNull(), //lowkey dont know what this even means
 });
 
-export const pageTable = snakeCase.table('page', {
-  ...tableDefault,
-  route: text().notNull(),
-  text: text().notNull(),
-  order: integer().notNull(),
-});
+export const pageTable = snakeCase.table(
+  'page',
+  {
+    ...tableDefault,
+    route: text().notNull(),
+    text: text().notNull(),
+    order: integer().notNull(),
+  },
+  table => [unique().on(table.order, table.route)]
+);
 
 export const photoTable = snakeCase.table('photo', {
   fileKey: uuid().primaryKey(),
