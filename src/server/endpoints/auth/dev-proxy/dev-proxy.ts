@@ -26,7 +26,6 @@ export async function listDevProxyUsers() {
       id: userTable.id,
       firstName: userTable.firstName,
       lastName: userTable.lastName,
-      email: userTable.email,
       roles: userTable.roles,
     })
     .from(userTable)

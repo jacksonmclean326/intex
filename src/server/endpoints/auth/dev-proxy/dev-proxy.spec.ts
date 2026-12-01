@@ -1,8 +1,9 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import db from '../../../../db';
+import { userTable } from '../../../../db/schema/user';
 import { getAuthMode } from '../../../../env';
 import { createDevProxyAccessToken } from '../../../services/system/auth/auth';
-import { createDevProxySession } from './dev-proxy';
+import { createDevProxySession, listDevProxyUsers } from './dev-proxy';
 
 vi.mock('../../../../db', () => ({
   default: {
@@ -56,5 +57,39 @@ describe('createDevProxySession', () => {
     });
 
     expect(createDevProxyAccessToken).toHaveBeenCalledWith('local-cognito-sub');
+  });
+});
+
+describe('listDevProxyUsers', () => {
+  beforeEach(() => {
+    vi.clearAllMocks();
+  });
+
+  it("returns only each user's name and roles for the picker", async () => {
+    const users = [
+      {
+        id: 'local-user',
+        firstName: 'Alex',
+        lastName: 'Example',
+        roles: ['admin'],
+      },
+    ];
+    const query = {
+      from: vi.fn(() => query),
+      orderBy: vi.fn(() => query),
+      then: (
+        resolve: (value: unknown) => unknown,
+        reject: (reason: unknown) => unknown
+      ) => Promise.resolve(users).then(resolve, reject),
+    };
+    vi.mocked(db.select).mockReturnValue(query as never);
+
+    await expect(listDevProxyUsers()).resolves.toEqual(users);
+    expect(db.select).toHaveBeenCalledWith({
+      id: userTable.id,
+      firstName: userTable.firstName,
+      lastName: userTable.lastName,
+      roles: userTable.roles,
+    });
   });
 });

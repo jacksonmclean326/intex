@@ -3,7 +3,7 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-    <title>NetID Proxy Selection</title>
+    <title>Development User Proxy</title>
     <meta name="color-scheme" content="light dark" />
     <style>
       :root {
@@ -276,7 +276,7 @@
   <body>
     <div class="container">
       <div class="header" role="banner">
-        <div class="title">Select a NetID to Proxy</div>
+        <div class="title">Select a User to Proxy</div>
         <div class="subtitle">Search, sort, and proxy into a user account.</div>
       </div>
 
@@ -286,18 +286,18 @@
           <input
             id="search"
             type="search"
-            placeholder="Search by netID, name, BYU ID, role, permission…" />
+            placeholder="Search by name or role…" />
           <kbd class="kbd">/</kbd>
         </div>
       </div>
+
+      <p id="error" class="footer-note" role="alert" hidden></p>
 
       <div class="card" role="region" aria-label="Users list">
         <table aria-describedby="results-info">
           <thead>
             <tr>
-              <th scope="col">User</th>
-              <th scope="col">NetID</th>
-              <th scope="col">Account</th>
+              <th scope="col">Name</th>
               <th scope="col">Roles</th>
               <th scope="col" style="text-align: right">Actions</th>
             </tr>
@@ -310,154 +310,138 @@
       </div>
 
       <p id="results-info" class="footer-note">
-        Tip: Press <strong>/</strong> to focus search. Use the copy button to
-        quickly copy a NetID.
+        Tip: Press <strong>/</strong> to focus search. Select a user to proxy
+        into their account.
       </p>
     </div>
   </body>
   <script>
-    const USERS = 'INJECT USERS';
-    const NEXT_URI = 'INJECT NEXT_URI';
-
-    // === Utilities ===
-    const fullName = u => {
-      const first = u.preferredFirstName || u.firstName || '';
-      const last = u.preferredLastName || u.lastName || '';
-      const base = `${first} ${last}`.trim();
-      return base || u.netId || 'Unknown';
-    };
-    const buildProxyHref = netId => {
-      const base = `/auth/proxy?net_id=${encodeURIComponent(netId)}`;
-      return NEXT_URI
-        ? `${base}&next_uri=${encodeURIComponent(NEXT_URI)}`
-        : base;
-    };
-    const copy = async text => {
-      try {
-        await navigator.clipboard.writeText(text);
-        return true;
-      } catch {
-        return false;
-      }
-    };
-
-    // === Rendering ===
     const rowsEl = document.getElementById('rows');
     const emptyEl = document.getElementById('empty');
     const searchEl = document.getElementById('search');
+    const errorEl = document.getElementById('error');
+    let users = [];
 
-    let state = { q: '' };
+    const nextPath = new URLSearchParams(location.search).get('next_uri');
+    const requestedPath =
+      nextPath?.startsWith('/') &&
+      !nextPath.startsWith('//') &&
+      !nextPath.includes('\\')
+        ? nextPath
+        : '/';
 
-    const matches = (u, q) => {
-      if (!q) return true;
-      const needle = q.toLowerCase();
-      const hay = [
-        u.netId,
-        u.byuId,
-        u.firstName,
-        u.middleName,
-        u.lastName,
-        u.preferredFirstName,
-        u.preferredLastName,
-        u.accountType,
-        ...(u.roles || []),
-        ...(u.permissions || []),
-      ]
+    const fullName = user =>
+      `${user.firstName} ${user.lastName}`.trim() || 'Unknown user';
+
+    const matches = (user, query) => {
+      const searchable = [user.firstName, user.lastName, ...(user.roles || [])]
         .filter(Boolean)
         .join(' ')
         .toLowerCase();
-      return hay.includes(needle);
+      return searchable.includes(query);
     };
 
-    const render = () => {
-      const q = state.q.trim();
+    const render = (query = '') => {
+      const filteredUsers = users.filter(user =>
+        matches(user, query.trim().toLowerCase())
+      );
+      rowsEl.replaceChildren();
+      emptyEl.hidden = filteredUsers.length !== 0;
 
-      const list = USERS.filter(u => matches(u, q));
+      for (const user of filteredUsers) {
+        const row = document.createElement('tr');
 
-      rowsEl.innerHTML = '';
-      emptyEl.hidden = list.length !== 0;
+        const nameCell = document.createElement('td');
+        nameCell.setAttribute('data-label', 'Name');
+        nameCell.textContent = fullName(user);
 
-      const frag = document.createDocumentFragment();
-      for (const u of list) {
-        const tr = document.createElement('tr');
+        const rolesCell = document.createElement('td');
+        rolesCell.setAttribute('data-label', 'Roles');
+        const roles = user.roles || [];
+        if (roles.length) {
+          const roleList = document.createElement('div');
+          roleList.className = 'roles';
+          for (const role of roles) {
+            const chip = document.createElement('span');
+            chip.className = 'chip';
+            chip.textContent = role;
+            roleList.appendChild(chip);
+          }
+          rolesCell.appendChild(roleList);
+        } else {
+          rolesCell.textContent = '—';
+        }
 
-        const nameTd = document.createElement('td');
-        nameTd.className = 'name';
-        nameTd.setAttribute('data-label', 'User');
-        nameTd.innerHTML = `
-      <div>
-        <div style="font-weight:700">${fullName(u)}</div>
-        <div class="meta">
-          ${u.byuId ? `BYU ID: ${u.byuId}` : ''}
-        </div>
-      </div>
-    `;
+        const actionsCell = document.createElement('td');
+        actionsCell.className = 'actions';
+        actionsCell.setAttribute('data-label', 'Actions');
+        const selectButton = document.createElement('button');
+        selectButton.className = 'btn';
+        selectButton.type = 'button';
+        selectButton.textContent = 'Proxy';
+        selectButton.setAttribute('aria-label', `Proxy into ${fullName(user)}`);
+        selectButton.addEventListener('click', () =>
+          selectUser(user.id, selectButton)
+        );
+        actionsCell.appendChild(selectButton);
 
-        const netTd = document.createElement('td');
-        netTd.setAttribute('data-label', 'NetID');
-        netTd.innerHTML = `
-      <div style="display:flex;align-items:center;gap:.5rem;">
-        <code style="font-weight:700">${u.netId || '—'}</code>
-        <button class="btn secondary" type="button" aria-label="Copy NetID ${u.netId}">
-          Copy
-        </button>
-      </div>
-    `;
-
-        const acctTd = document.createElement('td');
-        acctTd.setAttribute('data-label', 'Account');
-        acctTd.innerHTML = `<span class="chip">${u.accountType || '—'}</span>`;
-
-        const rolesTd = document.createElement('td');
-        rolesTd.setAttribute('data-label', 'Roles');
-        const roles = (u.roles || []).slice(0, 3);
-        rolesTd.innerHTML = roles.length
-          ? `<div class="roles">${roles.map(r => `<span class="chip">${r}</span>`).join(' ')}</div>`
-          : `<span class="meta">—</span>`;
-
-        const actTd = document.createElement('td');
-        actTd.className = 'actions';
-        actTd.setAttribute('data-label', 'Actions');
-        actTd.innerHTML = `
-      <a class="btn" href="${buildProxyHref(u.netId)}" aria-label="Proxy into ${u.netId}">
-        Proxy
-      </a>
-    `;
-
-        // wire copy button
-        const copyBtn = netTd.querySelector('button');
-        copyBtn.addEventListener('click', async () => {
-          const ok = await copy(u.netId || '');
-          copyBtn.textContent = ok ? 'Copied!' : 'Copy';
-          if (ok) setTimeout(() => (copyBtn.textContent = 'Copy'), 1200);
-        });
-
-        tr.append(nameTd, netTd, acctTd, rolesTd, actTd);
-        frag.appendChild(tr);
+        row.append(nameCell, rolesCell, actionsCell);
+        rowsEl.appendChild(row);
       }
-      rowsEl.appendChild(frag);
     };
 
-    // === Events / UX ===
-    let t;
-    searchEl.addEventListener('input', e => {
-      clearTimeout(t);
-      t = setTimeout(() => {
-        state.q = e.target.value;
-        render();
-      }, 90);
-    });
+    async function selectUser(userId, button) {
+      button.disabled = true;
+      errorEl.hidden = true;
+      errorEl.textContent = '';
 
-    // Keyboard shortcuts
-    window.addEventListener('keydown', e => {
-      if (e.key === '/' && document.activeElement !== searchEl) {
-        e.preventDefault();
+      try {
+        const response = await fetch('/auth/dev-proxy/session', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ userId }),
+        });
+        if (!response.ok)
+          throw new Error('Unable to start a development session.');
+
+        const session = await response.json();
+        localStorage.setItem('dev_proxy_access_token', session.access_token);
+        localStorage.setItem(
+          'dev_proxy_access_expires',
+          String(Date.now() + session.expires_in * 1000)
+        );
+        location.assign(requestedPath);
+      } catch (error) {
+        errorEl.textContent =
+          error instanceof Error
+            ? error.message
+            : 'Unable to start a development session.';
+        errorEl.hidden = false;
+        button.disabled = false;
+      }
+    }
+
+    searchEl.addEventListener('input', () => render(searchEl.value));
+    window.addEventListener('keydown', event => {
+      if (event.key === '/' && document.activeElement !== searchEl) {
+        event.preventDefault();
         searchEl.focus();
         searchEl.select();
       }
     });
 
-    // Initial render
-    render();
+    fetch('/auth/dev-proxy/users', { cache: 'no-store' })
+      .then(async response => {
+        if (!response.ok) throw new Error('Unable to load development users.');
+        users = await response.json();
+        render(searchEl.value);
+      })
+      .catch(error => {
+        errorEl.textContent =
+          error instanceof Error
+            ? error.message
+            : 'Unable to load development users.';
+        errorEl.hidden = false;
+      });
   </script>
 </html>
