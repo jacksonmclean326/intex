@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 export type FetchError =
   | {
       kind: 'http';

@@ -1,5 +1,3 @@
-// fhss-config-file
-
 /**
  * This file holds all of the features in development
  * of this app. The actual flags are set as env vars.

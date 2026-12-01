@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 import { isTRPCClientError, Resolver, TRPCClientError } from '@trpc/client';
 import { ResolverDef, TrpcResult } from './trpcResult.types';
 import { err, ok } from '../../../utils/result';

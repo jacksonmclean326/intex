@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 import { Result } from '../../../../utils/result';
 
 export type EmailAddress = `${string}@${string}.${string}`;

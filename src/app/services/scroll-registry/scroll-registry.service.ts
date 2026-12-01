@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 import { Injectable } from '@angular/core';
 
 @Injectable({

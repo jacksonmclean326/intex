@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 import { options, seed } from './seed';
 import { parseArgs } from 'node:util';
 import { OptionDefinition } from './types';
@@ -58,7 +56,8 @@ async function main() {
   }
 }
 
-main().then(async () => {
+main()
+  .then(async () => {
     await db.$client.end();
   })
   .catch(async e => {

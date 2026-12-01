@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 import z from 'zod';
 import Mail from 'nodemailer/lib/mailer';
 import nodemailer from 'nodemailer';

@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 import z from 'zod';
 
 export type ByuApiEnv = z.infer<typeof byuApiEnvSchema>;

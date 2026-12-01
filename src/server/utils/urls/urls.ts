@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 /**
  * Ensures that the provided URI is a relative URI.
  *

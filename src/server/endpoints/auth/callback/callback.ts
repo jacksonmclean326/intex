@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 import { RouteHandlerMethod } from 'fastify';
 import { forceRelativeUri } from '../../../utils/urls/urls';
 import { getRoleHomePage } from '../../../../utils/home-page/get-role-home-page';

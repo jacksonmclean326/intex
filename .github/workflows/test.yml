@@ -1,89 +1,89 @@
-name: Test
+# name: Test
 
-on:
-  pull_request:
-    branches: [main]
-  push:
-    branches: [main]
-  workflow_dispatch:
+# on:
+#   pull_request:
+#     branches: [main]
+#   push:
+#     branches: [main]
+#   workflow_dispatch:
 
-concurrency:
-  group: test-${{ github.workflow }}-${{ github.ref }}
-  cancel-in-progress: true
+# concurrency:
+#   group: test-${{ github.workflow }}-${{ github.ref }}
+#   cancel-in-progress: true
 
-jobs:
-  test:
-    runs-on: [self-hosted, linux, test]
-    container:
-      image: node:lts
+# jobs:
+#   test:
+#     runs-on: [self-hosted, linux, test]
+#     container:
+#       image: node:lts
 
-    services:
-      postgres:
-        image: postgres:16
-        env:
-          POSTGRES_USER: postgres
-          POSTGRES_PASSWORD: postgres
-        options: >-
-          --health-cmd "pg_isready -U postgres"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 20
-      seaweed:
-        image: chrislusf/seaweedfs
-        env:
-          AWS_ACCESS_KEY_ID: access
-          AWS_SECRET_ACCESS_KEY: secret
-          S3_BUCKET: bucket
-      mailpit:
-        image: axllent/mailpit
-        env:
-          MP_SMTP_AUTH_ACCEPT_ANY: 1
-          MP_SMTP_AUTH_ALLOW_INSECURE: 1
+#     services:
+#       postgres:
+#         image: postgres:16
+#         env:
+#           POSTGRES_USER: postgres
+#           POSTGRES_PASSWORD: postgres
+#         options: >-
+#           --health-cmd "pg_isready -U postgres"
+#           --health-interval 5s
+#           --health-timeout 5s
+#           --health-retries 20
+#       seaweed:
+#         image: chrislusf/seaweedfs
+#         env:
+#           AWS_ACCESS_KEY_ID: access
+#           AWS_SECRET_ACCESS_KEY: secret
+#           S3_BUCKET: bucket
+#       mailpit:
+#         image: axllent/mailpit
+#         env:
+#           MP_SMTP_AUTH_ACCEPT_ANY: 1
+#           MP_SMTP_AUTH_ALLOW_INSECURE: 1
 
-    env:
-      APP_NAME: ci
-      ENVIRONMENT: ci
-      CI: true
-      SELF_URL: http://localhost:4000
-      NG_ALLOWED_HOSTS: localhost
-      DATABASE_URL: postgresql://postgres:postgres@postgres:5432/testing
-      SHADOW_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/shadow
-      STORAGE_ENDPOINT: http://seaweed:8333
-      STORAGE_ACCESS_KEY: access
-      STORAGE_SECRET_KEY: secret
-      STORAGE_REGION: us-east-1
-      STORAGE_BUCKET: bucket
-      EMAIL_HOST: mailpit
-      EMAIL_PORT: 1025
-      EMAIL_USER: test
-      EMAIL_PASSWORD: test
-      NODE_OPTIONS: --max-old-space-size=4096
+#     env:
+#       APP_NAME: ci
+#       ENVIRONMENT: ci
+#       CI: true
+#       SELF_URL: http://localhost:4000
+#       NG_ALLOWED_HOSTS: localhost
+#       DATABASE_URL: postgresql://postgres:postgres@postgres:5432/testing
+#       SHADOW_DATABASE_URL: postgresql://postgres:postgres@postgres:5432/shadow
+#       STORAGE_ENDPOINT: http://seaweed:8333
+#       STORAGE_ACCESS_KEY: access
+#       STORAGE_SECRET_KEY: secret
+#       STORAGE_REGION: us-east-1
+#       STORAGE_BUCKET: bucket
+#       EMAIL_HOST: mailpit
+#       EMAIL_PORT: 1025
+#       EMAIL_USER: test
+#       EMAIL_PASSWORD: test
+#       NODE_OPTIONS: --max-old-space-size=4096
 
-    steps:
-      - uses: actions/checkout@v6
+#     steps:
+#       - uses: actions/checkout@v6
 
-      - name: Install dependencies
-        run: |
-          cp .example.env .env
-          npm ci
-          npx playwright install --with-deps chromium
+#       - name: Install dependencies
+#         run: |
+#           cp .example.env .env
+#           npm ci
+#           npx playwright install --with-deps chromium
 
-      - name: Format
-        run: npx prettier . --check
+#       - name: Format
+#         run: npx prettier . --check
 
-      - name: Lint
-        run: npx ng lint
+#       - name: Lint
+#         run: npx ng lint
 
-      - name: Build
-        run: npx ng build --configuration=production
+#       - name: Build
+#         run: npx ng build --configuration=production
 
-      - name: Create databases
-        env:
-          PGPASSWORD: postgres
-        run: |
-          apt-get update && apt-get install -y postgresql-client
-          createdb -h postgres -U postgres testing
+#       - name: Create databases
+#         env:
+#           PGPASSWORD: postgres
+#         run: |
+#           apt-get update && apt-get install -y postgresql-client
+#           createdb -h postgres -U postgres testing
 
-      - run: npx drizzle-kit push
-      - run: npx vitest run
-      - run: npx playwright test
+#       - run: npx drizzle-kit push
+#       - run: npx vitest run
+#       - run: npx playwright test

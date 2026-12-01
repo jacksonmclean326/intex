@@ -1,5 +1,3 @@
-// fhss-config-file
-
 import { FastifyInstance } from 'fastify';
 
 /**

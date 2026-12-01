@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 import z from 'zod';
 import { customEnv } from './server/config/custom-env';
 import { getBaseLogger } from './server/utils/logger/logger';

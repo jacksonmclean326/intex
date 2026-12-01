@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 import { options } from './seed';
 
 type ArgTypeMap = {

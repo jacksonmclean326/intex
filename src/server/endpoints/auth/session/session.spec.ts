@@ -1,4 +1,3 @@
-// fhss-synced-file
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import pino from 'pino';
@@ -118,9 +117,7 @@ describe('sessionHandler', () => {
       type === 'refresh' ? ({ sub: user.id } as never) : null
     );
     const query = mockUserQuery([user]);
-    vi.mocked(effectivePermissions).mockReturnValue(
-      new Set(['do_stuff'])
-    );
+    vi.mocked(effectivePermissions).mockReturnValue(new Set(['do_stuff']));
 
     const req = mockRequest();
     const res = mockReply();
@@ -162,7 +159,9 @@ describe('sessionHandler', () => {
     const req = mockRequest();
     const res = mockReply();
 
-    await expect(sessionHandler.call({} as any, req, res)).resolves.toMatchObject({
+    await expect(
+      sessionHandler.call({} as any, req, res)
+    ).resolves.toMatchObject({
       id: user.id,
       accountType: user.accountType,
     });

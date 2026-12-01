@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 import { err, ok, Result } from '../../../utils/result';
 import { FileLabel, FileTypeMap } from './file.types';
 

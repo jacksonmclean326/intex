@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 import { inject, InjectionToken, PLATFORM_ID } from '@angular/core';
 import { createTRPCClient, httpLink, TRPCLink } from '@trpc/client';
 import SuperJSON from 'superjson';

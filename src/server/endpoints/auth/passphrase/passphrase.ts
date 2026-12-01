@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 import { FastifyReply, FastifyRequest, RouteHandlerMethod } from 'fastify';
 import { forceRelativeUri } from '../../../utils/urls/urls';
 import { getEnv } from '../../../../env';

@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 import Stream from 'node:stream';
 
 export type UnknownError = 'An unknown error occurred';

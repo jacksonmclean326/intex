@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 import {
   DeleteObjectCommand,
   GetObjectCommand,

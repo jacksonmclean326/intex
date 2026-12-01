@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 import { FastifyRequest, FastifyReply } from 'fastify';
 import { verifyAuthCookie } from '../../services/system/auth/auth';
 import { effectivePermissions } from '../../services/system/permission/permission';

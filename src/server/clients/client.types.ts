@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 export type ClientProvider<N extends string = string, T = unknown> = {
   name: N;
   validate: () => void;

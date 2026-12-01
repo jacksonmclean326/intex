@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 import z from 'zod';
 import { err, ok, Result } from '../../../../utils/result';
 import { Destinations, DestinationError, From, FromError } from './email.types';

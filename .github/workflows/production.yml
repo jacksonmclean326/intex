@@ -1,4 +1,4 @@
-name: Deploy Production
+name: Deploy Staging
 
 on:
   workflow_dispatch:
@@ -7,13 +7,15 @@ env:
   REGISTRY: registry.fhssweb.com
   IMAGE_NAME: fhss/starter
   STAGING_TAG: staging
-  PRODUCTION_TAG: production
 
 jobs:
-  promote:
+  build:
     runs-on: [self-hosted, linux, build]
 
     steps:
+      - name: Check out code
+        uses: actions/checkout@v4
+
       - name: Set up Docker Buildx
         uses: docker/setup-buildx-action@v4
 
@@ -24,22 +26,23 @@ jobs:
           username: ${{ secrets.REGISTRY_USERNAME }}
           password: ${{ secrets.REGISTRY_PASSWORD }}
 
-      - name: Copy staging image to production tag
-        run: |
-          docker buildx imagetools create \
-            --tag "${REGISTRY}/${IMAGE_NAME}:${PRODUCTION_TAG}" \
-            "${REGISTRY}/${IMAGE_NAME}:${STAGING_TAG}"
+      - name: Build and push staging image
+        uses: docker/build-push-action@v7
+        with:
+          context: .
+          push: true
+          tags: ${{ env.REGISTRY }}/${{ env.IMAGE_NAME }}:${{ env.STAGING_TAG }}
 
   deploy:
-    needs: promote
+    needs: build
     runs-on: [self-hosted, linux, build]
 
     steps:
-      - name: Redeploy production in Dokploy
+      - name: Redeploy staging in Dokploy
         env:
           DOKPLOY_URL: ${{ secrets.DOKPLOY_URL }}
           DOKPLOY_API_KEY: ${{ secrets.DOKPLOY_API_KEY }}
-          DOKPLOY_APP_ID: ${{ secrets.DOKPLOY_PRODUCTION_APP_ID }}
+          DOKPLOY_APP_ID: ${{ secrets.DOKPLOY_STAGING_APP_ID }}
         run: |
           curl -fsS -X POST "$DOKPLOY_URL/api/application.deploy" \
             -H "accept: application/json" \

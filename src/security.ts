@@ -1,5 +1,3 @@
-// fhss-config-file
-
 import { Permission, Role } from './db/schema/user';
 
 /**

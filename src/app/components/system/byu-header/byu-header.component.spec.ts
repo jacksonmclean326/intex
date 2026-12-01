@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 import { ComponentFixture, TestBed } from '@angular/core/testing';
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import { ByuHeaderComponent } from './byu-header.component';

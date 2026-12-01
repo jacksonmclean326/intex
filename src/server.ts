@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 import 'dotenv/config';
 import {
   AngularNodeAppEngine,

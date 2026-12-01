@@ -1,5 +1,3 @@
-// fhss-synced-file
-
 import { ApplicationRef, provideZonelessChangeDetection } from '@angular/core';
 import {
   bootstrapApplication,
