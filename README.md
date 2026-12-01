@@ -25,7 +25,7 @@ to test real sign-in.
 
 The test workflow runs formatting, lint, build, and unit tests. It does not need
 repository secrets, AWS access, or a database. It uses a GitHub-hosted
-`ubuntu-latest` runner with Node.js 22; no self-hosted runner configuration is
+`ubuntu-latest` runner with Node.js 26; no self-hosted runner configuration is
 required.
 
 The deployment workflow requires these repository **Actions secrets** in
@@ -48,6 +48,11 @@ The deployment workflow applies checked-in Drizzle migrations with
 migration before deploying; migrations run before the app rollout, so schema
 changes should remain compatible with the currently running app if deployment
 later fails.
+
+The deployment workflow builds with Node.js 26. The Elastic Beanstalk environment
+must also be moved to the **Node.js 26 AL2023** platform branch; changing the CI
+version does not change the runtime of an existing environment. Rebuild the
+devcontainer after changing its Node.js base image.
 
 The workflow uses a self-hosted runner labeled `linux` and `build` because the
 production database is private. The runner must have network access to the

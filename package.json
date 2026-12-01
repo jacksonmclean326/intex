@@ -3,6 +3,9 @@
   "version": "0.0.0",
   "type": "module",
   "private": true,
+  "engines": {
+    "node": ">=26 <27"
+  },
   "scripts": {
     "build": "ng build --configuration=production",
     "db:seed": "tsx ./src/db/seed/main.ts",
