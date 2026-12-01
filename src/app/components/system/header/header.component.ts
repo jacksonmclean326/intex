@@ -7,7 +7,7 @@ import {
   ViewEncapsulation,
 } from '@angular/core';
 import { NgTemplateOutlet } from '@angular/common';
-import { UrlTree, Router } from '@angular/router';
+import { UrlTree, Router, RouterLink } from '@angular/router';
 import { AuthService } from '../../../services/auth/auth.service';
 import { HeaderLink, NormalizedHeaderItem } from './header-link/header-link';
 import { Permission } from '../../../../db/schema/user';
@@ -66,7 +66,7 @@ export type HeaderConfig = {
 
 @Component({
   selector: 'custom-header',
-  imports: [NormalizedHeaderItem, NgTemplateOutlet],
+  imports: [NormalizedHeaderItem, NgTemplateOutlet, RouterLink],
   templateUrl: './header.component.html',
   styleUrl: './header.component.scss',
   encapsulation: ViewEncapsulation.ShadowDom,

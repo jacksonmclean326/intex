@@ -1,16 +1,4 @@
-$byu-primary-background: #ffffff;
-$byu-secondary-background: #002e5d;
-$byu-accent-background: #0047ba;
-
-$byu-primary-color: #141414;
-$byu-secondary-color: #002e5d;
-$byu-muted-color: #666666;
-$byu-accent-color: #ffffff;
-
-$byu-info: #1fb3d1;
-$byu-success: #10a170;
-$byu-warning: #ffb700;
-$byu-error: #e61744;
+@use '../../../styles/colors.scss';
 
 :host {
   display: block;
@@ -25,8 +13,8 @@ $byu-error: #e61744;
   transform: translateX(-200%);
   z-index: 1000;
 
-  background-color: $byu-accent-background;
-  color: $byu-accent-color;
+  background-color: colors.$accent-background;
+  color: colors.$accent-color;
   border-radius: 2px;
   padding: 0.5em 1em;
   text-decoration: none;
@@ -43,7 +31,7 @@ $byu-error: #e61744;
   align-items: center;
   gap: 10px;
   font-size: 16px;
-  color: $byu-accent-color;
+  color: colors.$accent-color;
   cursor: pointer;
 
   .signin-icon {
@@ -60,7 +48,7 @@ $byu-error: #e61744;
 }
 
 header {
-  color: $byu-accent-color;
+  color: colors.$accent-color;
   position: relative;
 
   --padding: 16px;
@@ -82,7 +70,7 @@ header {
   }
 
   .top {
-    background-color: $byu-secondary-background;
+    background-color: colors.$secondary-background;
     display: flex;
     align-items: center;
     padding: var(--padding);
@@ -110,7 +98,7 @@ header {
       margin-right: auto;
 
       .breadcrumbs {
-        byu-header-link {
+        header-link {
           display: inline;
 
           &:not(:first-child) {
@@ -132,7 +120,7 @@ header {
 
   .bottom {
     box-shadow: 0px 3px 10px 0px rgba(204, 197, 197, 0.5);
-    background-color: $byu-primary-background;
+    background-color: colors.$primary-background;
 
     nav {
       display: flex;
@@ -186,8 +174,8 @@ header {
             content: '';
             width: var(--dropdown-arrow-width);
             aspect-ratio: 1 / 1;
-            border-bottom: 2px solid $byu-secondary-color;
-            border-right: 2px solid $byu-secondary-color;
+            border-bottom: 2px solid colors.$secondary-color;
+            border-right: 2px solid colors.$secondary-color;
             position: absolute;
             right: calc(
               (
@@ -208,7 +196,7 @@ header {
 
           .dropdown-item-menu {
             position: absolute;
-            background: $byu-primary-background;
+            background: colors.$primary-background;
             z-index: 1000;
             top: calc(100% - 5px);
             padding: 0;
@@ -253,7 +241,7 @@ header {
           display: block;
           width: var(--width);
           height: var(--height);
-          background-color: $byu-accent-color;
+          background-color: colors.$accent-color;
 
           transition: all 200ms ease;
 
@@ -294,7 +282,7 @@ header {
 
         .signin {
           display: flex;
-          color: $byu-secondary-color;
+          color: colors.$secondary-color;
           align-self: end;
           padding: 1em;
         }

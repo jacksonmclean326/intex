@@ -41,11 +41,7 @@
 
 <header>
   <div class="top">
-    <a
-      href="https://www.byu.edu"
-      class="logo"
-      aria-label="Brigham Young University home">
-    </a>
+    <a routerLink="/" class="logo" aria-label="Solomon Rise and Care home"> </a>
     <div class="titles">
       <div class="breadcrumbs">
         @for (breadcrumb of breadcrumbs; track breadcrumb) {
@@ -67,7 +63,7 @@
         [class.open]="isMenuOpen()"
         (click)="toggleMenu()"
         [attr.aria-expanded]="isMenuOpen()"
-        aria-controls="byu-header-nav"
+        aria-controls="header-nav"
         aria-label="Menu">
         <div class="bar"></div>
         <div class="bar"></div>
@@ -76,7 +72,7 @@
     }
   </div>
   <div class="bottom">
-    <nav id="byu-header-nav" [class.open]="isMenuOpen()">
+    <nav id="header-nav" [class.open]="isMenuOpen()">
       @if (signin) {
         <ng-container *ngTemplateOutlet="signinTemplate" />
       }
