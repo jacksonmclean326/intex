@@ -7,9 +7,9 @@
     "build": "ng build --configuration=production",
     "db:seed": "tsx ./src/db/seed/main.ts",
     "db:push": "drizzle-kit push",
+    "db:pull": "drizzle-kit pull",
     "start": "ng serve",
-    "start:prod": "node dist/server/server.mjs",
-    "start:e2e": "PORT=42323 node dist/server/server.mjs"
+    "start:prod": "node dist/server/server.mjs"
   },
   "dependencies": {
     "@angular/cdk": "^22.2.4",

@@ -18,5 +18,5 @@ export const userTable = snakeCase.table('user', {
   permissions: permissionEnum().array().default([]).notNull(),
   firstName: text().notNull(),
   lastName: text().notNull(),
-  email: text(),
+  email: text().unique(),
 });

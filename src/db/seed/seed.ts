@@ -13,6 +13,7 @@ export async function seed(): Promise<void> {
     lastName: 'Doe',
     roles: ['admin'],
     cognitoSub: '1',
+    email: 'jane.doe@email.com',
   });
 
   await db.insert(userTable).values({
@@ -20,5 +21,6 @@ export async function seed(): Promise<void> {
     lastName: 'Joe',
     roles: ['field_operator'],
     cognitoSub: '2',
+    email: 'billy.joe@email.com',
   });
 }
