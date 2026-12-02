@@ -9,6 +9,8 @@ import { permissionGuard } from './guards/system/permission/permission.guard';
 import { GetInvolvedPage } from './pages/get-involved/get-involved.page';
 import { ContactPage } from './pages/contact/contact.page';
 import { FieldPage } from './pages/field/field.page';
+import { PrivacyPage } from './pages/privacy/privacy.page';
+import { AccountabilityPage } from './pages/accountability/accountability.page';
 
 export const routes: Routes = [
   {
@@ -33,6 +35,8 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./pages/our-work/our-work.page').then(m => m.OurWorkPage),
           },
+      { path: 'privacy-notice', component: PrivacyPage },
+      { path: 'accountability-report', component: AccountabilityPage },
           {
             path: ':pillarSlug',
             loadComponent: () =>
