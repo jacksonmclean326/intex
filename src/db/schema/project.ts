@@ -52,12 +52,10 @@ export const fieldEntryTable = snakeCase.table('field_entry', {
   monthly_revenue: integer(),
   note: text(),
   review_status: reviewstatusEnum().notNull().default('pending'),
-  reviewerId: uuid()
-    .notNull()
-    .references(() => projectTable.id, {
-      onDelete: 'set null',
-      onUpdate: 'cascade',
-    }),
+  reviewerId: uuid().references(() => userTable.id, {
+    onDelete: 'set null',
+    onUpdate: 'cascade',
+  }),
 });
 
 export const projectPhotoTable = snakeCase.table(

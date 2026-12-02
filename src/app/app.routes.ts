@@ -11,6 +11,9 @@ import { ContactPage } from './pages/contact/contact.page';
 import { FieldPage } from './pages/field/field.page';
 import { PrivacyPage } from './pages/privacy/privacy.page';
 import { AccountabilityPage } from './pages/accountability/accountability.page';
+import { FieldReportsAdminPage } from './pages/admin/field-reports/field-reports.page';
+import { ProjectsAdminPage } from './pages/admin/projects/projects.page';
+import { UsersAdminPage } from './pages/admin/users/users.page';
 
 export const routes: Routes = [
   {
@@ -57,6 +60,26 @@ export const routes: Routes = [
             path: 'inquiries',
             component: ManageInquiriesPage,
             canActivate: [permissionGuard(['manage_inquiries'])],
+          },
+          {
+            path: 'field-reports',
+            component: FieldReportsAdminPage,
+            canActivate: [permissionGuard(['approve_field_changes'])],
+          },
+          {
+            path: 'projects',
+            component: ProjectsAdminPage,
+            canActivate: [permissionGuard(['approve_field_changes'])],
+          },
+          {
+            path: 'users',
+            component: UsersAdminPage,
+            canActivate: [
+              permissionGuard(
+                ['manage_inquiries', 'approve_field_changes'],
+                true
+              ),
+            ],
           },
           {
             path: '',

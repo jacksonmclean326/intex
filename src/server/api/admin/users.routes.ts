@@ -1,0 +1,187 @@
+import {
+  AdminCreateUserCommand,
+  AdminDeleteUserCommand,
+  AdminUpdateUserAttributesCommand,
+  CognitoIdentityProviderClient,
+} from '@aws-sdk/client-cognito-identity-provider';
+import { randomUUID } from 'node:crypto';
+import { eq } from 'drizzle-orm';
+import { TRPCError } from '@trpc/server';
+import { z } from 'zod';
+import db from '../../../db';
+import { permissionEnum, roleEnum, userTable } from '../../../db/schema/user';
+import { getAuthMode, getEnv } from '../../../env';
+import { authorizedProcedure, router } from '../trpc';
+
+const userInput = z.object({
+  firstName: z.string().trim().min(1).max(200),
+  lastName: z.string().trim().min(1).max(200),
+  email: z.email(),
+  roles: z.array(z.enum(roleEnum.enumValues)),
+  permissions: z.array(z.enum(permissionEnum.enumValues)),
+});
+
+const admin = authorizedProcedure.meta({
+  requiredPermissions: ['manage_inquiries', 'approve_field_changes'],
+  haveAll: true,
+});
+
+function cognitoConfig() {
+  const issuerUrl = new URL(getEnv().COGNITO_ISSUER_URL ?? '');
+  const hostParts = issuerUrl.hostname.split('.');
+  const region = hostParts[1];
+  const userPoolId = issuerUrl.pathname.split('/').filter(Boolean).at(-1);
+  if (!region || !userPoolId) {
+    throw new TRPCError({
+      code: 'INTERNAL_SERVER_ERROR',
+      message: 'Cognito user pool configuration is invalid.',
+    });
+  }
+  return { region, userPoolId };
+}
+
+function cognitoClient() {
+  return new CognitoIdentityProviderClient({
+    region: cognitoConfig().region,
+  });
+}
+
+export const usersAdminRouter = router({
+  list: admin.input(z.object({})).query(async () => {
+    return db
+      .select({
+        id: userTable.id,
+        cognitoSub: userTable.cognitoSub,
+        firstName: userTable.firstName,
+        lastName: userTable.lastName,
+        email: userTable.email,
+        roles: userTable.roles,
+        permissions: userTable.permissions,
+        lastLogin: userTable.lastLogin,
+        createdAt: userTable.createdAt,
+      })
+      .from(userTable);
+  }),
+  create: admin.input(userInput).mutation(async ({ input }) => {
+    let cognitoSub: string = randomUUID();
+    if (getAuthMode() === 'cognito') {
+      const { userPoolId } = cognitoConfig();
+      const response = await cognitoClient().send(
+        new AdminCreateUserCommand({
+          UserPoolId: userPoolId,
+          Username: input.email,
+          DesiredDeliveryMediums: ['EMAIL'],
+          UserAttributes: [
+            { Name: 'email', Value: input.email },
+            { Name: 'given_name', Value: input.firstName },
+            { Name: 'family_name', Value: input.lastName },
+          ],
+        })
+      );
+      const sub = response.User?.Attributes?.find(
+        attribute => attribute.Name === 'sub'
+      )?.Value;
+      if (!sub) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Cognito did not return a user identifier.',
+        });
+      }
+      cognitoSub = sub;
+    }
+
+    const [created] = await db
+      .insert(userTable)
+      .values({
+        ...input,
+        cognitoSub,
+      })
+      .returning({
+        id: userTable.id,
+        cognitoSub: userTable.cognitoSub,
+        firstName: userTable.firstName,
+        lastName: userTable.lastName,
+        email: userTable.email,
+        roles: userTable.roles,
+        permissions: userTable.permissions,
+        lastLogin: userTable.lastLogin,
+        createdAt: userTable.createdAt,
+      });
+    return created;
+  }),
+  update: admin
+    .input(z.object({ id: z.uuid(), data: userInput }))
+    .mutation(async ({ input }) => {
+      const [existing] = await db
+        .select()
+        .from(userTable)
+        .where(eq(userTable.id, input.id));
+      if (!existing) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'User not found.' });
+      }
+
+      if (getAuthMode() === 'cognito') {
+        const { userPoolId } = cognitoConfig();
+        await cognitoClient().send(
+          new AdminUpdateUserAttributesCommand({
+            UserPoolId: userPoolId,
+            Username: existing.cognitoSub,
+            UserAttributes: [
+              { Name: 'email', Value: input.data.email },
+              { Name: 'given_name', Value: input.data.firstName },
+              { Name: 'family_name', Value: input.data.lastName },
+            ],
+          })
+        );
+      }
+
+      const [updated] = await db
+        .update(userTable)
+        .set(input.data)
+        .where(eq(userTable.id, input.id))
+        .returning({
+          id: userTable.id,
+          cognitoSub: userTable.cognitoSub,
+          firstName: userTable.firstName,
+          lastName: userTable.lastName,
+          email: userTable.email,
+          roles: userTable.roles,
+          permissions: userTable.permissions,
+          lastLogin: userTable.lastLogin,
+          createdAt: userTable.createdAt,
+        });
+      return updated;
+    }),
+  delete: admin
+    .input(z.object({ id: z.uuid() }))
+    .output(z.object({ deleted: z.literal(true) }))
+    .mutation(async ({ ctx, input }) => {
+      if (ctx.userId === input.id) {
+        throw new TRPCError({
+          code: 'FORBIDDEN',
+          message: 'You cannot delete your own user account.',
+        });
+      }
+
+      const [user] = await db
+        .select({ cognitoSub: userTable.cognitoSub, email: userTable.email })
+        .from(userTable)
+        .where(eq(userTable.id, input.id));
+      if (!user) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'User not found.' });
+      }
+
+      if (getAuthMode() === 'cognito') {
+        const { userPoolId } = cognitoConfig();
+        await cognitoClient().send(
+          new AdminDeleteUserCommand({
+            UserPoolId: userPoolId,
+            Username: user.cognitoSub,
+          })
+        );
+      }
+
+      await db.delete(userTable).where(eq(userTable.id, input.id));
+      return { deleted: true };
+    }),
+});
