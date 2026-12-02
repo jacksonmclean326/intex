@@ -13,6 +13,24 @@
         </a>
       }
     </mat-nav-list>
+    @if (canSeedSite()) {
+      <div class="admin-setup">
+        @if (seeded()) {
+          <p role="status">Site data seeded</p>
+        } @else {
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="seeding()"
+            (click)="seedSite()">
+            {{ seeding() ? 'Seeding…' : 'Seed site data' }}
+          </button>
+        }
+        @if (setupError()) {
+          <p class="setup-error" role="alert">{{ setupError() }}</p>
+        }
+      </div>
+    }
   </mat-sidenav>
   <mat-sidenav-content>
     <main id="maincontent" class="admin-content" tabindex="-1">

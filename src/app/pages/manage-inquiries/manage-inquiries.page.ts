@@ -24,10 +24,15 @@ import { inquiryTypeEnum, statusEnum } from '../../../db/schema/enum';
 import type { AppRouter } from '../../../server';
 import { ConfirmationDialog } from '../../components/system/confirmation/confirmation.dialog';
 import { EnumPipe } from '../../pipes/enum.pipe';
+import { AuthService } from '../../services/auth/auth.service';
+import { fetchResult } from '../../services/fetchResult/fetchResult';
 import { trpcResult } from '../../services/trpcResult/trpcResult';
 import { trpcResource } from '../../signals/trpcResource/trpcResource';
 import { TRPC_CLIENT } from '../../utils/trpc.client';
-import { matchesSearch } from '../admin/admin-search';
+import {
+  matchesInquiryFilters,
+  type InquiryFilters,
+} from '../../../shared/inquiry-filters';
 
 type InquiryRecord =
   inferRouterOutputs<AppRouter>['admin']['inquiries']['list'][number];
@@ -52,6 +57,7 @@ type InquiryDraft = { status: InquiryRecord['status']; note: string };
 export class ManageInquiriesPage {
   private readonly trpc = inject(TRPC_CLIENT);
   private readonly dialog = inject(MatDialog);
+  private readonly auth = inject(AuthService);
   private readonly confirmation = inject(ConfirmationDialog);
   private readonly details =
     viewChild.required<TemplateRef<unknown>>('details');
@@ -71,7 +77,7 @@ export class ManageInquiriesPage {
     'status',
     'actions',
   ];
-  protected readonly filters = signal({
+  protected readonly filters = signal<InquiryFilters>({
     search: '',
     email: '',
     type: '',
@@ -79,19 +85,9 @@ export class ManageInquiriesPage {
   });
   protected readonly filterForm = form(this.filters);
   protected readonly rows = computed(() => {
-    const { search, email, type, status } = this.filters();
-    return (this.resource.value() ?? []).filter(
-      row =>
-        (!type || row.type === type) &&
-        (!status || row.status === status) &&
-        matchesSearch(email, row.email) &&
-        matchesSearch(
-          search,
-          row.name,
-          row.email,
-          row.organization,
-          row.message
-        )
+    const filters = this.filters();
+    return (this.resource.value() ?? []).filter(row =>
+      matchesInquiryFilters(row, filters)
     );
   });
   protected readonly selected = signal<InquiryRecord | undefined>(undefined);
@@ -118,6 +114,7 @@ export class ManageInquiriesPage {
     );
   });
   protected readonly saving = signal(false);
+  protected readonly exporting = signal(false);
   protected readonly error = signal('');
   protected readonly saveError = signal('');
 
@@ -130,6 +127,44 @@ export class ManageInquiriesPage {
 
   protected emailLink(email: string): string {
     return 'mailto:' + encodeURIComponent(email).replaceAll('%40', '@');
+  }
+
+  protected async exportCsv(): Promise<void> {
+    if (this.exporting()) return;
+    const filters = this.filters();
+    this.exporting.set(true);
+    this.error.set('');
+    try {
+      const token = await this.auth.accessToken();
+      if (!token) {
+        this.error.set('Sign in again to export inquiries.');
+        return;
+      }
+      const result = await fetchResult('/api/admin/inquiries/export', {
+        method: 'POST',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'application/json',
+        },
+        body: JSON.stringify(filters),
+      });
+      if (!result.ok) {
+        this.error.set('Could not export inquiries.');
+        return;
+      }
+      const url = URL.createObjectURL(await result.value.blob());
+      const link = document.createElement('a');
+      link.href = url;
+      link.download = 'inquiries.csv';
+      link.click();
+      window.setTimeout(() => {
+        URL.revokeObjectURL(url);
+      }, 1000);
+    } catch {
+      this.error.set('Could not export inquiries.');
+    } finally {
+      this.exporting.set(false);
+    }
   }
 
   protected async save(): Promise<void> {

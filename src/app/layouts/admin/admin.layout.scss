@@ -19,6 +19,15 @@
   font-size: 1.25rem;
 }
 
+.admin-setup {
+  margin: 1rem;
+}
+
+.setup-error {
+  color: var(--mat-sys-error);
+  font-size: 0.875rem;
+}
+
 .active-link {
   border-radius: 0.75rem;
   background: var(--mat-sys-secondary-container);

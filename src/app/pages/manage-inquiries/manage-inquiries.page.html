@@ -1,5 +1,14 @@
 <section class="admin-page">
-  <header class="page-header"><h1>Inquiries</h1></header>
+  <header class="page-header">
+    <h1>Inquiries</h1>
+    <button
+      mat-stroked-button
+      type="button"
+      [disabled]="exporting() || !rows().length"
+      (click)="exportCsv()">
+      {{ exporting() ? 'Exporting…' : 'Export filtered CSV' }}
+    </button>
+  </header>
   @if (error() || resource.error()) {
     <p class="error" role="alert">
       {{ error() || 'Could not load inquiries.' }}

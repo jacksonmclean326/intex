@@ -32,7 +32,7 @@ import { trpcResource } from '../../../signals/trpcResource/trpcResource';
 import { trpcResult } from '../../../services/trpcResult/trpcResult';
 import { TRPC_CLIENT } from '../../../utils/trpc.client';
 import { EnumPipe } from '../../../pipes/enum.pipe';
-import { matchesSearch } from '../admin-search';
+import { matchesSearch } from '../../../../shared/admin-search';
 import { AdminPhotos, photoPayload, type PhotoDraft } from '../admin-photos';
 import { AdminRecordDialog, type NewRecord } from '../admin-record.dialog';
 

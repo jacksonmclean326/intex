@@ -10,6 +10,7 @@ import { inquiriesAdminRouter } from './admin/inquiries.routes';
 import { fieldReportsAdminRouter } from './admin/field-reports.routes';
 import { projectsAdminRouter } from './admin/projects.routes';
 import { usersAdminRouter } from './admin/users.routes';
+import { seedSite } from './admin/seed-site';
 import { router } from './trpc';
 
 export const appRouter = router({
@@ -28,5 +29,6 @@ export const appRouter = router({
     projects: projectsAdminRouter,
     recordOptions: recordOptionsAdminRouter,
     users: usersAdminRouter,
+    seedSite,
   },
 });
