@@ -80,10 +80,14 @@
           {{ row.employees.length }}
         </td>
       </ng-container>
-      <ng-container matColumnDef="photos">
-        <th mat-header-cell *matHeaderCellDef>Photos</th>
+      <ng-container matColumnDef="thumbnail">
+        <th mat-header-cell *matHeaderCellDef>Thumbnail</th>
         <td mat-cell *matCellDef="let row">
-          {{ row.photos.length }}
+          <img
+            class="project-thumbnail"
+            [src]="photoUrl(row.thumbnail.fileKey)"
+            [alt]="row.thumbnail.altText"
+            loading="lazy" />
         </td>
       </ng-container>
       <ng-container matColumnDef="actions">
@@ -170,7 +174,26 @@
           [formField]="projectForm.description"></textarea>
       </mat-form-field>
     </div>
-    <app-admin-photos [(photos)]="photos" [maxPhotos]="1" />
+    <section aria-labelledby="project-thumbnail-heading">
+      <div class="admin-photo-heading">
+        <h3 id="project-thumbnail-heading">Thumbnail</h3>
+        <button
+          mat-stroked-button
+          type="button"
+          [disabled]="saving()"
+          (click)="editThumbnail()">
+          {{ thumbnail() ? 'Edit thumbnail' : 'Add thumbnail' }}
+        </button>
+      </div>
+      @if (thumbnail(); as item) {
+        <img
+          class="admin-photo-preview"
+          [src]="photoUrl(item.photo.fileKey)"
+          [alt]="item.photo.altText" />
+      } @else {
+        <p>A thumbnail is required to save the project.</p>
+      }
+    </section>
     @if (saveError()) {
       <p class="error" role="alert">{{ saveError() }}</p>
     }

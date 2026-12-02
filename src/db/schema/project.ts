@@ -16,10 +16,12 @@ export const projectTable = snakeCase.table('project', {
   name: text().notNull(),
   pillar: pillarEnum().notNull(),
   description: text().notNull(),
-  thumbnailFileKey: uuid().notNull().references(() => photoTable.fileKey, {
-    onDelete: 'restrict',
-    onUpdate: 'cascade'
-  }),
+  thumbnailFileKey: uuid()
+    .notNull()
+    .references(() => photoTable.fileKey, {
+      onDelete: 'restrict',
+      onUpdate: 'cascade',
+    }),
   locationId: uuid()
     .notNull()
     .references(() => locationTable.id, {

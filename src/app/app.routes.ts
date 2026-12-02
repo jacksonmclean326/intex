@@ -10,9 +10,6 @@ import { ContactPage } from './pages/contact/contact.page';
 import { FieldPage } from './pages/field/field.page';
 import { PrivacyPage } from './pages/privacy/privacy.page';
 import { AccountabilityPage } from './pages/accountability/accountability.page';
-import { FieldReportsAdminPage } from './pages/admin/field-reports/field-reports.page';
-import { ProjectsAdminPage } from './pages/admin/projects/projects.page';
-import { UsersAdminPage } from './pages/admin/users/users.page';
 import { pillars } from './pages/our-work/pillars';
 
 const loadPillarPage = () =>

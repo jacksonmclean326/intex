@@ -3,7 +3,6 @@ import {
   computed,
   effect,
   inject,
-  input,
   model,
   signal,
 } from '@angular/core';
@@ -25,6 +24,10 @@ import { AuthService } from '../../services/auth/auth.service';
 import { fetchResult } from '../../services/fetchResult/fetchResult';
 
 export type PhotoDraft = { photo: AdminPhoto; changed: boolean };
+export type AdminPhotoDialogData = {
+  photo: AdminPhoto | null;
+  kind: 'photo' | 'thumbnail';
+};
 
 export function photoPayload(items: PhotoDraft[]) {
   return {
@@ -36,7 +39,7 @@ export function photoPayload(items: PhotoDraft[]) {
 const mimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
 const fileKeySchema = z.uuid();
 
-function photoUrl(key: string): string {
+export function photoUrl(key: string): string {
   return '/api/files/' + encodeURIComponent(key);
 }
 
@@ -58,11 +61,12 @@ function optionalText(value: string): string | null {
   ],
   templateUrl: './admin-photo.dialog.html',
 })
-class AdminPhotoDialog {
+export class AdminPhotoDialog {
   private readonly auth = inject(AuthService);
   private readonly ref =
     inject<MatDialogRef<AdminPhotoDialog, AdminPhoto>>(MatDialogRef);
-  protected readonly original = inject<AdminPhoto | null>(MAT_DIALOG_DATA);
+  protected readonly data = inject<AdminPhotoDialogData>(MAT_DIALOG_DATA);
+  protected readonly original = this.data.photo;
   protected readonly file = signal<File | null>(null);
   private readonly replacementUrl = signal('');
   protected readonly preview = computed(() => {
@@ -212,12 +216,9 @@ class AdminPhotoDialog {
     <section aria-label="Photos">
       <div class="admin-photo-heading">
         <h3>Photos</h3>
-        @let maximum = maxPhotos();
-        @if (maximum === undefined || photos().length < maximum) {
-          <button mat-stroked-button type="button" (click)="edit()">
-            New photo
-          </button>
-        }
+        <button mat-stroked-button type="button" (click)="edit()">
+          New photo
+        </button>
       </div>
       @if (photos().length) {
         <ul class="admin-photo-list">
@@ -258,20 +259,15 @@ class AdminPhotoDialog {
 export class AdminPhotos {
   private readonly dialog = inject(MatDialog);
   readonly photos = model.required<PhotoDraft[]>();
-  readonly maxPhotos = input<number | undefined>();
   protected readonly photoUrl = photoUrl;
 
   protected async edit(photo?: AdminPhoto): Promise<void> {
-    const maximum = this.maxPhotos();
-    if (!photo && maximum !== undefined && this.photos().length >= maximum) {
-      return;
-    }
     const updated = await firstValueFrom(
       this.dialog
-        .open<AdminPhotoDialog, AdminPhoto | null, AdminPhoto>(
+        .open<AdminPhotoDialog, AdminPhotoDialogData, AdminPhoto>(
           AdminPhotoDialog,
           {
-            data: photo ?? null,
+            data: { photo: photo ?? null, kind: 'photo' },
             width: '42rem',
           }
         )

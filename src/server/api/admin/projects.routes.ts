@@ -19,8 +19,8 @@ const projectInput = z.object({
   description: z.string().trim().min(1),
   locationId: z.uuid(),
   employeeIds: z.array(z.uuid()),
-  photoFileKeys: z.array(z.uuid()).length(1),
-  photoChanges: z.array(adminPhotoSchema),
+  thumbnailFileKey: z.uuid(),
+  thumbnailChange: adminPhotoSchema.optional(),
 });
 
 const admin = authorizedProcedure.meta({
@@ -29,23 +29,27 @@ const admin = authorizedProcedure.meta({
 
 export const projectsAdminRouter = router({
   list: admin.input(z.object({})).query(async () => {
-    const rows = await db
-      .select({
-        id: projectTable.id,
-        name: projectTable.name,
-        pillar: projectTable.pillar,
-        description: projectTable.description,
-        locationId: locationTable.id,
-        locationName: locationTable.name,
-        address: locationTable.address,
-        latitude: locationTable.latitude,
-        longitude: locationTable.longitude,
-      })
-      .from(projectTable)
-      .innerJoin(locationTable, eq(projectTable.locationId, locationTable.id))
-      .orderBy(asc(projectTable.name), asc(projectTable.id));
-
-    const [employeeLinks, photoLinks] = await Promise.all([
+    const [rows, employeeLinks] = await Promise.all([
+      db
+        .select({
+          id: projectTable.id,
+          name: projectTable.name,
+          pillar: projectTable.pillar,
+          description: projectTable.description,
+          locationId: locationTable.id,
+          locationName: locationTable.name,
+          address: locationTable.address,
+          latitude: locationTable.latitude,
+          longitude: locationTable.longitude,
+          thumbnail: adminPhotoSelection,
+        })
+        .from(projectTable)
+        .innerJoin(locationTable, eq(projectTable.locationId, locationTable.id))
+        .innerJoin(
+          photoTable,
+          eq(projectTable.thumbnailFileKey, photoTable.fileKey)
+        )
+        .orderBy(asc(projectTable.name), asc(projectTable.id)),
       db
         .select({
           projectId: projectEmployeeTable.projectId,
@@ -58,22 +62,11 @@ export const projectsAdminRouter = router({
           benefittedEmployeeTable,
           eq(projectEmployeeTable.employeeId, benefittedEmployeeTable.id)
         ),
-      db
-        .select({
-          projectId: projectTable.id,
-          ...adminPhotoSelection,
-        })
-        .from(projectTable)
-        .innerJoin(
-          photoTable,
-          eq(projectTable.thumbnailFileKey, photoTable.fileKey)
-        ),
     ]);
 
     return rows.map(row => ({
       ...row,
       employees: employeeLinks.filter(link => link.projectId === row.id),
-      photos: photoLinks.filter(link => link.projectId === row.id),
     }));
   }),
   options: admin.input(z.object({})).query(async () => {
@@ -87,14 +80,12 @@ export const projectsAdminRouter = router({
   }),
   create: admin.input(projectInput).mutation(async ({ input }) => {
     return db.transaction(async tx => {
-      const thumbnailFileKey = input.photoFileKeys[0];
-      if (!thumbnailFileKey) {
-        throw new TRPCError({
-          code: 'BAD_REQUEST',
-          message: 'Choose a project thumbnail.',
-        });
-      }
-      await savePhotoChanges(tx, input.photoFileKeys, input.photoChanges);
+      const { thumbnailFileKey, thumbnailChange } = input;
+      await savePhotoChanges(
+        tx,
+        [thumbnailFileKey],
+        thumbnailChange ? [thumbnailChange] : []
+      );
       const [project] = await tx
         .insert(projectTable)
         .values({
@@ -132,24 +123,19 @@ export const projectsAdminRouter = router({
             thumbnailFileKey: projectTable.thumbnailFileKey,
           })
           .from(projectTable)
-          .where(eq(projectTable.id, input.id));
+          .where(eq(projectTable.id, input.id))
+          .for('update');
         if (!currentProject) {
           throw new TRPCError({
             code: 'NOT_FOUND',
             message: 'Project not found.',
           });
         }
-        const thumbnailFileKey = input.data.photoFileKeys[0];
-        if (!thumbnailFileKey) {
-          throw new TRPCError({
-            code: 'BAD_REQUEST',
-            message: 'Choose a project thumbnail.',
-          });
-        }
+        const { thumbnailFileKey, thumbnailChange } = input.data;
         await savePhotoChanges(
           tx,
-          input.data.photoFileKeys,
-          input.data.photoChanges,
+          [thumbnailFileKey],
+          thumbnailChange ? [thumbnailChange] : [],
           [currentProject.thumbnailFileKey]
         );
         const [project] = await tx

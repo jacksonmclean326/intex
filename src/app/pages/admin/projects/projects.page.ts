@@ -27,7 +27,13 @@ import { trpcResult } from '../../../services/trpcResult/trpcResult';
 import { TRPC_CLIENT } from '../../../utils/trpc.client';
 import { EnumPipe } from '../../../pipes/enum.pipe';
 import { matchesSearch } from '../../../../shared/admin-search';
-import { AdminPhotos, photoPayload, type PhotoDraft } from '../admin-photos';
+import type { AdminPhoto } from '../../../../shared/admin-photo';
+import {
+  AdminPhotoDialog,
+  photoUrl,
+  type AdminPhotoDialogData,
+  type PhotoDraft,
+} from '../admin-photos';
 import { AdminRecordDialog, type NewRecord } from '../admin-record.dialog';
 
 type ProjectRecord =
@@ -52,7 +58,6 @@ const emptyDraft = (): ProjectDraft => ({
 @Component({
   selector: 'app-admin-projects',
   imports: [
-    AdminPhotos,
     EnumPipe,
     FormField,
     MatDialogModule,
@@ -87,7 +92,7 @@ export class ProjectsAdminPage {
     'pillar',
     'location',
     'employees',
-    'photos',
+    'thumbnail',
     'actions',
   ];
   protected readonly filters = signal({ search: '', pillar: '', location: '' });
@@ -114,7 +119,8 @@ export class ProjectsAdminPage {
   protected readonly saving = signal(false);
   protected readonly error = signal<string | undefined>(undefined);
   protected readonly saveError = signal('');
-  protected readonly photos = signal<PhotoDraft[]>([]);
+  protected readonly thumbnail = signal<PhotoDraft | null>(null);
+  protected readonly photoUrl = photoUrl;
 
   private openEditor(): void {
     this.saveError.set('');
@@ -126,7 +132,7 @@ export class ProjectsAdminPage {
   protected create(): void {
     this.editingId.set(undefined);
     this.draft.set(emptyDraft());
-    this.photos.set([]);
+    this.thumbnail.set(null);
     this.openEditor();
   }
 
@@ -139,8 +145,23 @@ export class ProjectsAdminPage {
       locationId: project.locationId,
       employeeIds: project.employees.map(employee => employee.employeeId),
     });
-    this.photos.set(project.photos.map(photo => ({ photo, changed: false })));
+    this.thumbnail.set({ photo: project.thumbnail, changed: false });
     this.openEditor();
+  }
+
+  protected async editThumbnail(): Promise<void> {
+    const photo = await firstValueFrom(
+      this.dialog
+        .open<AdminPhotoDialog, AdminPhotoDialogData, AdminPhoto>(
+          AdminPhotoDialog,
+          {
+            data: { photo: this.thumbnail()?.photo ?? null, kind: 'thumbnail' },
+            width: '42rem',
+          }
+        )
+        .afterClosed()
+    );
+    if (photo) this.thumbnail.set({ photo, changed: true });
   }
 
   protected async addRecord(kind: NewRecord): Promise<void> {
@@ -172,15 +193,21 @@ export class ProjectsAdminPage {
 
   protected async save(): Promise<void> {
     if (this.saving()) return;
-    const data = { ...this.draft(), ...photoPayload(this.photos()) };
-    if (!data.locationId) {
+    const draft = this.draft();
+    if (!draft.locationId) {
       this.saveError.set('Choose a project location.');
       return;
     }
-    if (data.photoFileKeys.length !== 1) {
-      this.saveError.set('Choose one project thumbnail.');
+    const thumbnail = this.thumbnail();
+    if (!thumbnail) {
+      this.saveError.set('Choose a project thumbnail.');
       return;
     }
+    const data = {
+      ...draft,
+      thumbnailFileKey: thumbnail.photo.fileKey,
+      thumbnailChange: thumbnail.changed ? thumbnail.photo : undefined,
+    };
     this.saving.set(true);
     this.saveError.set('');
     if (this.editorRef) this.editorRef.disableClose = true;
