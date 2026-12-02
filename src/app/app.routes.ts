@@ -37,6 +37,8 @@ export const routes: Routes = [
       { path: 'about', component: AboutPage },
       { path: 'get-involved', component: GetInvolvedPage },
       { path: 'contact', component: ContactPage },
+      { path: 'privacy-notice', component: PrivacyPage },
+      { path: 'accountability-report', component: AccountabilityPage },
       ...pillarRoutes,
       {
         path: 'our-work',
@@ -47,8 +49,16 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./pages/our-work/our-work.page').then(m => m.OurWorkPage),
           },
-          { path: 'privacy-notice', component: PrivacyPage },
-          { path: 'accountability-report', component: AccountabilityPage },
+          {
+            path: 'privacy-notice',
+            pathMatch: 'full',
+            redirectTo: '/privacy-notice',
+          },
+          {
+            path: 'accountability-report',
+            pathMatch: 'full',
+            redirectTo: '/accountability-report',
+          },
           {
             path: ':pillarSlug',
             loadComponent: loadPillarPage,
