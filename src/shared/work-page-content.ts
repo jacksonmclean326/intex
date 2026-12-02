@@ -29,6 +29,9 @@ const pillarOverviewSchema = z
     goal: paragraph,
     photoKey: z.union([z.literal(''), z.uuid()]),
     photoAlt: altText,
+    photoPositionX: z.number().min(0).max(100).default(50),
+    photoPositionY: z.number().min(0).max(100).default(50),
+    photoZoom: z.number().min(0).max(100).default(50),
   })
   .superRefine((content, context) => {
     if (content.photoKey && !content.photoAlt) {

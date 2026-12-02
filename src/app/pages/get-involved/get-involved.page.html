@@ -71,45 +71,6 @@
           id="involved-intro"
           rows="3"
           [formField]="involvementForm.intro"></textarea>
-        <fieldset>
-          <legend>Opening background photo</legend>
-          <p>Upload a JPG, PNG, or WebP photo (up to 5 MB).</p>
-          <img
-            class="option-photo-preview"
-            [src]="
-              draft().openingPhotoKey
-                ? imageUrl(draft().openingPhotoKey)
-                : '/system/thumbnail.jpg'
-            "
-            alt="Opening slideshow photo preview" />
-          <div class="photo-picker">
-            <input
-              #openingPhoto
-              id="opening-photo"
-              type="file"
-              hidden
-              accept="image/jpeg,image/png,image/webp"
-              (change)="uploadOptionPhoto('opening', $event)" />
-            <button matButton type="button" (click)="openingPhoto.click()">
-              {{ draft().openingPhotoKey ? 'Replace photo' : 'Choose photo' }}
-            </button>
-            <span role="status">
-              {{
-                draft().openingPhotoKey
-                  ? photoLabel(draft().openingPhotoKey)
-                  : 'Using default photo'
-              }}
-            </span>
-          </div>
-          @if (draft().openingPhotoKey) {
-            <button
-              matButton
-              type="button"
-              (click)="removeOptionPhoto('opening')">
-              Use default photo
-            </button>
-          }
-        </fieldset>
         @for (option of options; track option.type) {
           @let fields = involvementForm.options[option.type];
           @let optionDraft = draft().options[option.type];
