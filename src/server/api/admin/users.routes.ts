@@ -3,6 +3,7 @@ import {
   AdminDeleteUserCommand,
   AdminUpdateUserAttributesCommand,
   CognitoIdentityProviderClient,
+  CognitoIdentityProviderServiceException,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { randomUUID } from 'node:crypto';
 import { and, eq, ne, sql } from 'drizzle-orm';
@@ -13,11 +14,14 @@ import { permissionEnum, roleEnum, userTable } from '../../../db/schema/user';
 import { getAuthMode, getEnv } from '../../../env';
 import { authorizedProcedure, router } from '../trpc';
 
-const userInput = z.object({
+const createUserInput = z.object({
   firstName: z.string().trim().min(1).max(200),
   lastName: z.string().trim().min(1).max(200),
-  email: z.email(),
+  email: z.string().trim().pipe(z.email()),
   roles: z.array(z.enum(roleEnum.enumValues)),
+});
+
+const updateUserInput = createUserInput.extend({
   permissions: z.array(z.enum(permissionEnum.enumValues)),
 });
 
@@ -43,6 +47,60 @@ function cognitoConfig() {
 function cognitoClient() {
   return new CognitoIdentityProviderClient({
     region: cognitoConfig().region,
+  });
+}
+
+function cognitoCreateError(error: unknown): TRPCError {
+  const name = error instanceof Error ? error.name : 'UnknownError';
+  const metadata =
+    error instanceof CognitoIdentityProviderServiceException
+      ? error.$metadata
+      : undefined;
+  console.error('Cognito AdminCreateUser failed', {
+    name,
+    requestId: metadata?.requestId,
+    status: metadata?.httpStatusCode,
+  });
+
+  if (name === 'UsernameExistsException' || name === 'AliasExistsException') {
+    return new TRPCError({
+      code: 'CONFLICT',
+      message: 'A Cognito account with that email already exists.',
+    });
+  }
+  if (
+    name === 'AccessDeniedException' ||
+    name === 'NotAuthorizedException' ||
+    name === 'CredentialsProviderError' ||
+    metadata?.httpStatusCode === 403
+  ) {
+    return new TRPCError({
+      code: 'INTERNAL_SERVER_ERROR',
+      message:
+        'The server cannot create Cognito accounts. Check the Elastic Beanstalk instance role and its Cognito permissions.',
+    });
+  }
+  if (
+    name === 'CodeDeliveryFailureException' ||
+    name === 'InvalidEmailRoleAccessPolicyException'
+  ) {
+    return new TRPCError({
+      code: 'INTERNAL_SERVER_ERROR',
+      message:
+        'Cognito could not send the invitation. Check the user pool email configuration.',
+    });
+  }
+  if (name === 'InvalidParameterException') {
+    return new TRPCError({
+      code: 'BAD_REQUEST',
+      message:
+        'Cognito rejected the account details. Check the email and the user pool’s required attributes and sign-in settings.',
+    });
+  }
+  return new TRPCError({
+    code: 'INTERNAL_SERVER_ERROR',
+    message:
+      'Cognito could not create the account. Check the server logs for the AWS error.',
   });
 }
 
@@ -72,7 +130,7 @@ export const usersAdminRouter = router({
         userTable.id
       );
   }),
-  create: admin.input(userInput).mutation(async ({ input }) => {
+  create: admin.input(createUserInput).mutation(async ({ input }) => {
     const [emailInUse] = await db
       .select({ id: userTable.id })
       .from(userTable)
@@ -88,18 +146,22 @@ export const usersAdminRouter = router({
     let cognitoUserCreated = false;
     if (getAuthMode() === 'cognito') {
       const { userPoolId } = cognitoConfig();
-      const response = await cognitoClient().send(
-        new AdminCreateUserCommand({
-          UserPoolId: userPoolId,
-          Username: input.email,
-          DesiredDeliveryMediums: ['EMAIL'],
-          UserAttributes: [
-            { Name: 'email', Value: input.email },
-            { Name: 'given_name', Value: input.firstName },
-            { Name: 'family_name', Value: input.lastName },
-          ],
-        })
-      );
+      const response = await cognitoClient()
+        .send(
+          new AdminCreateUserCommand({
+            UserPoolId: userPoolId,
+            Username: input.email,
+            DesiredDeliveryMediums: ['EMAIL'],
+            UserAttributes: [
+              { Name: 'email', Value: input.email },
+              { Name: 'given_name', Value: input.firstName },
+              { Name: 'family_name', Value: input.lastName },
+            ],
+          })
+        )
+        .catch((error: unknown) => {
+          throw cognitoCreateError(error);
+        });
       const sub = response.User?.Attributes?.find(
         attribute => attribute.Name === 'sub'
       )?.Value;
@@ -156,7 +218,7 @@ export const usersAdminRouter = router({
     }
   }),
   update: admin
-    .input(z.object({ id: z.uuid(), data: userInput }))
+    .input(z.object({ id: z.uuid(), data: updateUserInput }))
     .mutation(async ({ input }) => {
       const [existing] = await db
         .select()

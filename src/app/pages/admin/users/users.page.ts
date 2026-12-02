@@ -152,18 +152,17 @@ export class UsersAdminPage {
     this.saveError.set('');
     if (this.editorRef) this.editorRef.disableClose = true;
     const id = this.editingId();
+    const { permissions, ...profile } = this.draft();
     const result = id
       ? await trpcResult(this.trpc.admin.users.update.mutate, {
           id,
-          data: this.draft(),
+          data: { ...profile, permissions },
         })
-      : await trpcResult(this.trpc.admin.users.create.mutate, this.draft());
+      : await trpcResult(this.trpc.admin.users.create.mutate, profile);
     this.saving.set(false);
     if (this.editorRef) this.editorRef.disableClose = false;
     if (!result.ok) {
-      this.saveError.set(
-        'Could not save the user. Check the fields and try again.'
-      );
+      this.saveError.set(result.error.message);
       return;
     }
     this.cancel();

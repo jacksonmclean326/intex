@@ -144,16 +144,18 @@
           }
         </mat-select>
       </mat-form-field>
-      <mat-form-field appearance="outline">
-        <mat-label>Additional permissions</mat-label>
-        <mat-select multiple [formField]="userForm.permissions">
-          @for (permission of permissions; track permission) {
-            <mat-option [value]="permission">{{
-              permission | enumLabel
-            }}</mat-option>
-          }
-        </mat-select>
-      </mat-form-field>
+      @if (editingId()) {
+        <mat-form-field appearance="outline">
+          <mat-label>Additional permissions</mat-label>
+          <mat-select multiple [formField]="userForm.permissions">
+            @for (permission of permissions; track permission) {
+              <mat-option [value]="permission">{{
+                permission | enumLabel
+              }}</mat-option>
+            }
+          </mat-select>
+        </mat-form-field>
+      }
     </div>
     @if (saveError()) {
       <p class="error" role="alert">{{ saveError() }}</p>
