@@ -95,9 +95,19 @@ export class AboutPage {
 
     this.uploading.set(founderIndex);
     this.error.set(undefined);
+    const token = await this.auth.accessToken();
+    if (!token) {
+      this.error.set('Sign in again to upload a photo.');
+      this.uploading.set(undefined);
+      return;
+    }
     const body = new FormData();
     body.append('file', file);
-    const result = await fetchResult('/api/files', { method: 'POST', body });
+    const result = await fetchResult('/api/files', {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${token}` },
+      body,
+    });
     if (!result.ok) {
       this.error.set('Could not upload the photo. Please try again.');
       this.uploading.set(undefined);
