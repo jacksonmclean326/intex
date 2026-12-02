@@ -14,8 +14,49 @@
   white-space: pre-line;
 }
 
-.project-photos {
+.project-overview {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(min(100%, 16rem), 1fr));
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  align-items: start;
+  gap: 1.5rem;
+}
+
+.project-totals,
+.entry-metrics {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+  margin-block: 1.25rem 0;
+
+  > div {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.25rem;
+  }
+
+  dd {
+    margin: 0;
+    color: colors.$secondary-color;
+    font-size: 1.5rem;
+    font-weight: 700;
+  }
+}
+
+.project-entries {
+  display: grid;
   gap: 1rem;
+}
+
+.project-entry {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.25rem;
+  border-radius: 0.75rem;
+  background: colors.$primary-background;
+  box-shadow: 0 0.125rem 0.75rem #102d6014;
+
+  h3 {
+    font-size: 1.125rem;
+    font-weight: 700;
+  }
 }

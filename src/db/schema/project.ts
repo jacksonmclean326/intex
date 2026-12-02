@@ -16,6 +16,10 @@ export const projectTable = snakeCase.table('project', {
   name: text().notNull(),
   pillar: pillarEnum().notNull(),
   description: text().notNull(),
+  thumbnailFileKey: uuid().notNull().references(() => photoTable.fileKey, {
+    onDelete: 'restrict',
+    onUpdate: 'cascade'
+  }),
   locationId: uuid()
     .notNull()
     .references(() => locationTable.id, {
@@ -59,29 +63,6 @@ export const fieldEntryTable = snakeCase.table('field_entry', {
       onUpdate: 'cascade',
     }),
 });
-
-export const projectPhotoTable = snakeCase.table(
-  'project_photo',
-  {
-    photoFileKey: uuid()
-      .notNull()
-      .references(() => photoTable.fileKey, {
-        onDelete: 'cascade',
-        onUpdate: 'cascade',
-      }),
-    projectId: uuid()
-      .notNull()
-      .references(() => projectTable.id, {
-        onDelete: 'cascade',
-        onUpdate: 'cascade',
-      }),
-  },
-  table => [
-    primaryKey({
-      columns: [table.projectId, table.photoFileKey],
-    }),
-  ]
-);
 
 export const fieldEntryPhotoTable = snakeCase.table(
   'field_entry_photo',

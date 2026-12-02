@@ -4,7 +4,7 @@ import db from '..';
 import { FileClientProvider } from '../../server/clients/providers/file.pvdr';
 import { locationTable, photoTable } from '../schema/core';
 import type { Pillar } from '../schema/enum';
-import { projectPhotoTable, projectTable } from '../schema/project';
+import { projectTable } from '../schema/project';
 import { userTable } from '../schema/user';
 import { pageTable } from '../schema/core';
 import { deleteAll } from './delete';
@@ -221,19 +221,6 @@ async function seedProjects() {
       .onConflictDoNothing({ target: locationTable.id });
 
     await tx
-      .insert(projectTable)
-      .values(
-        projects.map(({ id, name, pillar, description, location }) => ({
-          id,
-          name,
-          pillar,
-          description,
-          locationId: location.id,
-        }))
-      )
-      .onConflictDoNothing({ target: projectTable.id });
-
-    await tx
       .insert(photoTable)
       .values(
         projects.map(({ photo }) => ({
@@ -246,14 +233,18 @@ async function seedProjects() {
       .onConflictDoNothing({ target: photoTable.fileKey });
 
     await tx
-      .insert(projectPhotoTable)
+      .insert(projectTable)
       .values(
-        projects.map(({ id, photo }) => ({
-          projectId: id,
-          photoFileKey: photo.fileKey,
+        projects.map(({ id, name, pillar, description, location, photo }) => ({
+          id,
+          name,
+          pillar,
+          description,
+          locationId: location.id,
+          thumbnailFileKey: photo.fileKey,
         }))
       )
-      .onConflictDoNothing();
+      .onConflictDoNothing({ target: projectTable.id });
   });
 }
 
