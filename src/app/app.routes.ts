@@ -35,8 +35,8 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./pages/our-work/our-work.page').then(m => m.OurWorkPage),
           },
-      { path: 'privacy-notice', component: PrivacyPage },
-      { path: 'accountability-report', component: AccountabilityPage },
+          { path: 'privacy-notice', component: PrivacyPage },
+          { path: 'accountability-report', component: AccountabilityPage },
           {
             path: ':pillarSlug',
             loadComponent: () =>

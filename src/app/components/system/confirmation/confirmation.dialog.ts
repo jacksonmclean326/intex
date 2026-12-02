@@ -27,7 +27,7 @@ type ConfirmationResult<C extends ConfirmationConfig | undefined> = C extends {
   : boolean;
 
 @Component({
-  selector: 'fhss-confirmation',
+  selector: 'confirmation',
   imports: [MatDialogModule, MatButtonModule],
   templateUrl: './confirmation.dialog.html',
   styleUrl: './confirmation.dialog.scss',
