@@ -45,9 +45,11 @@
                 <video
                   class="editor-video-preview"
                   [src]="pageImageUrl(draft().introVideoKey)"
+                  autoplay
                   muted
-                  controls
-                  playsinline></video>
+                  loop
+                  playsinline
+                  [volume]="0"></video>
                 <p role="status">
                   {{
                     editor.uploadedFileNames()[draft().introVideoKey] ||
@@ -113,12 +115,65 @@
                   class="editor-input"
                   [formField]="fields.photoAlt" />
                 @if (draft().pillars[pillar.pillar].photoKey) {
-                  <img
-                    class="editor-image-preview"
-                    [src]="
-                      pageImageUrl(draft().pillars[pillar.pillar].photoKey)
+                  <h2>Image crop preview</h2>
+                  <p [id]="pillar.slug + '-crop-instructions'">
+                    Drag the photo to position it. Focus the preview and use the
+                    arrow keys for smaller adjustments.
+                  </p>
+                  <div
+                    class="pillar-crop-preview"
+                    [class.pillar-crop-preview--dragging]="
+                      draggingPillarPhoto() === pillar.pillar
                     "
-                    [alt]="draft().pillars[pillar.pillar].photoAlt" />
+                    role="group"
+                    tabindex="0"
+                    [attr.aria-label]="
+                      'Crop preview for ' + draft().pillars[pillar.pillar].name
+                    "
+                    [attr.aria-describedby]="pillar.slug + '-crop-instructions'"
+                    (pointerdown)="startPillarPhotoDrag(pillar.pillar, $event)"
+                    (pointermove)="movePillarPhoto($event)"
+                    (pointerup)="endPillarPhotoDrag($event)"
+                    (pointercancel)="endPillarPhotoDrag($event)"
+                    (lostpointercapture)="endPillarPhotoDrag($event)"
+                    (keydown)="nudgePillarPhoto(pillar.pillar, $event)">
+                    <img
+                      class="pillar-backdrop pillar-crop-preview__image"
+                      [src]="
+                        pageImageUrl(draft().pillars[pillar.pillar].photoKey)
+                      "
+                      alt=""
+                      draggable="false"
+                      [style.left.%]="
+                        draft().pillars[pillar.pillar].photoPositionX
+                      "
+                      [style.top.%]="
+                        draft().pillars[pillar.pillar].photoPositionY
+                      "
+                      [style.transform]="
+                        pillarPhotoTransform(draft().pillars[pillar.pillar])
+                      " />
+                    <div class="pillar-crop-preview__content">
+                      <h3>{{ draft().pillars[pillar.pillar].name }}</h3>
+                      <p>{{ draft().pillars[pillar.pillar].goal }}</p>
+                      <span>See projects</span>
+                    </div>
+                  </div>
+                  <label [for]="pillar.slug + '-photo-zoom'">
+                    Zoom:
+                    {{ pillarPhotoZoomLabel(draft().pillars[pillar.pillar]) }}×
+                  </label>
+                  <input
+                    [id]="pillar.slug + '-photo-zoom'"
+                    type="range"
+                    step="1"
+                    [formField]="fields.photoZoom" />
+                  <button
+                    matButton
+                    type="button"
+                    (click)="resetPillarPhotoCrop(pillar.pillar)">
+                    Reset image position and zoom
+                  </button>
                   <p role="status">
                     {{
                       editor.uploadedFileNames()[
@@ -169,6 +224,7 @@
           muted
           loop
           playsinline
+          [volume]="0"
           aria-hidden="true"></video>
       }
       <header class="work-page work-intro">
@@ -211,6 +267,9 @@
               class="pillar-backdrop pillar-reveal"
               [src]="pageImageUrl(details.photoKey)"
               [alt]="details.photoAlt"
+              [style.left.%]="details.photoPositionX"
+              [style.top.%]="details.photoPositionY"
+              [style.transform]="pillarPhotoTransform(details)"
               loading="lazy"
               decoding="async" />
           }

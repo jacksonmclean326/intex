@@ -48,11 +48,11 @@ type InvolvementOption = {
 };
 
 const slideshowInterval = 6_000;
-const openingPhoto = {
-  image: '/system/thumbnail.jpg',
-  imagePositionY: '12%',
+const defaultVolunteerOption: InvolvementOption = {
+  type: 'volunter_or_mentor',
+  image: '/system/volunteer.png',
 };
-type PhotoTarget = keyof GetInvolvedPageContent['options'] | 'opening';
+type PhotoTarget = keyof GetInvolvedPageContent['options'];
 
 @Component({
   selector: 'app-get-involved',
@@ -103,16 +103,10 @@ export class GetInvolvedPage {
       : DEFAULT_GET_INVOLVED_PAGE_CONTENT;
   });
 
-  private readonly previewOption = signal<InvolvementOption | undefined>(
-    undefined
-  );
   protected readonly inquiryOpen = signal(false);
   protected readonly slideshowPaused = signal(false);
   protected readonly options: InvolvementOption[] = [
-    {
-      type: 'volunter_or_mentor',
-      image: '/system/volunteer.png',
-    },
+    defaultVolunteerOption,
     {
       type: 'business',
       image: '/system/Partner.jpeg',
@@ -128,6 +122,9 @@ export class GetInvolvedPage {
       imagePositionY: '26%',
     },
   ];
+  private readonly previewOption = signal<InvolvementOption | undefined>(
+    defaultVolunteerOption
+  );
 
   protected readonly selectedOption = computed(() => {
     if (!this.inquiryOpen()) return this.previewOption();
@@ -139,13 +136,7 @@ export class GetInvolvedPage {
 
   protected readonly displayedPhoto = computed(() => {
     const option = this.selectedOption();
-    if (!option) {
-      const photoKey = this.content().openingPhotoKey;
-      return {
-        ...openingPhoto,
-        image: photoKey ? this.imageUrl(photoKey) : openingPhoto.image,
-      };
-    }
+    if (!option) return defaultVolunteerOption;
     const photoKey = this.content().options[option.type].photoKey;
     return {
       ...option,
@@ -232,26 +223,17 @@ export class GetInvolvedPage {
       if (!result.ok) throw new Error('Upload failed');
       const key = (await result.value.text()).trim().replace(/^"|"$/g, '');
       const parsed =
-        type === 'opening'
-          ? getInvolvedPageContentSchema.shape.openingPhotoKey.safeParse(key)
-          : getInvolvedPageContentSchema.shape.options.shape[
-              type
-            ].shape.photoKey.safeParse(key);
+        getInvolvedPageContentSchema.shape.options.shape[
+          type
+        ].shape.photoKey.safeParse(key);
       if (!parsed.success) throw new Error('Invalid image key');
-      if (type === 'opening') {
-        this.draft.update(content => ({
-          ...content,
-          openingPhotoKey: parsed.data,
-        }));
-      } else {
-        this.draft.update(content => ({
-          ...content,
-          options: {
-            ...content.options,
-            [type]: { ...content.options[type], photoKey: parsed.data },
-          },
-        }));
-      }
+      this.draft.update(content => ({
+        ...content,
+        options: {
+          ...content.options,
+          [type]: { ...content.options[type], photoKey: parsed.data },
+        },
+      }));
       this.uploadedPhotoNames.update(names => ({ ...names, [key]: file.name }));
     } catch {
       this.error.set('Could not upload the image. Please try again.');
@@ -263,10 +245,6 @@ export class GetInvolvedPage {
 
   protected removeOptionPhoto(type: PhotoTarget) {
     if (!this.editing() || this.uploading() || this.saving()) return;
-    if (type === 'opening') {
-      this.draft.update(content => ({ ...content, openingPhotoKey: '' }));
-      return;
-    }
     this.draft.update(content => ({
       ...content,
       options: {

@@ -20,6 +20,18 @@
   block-size: 100%;
   object-fit: cover;
   opacity: 0.28;
+  mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 calc(100% - 9rem),
+    transparent 100%
+  );
+  -webkit-mask-image: linear-gradient(
+    to bottom,
+    #000 0%,
+    #000 calc(100% - 9rem),
+    transparent 100%
+  );
   pointer-events: none;
 }
 
@@ -35,13 +47,6 @@
   flex-wrap: wrap;
   align-items: center;
   gap: 0.75rem;
-}
-
-.editor-image-preview {
-  display: block;
-  inline-size: min(100%, 32rem);
-  max-block-size: 16rem;
-  object-fit: cover;
 }
 
 .impact-header,
@@ -74,6 +79,7 @@
   --pillar-edge-padding: clamp(1.5rem, 3.5vw, 2.5rem);
   position: relative;
   isolation: isolate;
+  overflow: hidden;
   background: colors.$primary-background;
 
   &:not(:last-child) {
@@ -106,18 +112,78 @@
 
 .pillar-backdrop {
   position: absolute;
-  inset: 0;
+  inset: auto;
   z-index: -1;
+  top: 50%;
+  left: 50%;
   inline-size: 100%;
   block-size: 100%;
-  object-fit: cover;
-  object-position: center 32%;
+  object-fit: contain;
+  object-position: center;
   opacity: 0.5;
   mask-image: linear-gradient(to right, rgb(0 0 0 / 0.6) 30%, black);
   pointer-events: none;
 
   @media (max-width: 45rem) {
     opacity: 0.36;
+  }
+}
+
+.pillar-crop-preview {
+  position: relative;
+  isolation: isolate;
+  inline-size: 100vw;
+  min-block-size: clamp(15rem, 24vw, 16rem);
+  margin-inline-start: calc(50% - 50vw);
+  overflow: hidden;
+  background: colors.$primary-background;
+  cursor: grab;
+  touch-action: none;
+  user-select: none;
+
+  &--dragging {
+    cursor: grabbing;
+  }
+}
+
+.pillar-crop-preview__image {
+  pointer-events: none;
+}
+
+.pillar-crop-preview__content {
+  position: relative;
+  z-index: 1;
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  justify-content: center;
+  gap: 0.75rem;
+  inline-size: min(100%, 74rem);
+  min-block-size: clamp(15rem, 24vw, 16rem);
+  margin-inline: auto;
+  padding: clamp(1.75rem, 3vw, 2.25rem) clamp(1rem, 4vw, 2rem);
+  pointer-events: none;
+
+  h3 {
+    margin: 0;
+    font-size: clamp(1.75rem, 3vw, 2.75rem);
+    font-weight: 700;
+    line-height: 1.15;
+  }
+
+  p {
+    max-inline-size: 32rem;
+    margin: 0;
+    line-height: 1.6;
+  }
+
+  span {
+    margin-block-start: 0.5rem;
+    color: color-mix(in srgb, colors.$srca-blue 65%, colors.$primary-color);
+    font-weight: 600;
+    line-height: 1.5;
+    text-decoration: underline;
+    text-underline-offset: 0.2em;
   }
 }
 

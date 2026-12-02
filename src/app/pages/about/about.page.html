@@ -46,8 +46,6 @@
     <section class="editor" aria-labelledby="editor-heading">
       <h1 id="editor-heading">Edit About page</h1>
       <form>
-        <label for="eyebrow">Intro label</label>
-        <input id="eyebrow" [formField]="aboutForm.eyebrow" />
         <label for="page-title">Page title</label>
         <input id="page-title" [formField]="aboutForm.pageTitle" />
         <label for="introduction">Introduction</label>
@@ -250,7 +248,6 @@
             [alt]="page.teamImageAlt" />
         </div>
         <header class="intro">
-          <p class="eyebrow">{{ page.eyebrow }}</p>
           <h1>{{ page.pageTitle }}</h1>
           <p class="intro__copy">{{ page.introduction }}</p>
         </header>

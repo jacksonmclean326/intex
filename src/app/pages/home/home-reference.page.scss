@@ -424,14 +424,9 @@
 }
 
 @media (max-width: 520px) {
-  .hero::before {
-    background: linear-gradient(
-      180deg,
-      #fff 0%,
-      rgb(255 255 255 / 96%) 48%,
-      rgb(255 255 255 / 44%) 78%,
-      transparent 100%
-    );
+  .hero::before,
+  .hero__photo {
+    display: none;
   }
 
   .hero {
