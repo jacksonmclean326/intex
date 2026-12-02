@@ -1,4 +1,7 @@
-import { asc, eq } from 'drizzle-orm';
+import { alias } from 'drizzle-orm/pg-core';
+import { adminPhotoSchema } from '../../../shared/admin-photo';
+import { adminPhotoSelection, savePhotoChanges } from './photo-changes';
+import { asc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
 import db from '../../../db';
@@ -20,7 +23,6 @@ import { authorizedProcedure, router } from '../trpc';
 
 const fieldReportInput = z.object({
   projectId: z.uuid(),
-  fieldOperatorId: z.uuid(),
   pillar: z.enum(pillarEnum.enumValues),
   entryType: z.enum(entryTypeEnum.enumValues),
   dateOfEntry: z.date().nullable(),
@@ -29,15 +31,17 @@ const fieldReportInput = z.object({
   hours: z.number().int().nullable(),
   monthlyRevenue: z.number().int().nullable(),
   note: z.string().nullable(),
-  reviewStatus: z.enum(reviewstatusEnum.enumValues),
-  reviewerId: z.uuid().nullable(),
+  reviewStatus: z.enum(reviewstatusEnum.enumValues).optional(),
   employeeIds: z.array(z.uuid()),
   photoFileKeys: z.array(z.uuid()),
+  photoChanges: z.array(adminPhotoSchema),
 });
 
 const admin = authorizedProcedure.meta({
   requiredPermissions: ['approve_field_changes'],
 });
+
+const reviewer = alias(userTable, 'reviewer');
 
 export const fieldReportsAdminRouter = router({
   list: admin.input(z.object({})).query(async () => {
@@ -48,7 +52,7 @@ export const fieldReportsAdminRouter = router({
         projectId: fieldEntryTable.projectId,
         projectName: projectTable.name,
         fieldOperatorId: fieldEntryTable.fieldOperatorId,
-        fieldOperatorName: userTable.firstName,
+        fieldOperatorName: sql<string>`concat_ws(' ', ${userTable.firstName}, ${userTable.lastName})`,
         pillar: fieldEntryTable.pillar,
         entryType: fieldEntryTable.entryType,
         dateOfEntry: fieldEntryTable.dateOfEntry,
@@ -60,11 +64,14 @@ export const fieldReportsAdminRouter = router({
         monthlyRevenue: fieldEntryTable.monthly_revenue,
         note: fieldEntryTable.note,
         reviewStatus: fieldEntryTable.review_status,
-        reviewerId: fieldEntryTable.reviewerId,
+        reviewerName: sql<
+          string | null
+        >`nullif(concat_ws(' ', ${reviewer.firstName}, ${reviewer.lastName}), '')`,
       })
       .from(fieldEntryTable)
       .innerJoin(projectTable, eq(fieldEntryTable.projectId, projectTable.id))
       .innerJoin(userTable, eq(fieldEntryTable.fieldOperatorId, userTable.id))
+      .leftJoin(reviewer, eq(fieldEntryTable.reviewerId, reviewer.id))
       .innerJoin(
         locationTable,
         eq(fieldEntryTable.locationId, locationTable.id)
@@ -87,8 +94,7 @@ export const fieldReportsAdminRouter = router({
       db
         .select({
           fieldEntryId: fieldEntryPhotoTable.fieldEntryId,
-          fileKey: photoTable.fileKey,
-          altText: photoTable.altText,
+          ...adminPhotoSelection,
         })
         .from(fieldEntryPhotoTable)
         .innerJoin(
@@ -104,85 +110,26 @@ export const fieldReportsAdminRouter = router({
     }));
   }),
   options: admin.input(z.object({})).query(async () => {
-    const [projects, users, locations, employees, photos] = await Promise.all([
+    const [projects, locations, employees] = await Promise.all([
       db
         .select({ id: projectTable.id, name: projectTable.name })
         .from(projectTable),
       db
-        .select({
-          id: userTable.id,
-          name: userTable.firstName,
-          lastName: userTable.lastName,
-        })
-        .from(userTable),
-      db
         .select({ id: locationTable.id, name: locationTable.name })
         .from(locationTable),
       db.select().from(benefittedEmployeeTable),
-      db
-        .select({ fileKey: photoTable.fileKey, altText: photoTable.altText })
-        .from(photoTable)
-        .where(eq(photoTable.consentGiven, true)),
     ]);
-    return { projects, users, locations, employees, photos };
-  }),
-  create: admin.input(fieldReportInput).mutation(async ({ input }) => {
-    return db.transaction(async tx => {
-      const [entry] = await tx
-        .insert(fieldEntryTable)
-        .values({
-          projectId: input.projectId,
-          fieldOperatorId: input.fieldOperatorId,
-          pillar: input.pillar,
-          entryType: input.entryType,
-          dateOfEntry: input.dateOfEntry,
-          locationId: input.locationId,
-          peopleServed: input.peopleServed,
-          hours: input.hours,
-          monthly_revenue: input.monthlyRevenue,
-          note: input.note,
-          review_status: input.reviewStatus,
-          reviewerId: input.reviewerId,
-        })
-        .returning({ id: fieldEntryTable.id });
-      if (!entry) {
-        throw new TRPCError({
-          code: 'INTERNAL_SERVER_ERROR',
-          message: 'Field report was not created.',
-        });
-      }
-      if (input.employeeIds.length > 0) {
-        await tx
-          .insert(fieldEntryEmployeeTable)
-          .values(
-            input.employeeIds.map(employeeId => ({
-              employeeId,
-              fieldEntryId: entry.id,
-            }))
-          );
-      }
-      if (input.photoFileKeys.length > 0) {
-        await tx
-          .insert(fieldEntryPhotoTable)
-          .values(
-            input.photoFileKeys.map(photoFileKey => ({
-              photoFileKey,
-              fieldEntryId: entry.id,
-            }))
-          );
-      }
-      return entry;
-    });
+    return { projects, locations, employees };
   }),
   update: admin
     .input(z.object({ id: z.uuid(), data: fieldReportInput }))
-    .mutation(async ({ input }) => {
+    .mutation(async ({ input, ctx }) => {
+      const { reviewStatus } = input.data;
       return db.transaction(async tx => {
         const [entry] = await tx
           .update(fieldEntryTable)
           .set({
             projectId: input.data.projectId,
-            fieldOperatorId: input.data.fieldOperatorId,
             pillar: input.data.pillar,
             entryType: input.data.entryType,
             dateOfEntry: input.data.dateOfEntry,
@@ -191,8 +138,15 @@ export const fieldReportsAdminRouter = router({
             hours: input.data.hours,
             monthly_revenue: input.data.monthlyRevenue,
             note: input.data.note,
-            review_status: input.data.reviewStatus,
-            reviewerId: input.data.reviewerId,
+            review_status: reviewStatus,
+            reviewerId:
+              reviewStatus === undefined
+                ? undefined
+                : sql`case
+                  when ${fieldEntryTable.review_status}::text is distinct from ${reviewStatus}
+                    then ${ctx.userId}::uuid
+                  else ${fieldEntryTable.reviewerId}
+                end`,
           })
           .where(eq(fieldEntryTable.id, input.id))
           .returning({ id: fieldEntryTable.id });
@@ -205,28 +159,34 @@ export const fieldReportsAdminRouter = router({
         await tx
           .delete(fieldEntryEmployeeTable)
           .where(eq(fieldEntryEmployeeTable.fieldEntryId, entry.id));
+        const linkedPhotos = await tx
+          .select({ fileKey: fieldEntryPhotoTable.photoFileKey })
+          .from(fieldEntryPhotoTable)
+          .where(eq(fieldEntryPhotoTable.fieldEntryId, entry.id));
+        await savePhotoChanges(
+          tx,
+          input.data.photoFileKeys,
+          input.data.photoChanges,
+          linkedPhotos.map(photo => photo.fileKey)
+        );
         await tx
           .delete(fieldEntryPhotoTable)
           .where(eq(fieldEntryPhotoTable.fieldEntryId, entry.id));
         if (input.data.employeeIds.length > 0) {
-          await tx
-            .insert(fieldEntryEmployeeTable)
-            .values(
-              input.data.employeeIds.map(employeeId => ({
-                employeeId,
-                fieldEntryId: entry.id,
-              }))
-            );
+          await tx.insert(fieldEntryEmployeeTable).values(
+            input.data.employeeIds.map(employeeId => ({
+              employeeId,
+              fieldEntryId: entry.id,
+            }))
+          );
         }
         if (input.data.photoFileKeys.length > 0) {
-          await tx
-            .insert(fieldEntryPhotoTable)
-            .values(
-              input.data.photoFileKeys.map(photoFileKey => ({
-                photoFileKey,
-                fieldEntryId: entry.id,
-              }))
-            );
+          await tx.insert(fieldEntryPhotoTable).values(
+            input.data.photoFileKeys.map(photoFileKey => ({
+              photoFileKey,
+              fieldEntryId: entry.id,
+            }))
+          );
         }
         return entry;
       });

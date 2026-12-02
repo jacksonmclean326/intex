@@ -1,53 +1,100 @@
 <section class="admin-page">
   <header class="page-header">
     <div>
-      <p class="eyebrow">Admin</p>
       <h1>Projects</h1>
     </div>
     <button mat-flat-button type="button" (click)="create()">
       New project
     </button>
   </header>
-  @if (error()) {
-    <p class="error" role="alert">{{ error() }}</p>
+  @if (error() || resource.error()) {
+    <p class="error" role="alert">
+      {{ error() || 'Could not load projects.' }}
+    </p>
   }
   <div class="table-wrap">
-    <table mat-table [dataSource]="resource.value() ?? []">
-      <ng-container matColumnDef="name"
-        ><th mat-header-cell *matHeaderCellDef>Name</th>
-        <td mat-cell *matCellDef="let row">{{ row.name }}</td></ng-container
-      >
-      <ng-container matColumnDef="pillar"
-        ><th mat-header-cell *matHeaderCellDef>Pillar</th>
-        <td mat-cell *matCellDef="let row">{{ row.pillar }}</td></ng-container
-      >
-      <ng-container matColumnDef="location"
-        ><th mat-header-cell *matHeaderCellDef>Location</th>
+    <table mat-table [dataSource]="rows()" aria-label="Projects">
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef>
+          Name
+          <mat-form-field
+            class="admin-filter"
+            appearance="outline"
+            subscriptSizing="dynamic">
+            <mat-label>Search projects</mat-label>
+            <input matInput type="search" [formField]="filterForm.search" />
+          </mat-form-field>
+        </th>
+        <td mat-cell *matCellDef="let row">{{ row.name }}</td>
+      </ng-container>
+      <ng-container matColumnDef="pillar">
+        <th mat-header-cell *matHeaderCellDef>
+          Pillar
+          <mat-form-field
+            class="admin-filter"
+            appearance="outline"
+            subscriptSizing="dynamic">
+            <mat-label>Filter by pillar</mat-label>
+            <mat-select [formField]="filterForm.pillar">
+              <mat-option value="">All</mat-option>
+              @for (pillar of pillars; track pillar) {
+                <mat-option [value]="pillar">{{
+                  pillar | enumLabel
+                }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </th>
+        <td mat-cell *matCellDef="let row">
+          {{ row.pillar | enumLabel }}
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="location">
+        <th mat-header-cell *matHeaderCellDef>
+          Location
+          <mat-form-field
+            class="admin-filter"
+            appearance="outline"
+            subscriptSizing="dynamic">
+            <mat-label>Filter by location</mat-label>
+            <mat-select [formField]="filterForm.location">
+              <mat-option value="">All</mat-option>
+              @for (
+                location of options.value()?.locations ?? [];
+                track location.id
+              ) {
+                <mat-option [value]="location.id">{{
+                  location.name
+                }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </th>
         <td mat-cell *matCellDef="let row">
           {{ row.locationName }}
-        </td></ng-container
-      >
-      <ng-container matColumnDef="employees"
-        ><th mat-header-cell *matHeaderCellDef>Employees</th>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="employees">
+        <th mat-header-cell *matHeaderCellDef>Employees</th>
         <td mat-cell *matCellDef="let row">
           {{ row.employees.length }}
-        </td></ng-container
-      >
-      <ng-container matColumnDef="photos"
-        ><th mat-header-cell *matHeaderCellDef>Photos</th>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="photos">
+        <th mat-header-cell *matHeaderCellDef>Photos</th>
         <td mat-cell *matCellDef="let row">
           {{ row.photos.length }}
-        </td></ng-container
-      >
-      <ng-container matColumnDef="actions"
-        ><th mat-header-cell *matHeaderCellDef>Actions</th>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>Actions</th>
         <td mat-cell *matCellDef="let row">
-          <button mat-button type="button" (click)="edit(row)">Edit</button
-          ><button mat-button color="warn" type="button" (click)="remove(row)">
+          <button mat-button type="button" (click)="edit(row)">Edit</button>
+          <button mat-button color="warn" type="button" (click)="remove(row)">
             Delete
           </button>
-        </td></ng-container
-      >
+        </td>
+      </ng-container>
       <tr mat-header-row *matHeaderRowDef="columns"></tr>
       <tr mat-row *matRowDef="let row; columns: columns"></tr>
       <tr *matNoDataRow>
@@ -55,44 +102,52 @@
           @if (resource.isLoading()) {
             Loading projects…
           } @else {
-            No projects found.
+            No matching projects.
           }
         </td>
       </tr>
     </table>
   </div>
-  @if (editorOpen()) {
-    <section class="editor" aria-labelledby="project-editor-title">
-      <h2 id="project-editor-title">
-        {{ editingId() ? 'Edit project' : 'Create project' }}
-      </h2>
-      <div class="form-grid">
-        <mat-form-field appearance="outline"
-          ><mat-label>Name</mat-label
-          ><input matInput [formField]="projectForm.name"
-        /></mat-form-field>
-        <mat-form-field appearance="outline"
-          ><mat-label>Pillar</mat-label
-          ><mat-select [formField]="projectForm.pillar">
-            @for (pillar of pillars; track pillar) {
-              <mat-option [value]="pillar">{{ pillar }}</mat-option>
-            }
-          </mat-select></mat-form-field
-        >
-        <mat-form-field appearance="outline"
-          ><mat-label>Location</mat-label
-          ><mat-select [formField]="projectForm.locationId">
+</section>
+
+<ng-template #editor>
+  <h2 mat-dialog-title>
+    {{ editingId() ? 'Edit project' : 'Create project' }}
+  </h2>
+  <mat-dialog-content class="admin-editor">
+    <div class="admin-form-grid">
+      <mat-form-field appearance="outline">
+        <mat-label>Name</mat-label>
+        <input matInput [formField]="projectForm.name" />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Pillar</mat-label>
+        <mat-select [formField]="projectForm.pillar">
+          @for (pillar of pillars; track pillar) {
+            <mat-option [value]="pillar">{{ pillar | enumLabel }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      <div class="admin-related-field">
+        <mat-form-field appearance="outline">
+          <mat-label>Location</mat-label>
+          <mat-select [formField]="projectForm.locationId">
             @for (
               location of options.value()?.locations ?? [];
               track location.id
             ) {
               <mat-option [value]="location.id">{{ location.name }}</mat-option>
             }
-          </mat-select></mat-form-field
-        >
-        <mat-form-field appearance="outline"
-          ><mat-label>Employees</mat-label
-          ><mat-select multiple [formField]="projectForm.employeeIds">
+          </mat-select>
+        </mat-form-field>
+        <button mat-button type="button" (click)="addRecord('location')">
+          Add location
+        </button>
+      </div>
+      <div class="admin-related-field">
+        <mat-form-field appearance="outline">
+          <mat-label>Employees</mat-label>
+          <mat-select multiple [formField]="projectForm.employeeIds">
             @for (
               employee of options.value()?.employees ?? [];
               track employee.id
@@ -101,39 +156,35 @@
                 >{{ employee.firstName }} {{ employee.lastName }}</mat-option
               >
             }
-          </mat-select></mat-form-field
-        >
-        <mat-form-field appearance="outline"
-          ><mat-label>Photos</mat-label
-          ><mat-select multiple [formField]="projectForm.photoFileKeys">
-            @for (photo of options.value()?.photos ?? []; track photo.fileKey) {
-              <mat-option [value]="photo.fileKey">{{
-                photo.altText
-              }}</mat-option>
-            }
-          </mat-select></mat-form-field
-        >
-        <mat-form-field class="wide" appearance="outline"
-          ><mat-label>Description</mat-label
-          ><textarea
-            matInput
-            rows="5"
-            [formField]="projectForm.description"></textarea>
+          </mat-select>
         </mat-form-field>
-      </div>
-      <div class="form-actions">
-        <button
-          mat-flat-button
-          type="button"
-          [disabled]="saving()"
-          (click)="save()">
-          {{ saving() ? 'Saving…' : 'Save project' }}</button><button
-          mat-button
-          type="button"
-          (click)="cancel()">
-          Cancel
+        <button mat-button type="button" (click)="addRecord('employee')">
+          Add employee
         </button>
       </div>
-    </section>
-  }
-</section>
+      <mat-form-field class="wide" appearance="outline">
+        <mat-label>Description</mat-label>
+        <textarea
+          matInput
+          rows="5"
+          [formField]="projectForm.description"></textarea>
+      </mat-form-field>
+    </div>
+    <app-admin-photos [(photos)]="photos" />
+    @if (saveError()) {
+      <p class="error" role="alert">{{ saveError() }}</p>
+    }
+  </mat-dialog-content>
+  <mat-dialog-actions align="end">
+    <button
+      mat-flat-button
+      type="button"
+      [disabled]="saving()"
+      (click)="save()">
+      {{ saving() ? 'Saving…' : 'Save project' }}
+    </button>
+    <button mat-button type="button" [disabled]="saving()" (click)="cancel()">
+      Cancel
+    </button>
+  </mat-dialog-actions>
+</ng-template>

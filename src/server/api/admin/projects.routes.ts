@@ -1,3 +1,5 @@
+import { adminPhotoSchema } from '../../../shared/admin-photo';
+import { adminPhotoSelection, savePhotoChanges } from './photo-changes';
 import { asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
@@ -19,6 +21,7 @@ const projectInput = z.object({
   locationId: z.uuid(),
   employeeIds: z.array(z.uuid()),
   photoFileKeys: z.array(z.uuid()),
+  photoChanges: z.array(adminPhotoSchema),
 });
 
 const admin = authorizedProcedure.meta({
@@ -59,8 +62,7 @@ export const projectsAdminRouter = router({
       db
         .select({
           projectId: projectPhotoTable.projectId,
-          fileKey: photoTable.fileKey,
-          altText: photoTable.altText,
+          ...adminPhotoSelection,
         })
         .from(projectPhotoTable)
         .innerJoin(
@@ -76,17 +78,13 @@ export const projectsAdminRouter = router({
     }));
   }),
   options: admin.input(z.object({})).query(async () => {
-    const [locations, employees, photos] = await Promise.all([
+    const [locations, employees] = await Promise.all([
       db
         .select({ id: locationTable.id, name: locationTable.name })
         .from(locationTable),
       db.select().from(benefittedEmployeeTable),
-      db
-        .select({ fileKey: photoTable.fileKey, altText: photoTable.altText })
-        .from(photoTable)
-        .where(eq(photoTable.consentGiven, true)),
     ]);
-    return { locations, employees, photos };
+    return { locations, employees };
   }),
   create: admin.input(projectInput).mutation(async ({ input }) => {
     return db.transaction(async tx => {
@@ -106,24 +104,21 @@ export const projectsAdminRouter = router({
         });
       }
       if (input.employeeIds.length > 0) {
-        await tx
-          .insert(projectEmployeeTable)
-          .values(
-            input.employeeIds.map(employeeId => ({
-              employeeId,
-              projectId: project.id,
-            }))
-          );
+        await tx.insert(projectEmployeeTable).values(
+          input.employeeIds.map(employeeId => ({
+            employeeId,
+            projectId: project.id,
+          }))
+        );
       }
+      await savePhotoChanges(tx, input.photoFileKeys, input.photoChanges);
       if (input.photoFileKeys.length > 0) {
-        await tx
-          .insert(projectPhotoTable)
-          .values(
-            input.photoFileKeys.map(photoFileKey => ({
-              photoFileKey,
-              projectId: project.id,
-            }))
-          );
+        await tx.insert(projectPhotoTable).values(
+          input.photoFileKeys.map(photoFileKey => ({
+            photoFileKey,
+            projectId: project.id,
+          }))
+        );
       }
       return project;
     });
@@ -151,28 +146,34 @@ export const projectsAdminRouter = router({
         await tx
           .delete(projectEmployeeTable)
           .where(eq(projectEmployeeTable.projectId, project.id));
+        const linkedPhotos = await tx
+          .select({ fileKey: projectPhotoTable.photoFileKey })
+          .from(projectPhotoTable)
+          .where(eq(projectPhotoTable.projectId, project.id));
+        await savePhotoChanges(
+          tx,
+          input.data.photoFileKeys,
+          input.data.photoChanges,
+          linkedPhotos.map(photo => photo.fileKey)
+        );
         await tx
           .delete(projectPhotoTable)
           .where(eq(projectPhotoTable.projectId, project.id));
         if (input.data.employeeIds.length > 0) {
-          await tx
-            .insert(projectEmployeeTable)
-            .values(
-              input.data.employeeIds.map(employeeId => ({
-                employeeId,
-                projectId: project.id,
-              }))
-            );
+          await tx.insert(projectEmployeeTable).values(
+            input.data.employeeIds.map(employeeId => ({
+              employeeId,
+              projectId: project.id,
+            }))
+          );
         }
         if (input.data.photoFileKeys.length > 0) {
-          await tx
-            .insert(projectPhotoTable)
-            .values(
-              input.data.photoFileKeys.map(photoFileKey => ({
-                photoFileKey,
-                projectId: project.id,
-              }))
-            );
+          await tx.insert(projectPhotoTable).values(
+            input.data.photoFileKeys.map(photoFileKey => ({
+              photoFileKey,
+              projectId: project.id,
+            }))
+          );
         }
         return project;
       });

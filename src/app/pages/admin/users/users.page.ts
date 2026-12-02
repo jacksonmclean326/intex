@@ -1,7 +1,19 @@
 import { DatePipe } from '@angular/common';
-import { Component, inject, signal } from '@angular/core';
+import {
+  Component,
+  computed,
+  inject,
+  signal,
+  TemplateRef,
+  viewChild,
+} from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
+import {
+  MatDialog,
+  MatDialogModule,
+  MatDialogRef,
+} from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -19,6 +31,8 @@ import { trpcResource } from '../../../signals/trpcResource/trpcResource';
 import { AuthService } from '../../../services/auth/auth.service';
 import { trpcResult } from '../../../services/trpcResult/trpcResult';
 import { TRPC_CLIENT } from '../../../utils/trpc.client';
+import { EnumPipe } from '../../../pipes/enum.pipe';
+import { matchesSearch } from '../admin-search';
 
 type UserRecord = typeof userTable.$inferSelect;
 type UserDraft = {
@@ -41,7 +55,9 @@ const emptyDraft = (): UserDraft => ({
   selector: 'app-admin-users',
   imports: [
     DatePipe,
+    EnumPipe,
     FormField,
+    MatDialogModule,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
@@ -54,6 +70,10 @@ const emptyDraft = (): UserDraft => ({
 export class UsersAdminPage {
   private readonly trpc = inject(TRPC_CLIENT);
   private readonly auth = inject(AuthService);
+  private readonly dialog = inject(MatDialog);
+  private readonly editorTemplate =
+    viewChild.required<TemplateRef<unknown>>('editor');
+  private editorRef?: MatDialogRef<unknown>;
   private readonly confirmation = inject(ConfirmationDialog);
   protected readonly resource = trpcResource(
     this.trpc.admin.users.list.query,
@@ -67,21 +87,41 @@ export class UsersAdminPage {
     'lastLogin',
     'actions',
   ];
+  protected readonly filters = signal({ search: '', role: '', login: '' });
+  protected readonly filterForm = form(this.filters);
+  protected readonly rows = computed(() => {
+    const { search, role, login } = this.filters();
+    return (this.resource.value() ?? []).filter(
+      user =>
+        (!role || user.roles.some(value => value === role)) &&
+        (!login ||
+          (login === 'never'
+            ? user.lastLogin === null
+            : user.lastLogin !== null)) &&
+        matchesSearch(search, user.firstName, user.lastName, user.email)
+    );
+  });
   protected readonly roles = roleEnum.enumValues;
   protected readonly permissions = permissionEnum.enumValues;
   protected readonly draft = signal<UserDraft>(emptyDraft());
   protected readonly userForm = form(this.draft);
   protected readonly editingId = signal<string | undefined>(undefined);
-  protected readonly editorOpen = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | undefined>(undefined);
+  protected readonly saveError = signal('');
   protected readonly currentUserId = this.auth.userId;
+
+  private openEditor(): void {
+    this.saveError.set('');
+    this.editorRef = this.dialog.open(this.editorTemplate(), {
+      width: '48rem',
+    });
+  }
 
   protected create(): void {
     this.editingId.set(undefined);
     this.draft.set(emptyDraft());
-    this.editorOpen.set(true);
-    this.error.set(undefined);
+    this.openEditor();
   }
 
   protected edit(user: UserRecord): void {
@@ -93,18 +133,18 @@ export class UsersAdminPage {
       roles: user.roles,
       permissions: user.permissions,
     });
-    this.editorOpen.set(true);
-    this.error.set(undefined);
+    this.openEditor();
   }
 
   protected cancel(): void {
-    this.editorOpen.set(false);
-    this.editingId.set(undefined);
+    this.editorRef?.close();
   }
 
   protected async save(): Promise<void> {
+    if (this.saving()) return;
     this.saving.set(true);
-    this.error.set(undefined);
+    this.saveError.set('');
+    if (this.editorRef) this.editorRef.disableClose = true;
     const id = this.editingId();
     const result = id
       ? await trpcResult(this.trpc.admin.users.update.mutate, {
@@ -113,14 +153,15 @@ export class UsersAdminPage {
         })
       : await trpcResult(this.trpc.admin.users.create.mutate, this.draft());
     this.saving.set(false);
+    if (this.editorRef) this.editorRef.disableClose = false;
     if (!result.ok) {
-      this.error.set(
+      this.saveError.set(
         'Could not save the user. Check the fields and try again.'
       );
       return;
     }
-    await this.resource.refresh();
     this.cancel();
+    await this.resource.refresh();
   }
 
   protected async remove(user: UserRecord): Promise<void> {

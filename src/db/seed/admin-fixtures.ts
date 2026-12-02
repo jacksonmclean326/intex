@@ -2,13 +2,14 @@ import type { inquiryTable } from '../schema/core';
 import type { userTable } from '../schema/user';
 
 export const fieldOperatorSubject = '2';
+export const adminSubject = '1';
 
 export const users: (typeof userTable.$inferInsert)[] = [
   {
     firstName: 'Jane',
     lastName: 'Doe',
     roles: ['admin'],
-    cognitoSub: '1',
+    cognitoSub: adminSubject,
     email: 'jane.doe@email.com',
   },
   {

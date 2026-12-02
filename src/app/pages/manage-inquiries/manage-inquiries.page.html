@@ -1,203 +1,188 @@
 <section class="admin-page">
-  <header class="page-header">
-    <div>
-      <p class="eyebrow">Admin</p>
-      <h1>Inquiries</h1>
-    </div>
-    <button mat-flat-button type="button" (click)="create()">
-      <mat-icon>add</mat-icon>New inquiry
-    </button>
-  </header>
-
-  <mat-form-field class="search-field" appearance="outline">
-    <mat-label>Search inquiries</mat-label>
-    <input matInput [value]="search()" (input)="updateSearch($event)" />
-  </mat-form-field>
-
-  @if (error()) {
-    <p class="error" role="alert">{{ error() }}</p>
+  <header class="page-header"><h1>Inquiries</h1></header>
+  @if (error() || resource.error()) {
+    <p class="error" role="alert">
+      {{ error() || 'Could not load inquiries.' }}
+    </p>
   }
-
   <div class="table-wrap">
-    <table mat-table [dataSource]="resource.value() ?? []">
-      <ng-container matColumnDef="createdAt"
-        ><th mat-header-cell *matHeaderCellDef>Received</th>
+    <table mat-table [dataSource]="rows()" aria-label="Inquiries">
+      <ng-container matColumnDef="createdAt">
+        <th mat-header-cell *matHeaderCellDef>Received</th>
         <td mat-cell *matCellDef="let row">
           {{ row.createdAt | date: 'mediumDate' }}
-        </td></ng-container
-      >
-      <ng-container matColumnDef="name"
-        ><th mat-header-cell *matHeaderCellDef>Name</th>
-        <td mat-cell *matCellDef="let row">{{ row.name }}</td></ng-container
-      >
-      <ng-container matColumnDef="email"
-        ><th mat-header-cell *matHeaderCellDef>Email</th>
-        <td mat-cell *matCellDef="let row">{{ row.email }}</td></ng-container
-      >
-      <ng-container matColumnDef="type"
-        ><th mat-header-cell *matHeaderCellDef>Type</th>
-        <td mat-cell *matCellDef="let row">{{ row.type }}</td></ng-container
-      >
-      <ng-container matColumnDef="status"
-        ><th mat-header-cell *matHeaderCellDef>Status</th>
-        <td mat-cell *matCellDef="let row">{{ row.status }}</td></ng-container
-      >
-      <ng-container matColumnDef="actions"
-        ><th mat-header-cell *matHeaderCellDef>Actions</th>
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="name">
+        <th mat-header-cell *matHeaderCellDef>
+          Name
+          <mat-form-field
+            class="admin-filter"
+            appearance="outline"
+            subscriptSizing="dynamic">
+            <mat-label>Search inquiries</mat-label>
+            <input matInput type="search" [formField]="filterForm.search" />
+          </mat-form-field>
+        </th>
+        <td mat-cell *matCellDef="let row">{{ row.name }}</td>
+      </ng-container>
+      <ng-container matColumnDef="email">
+        <th mat-header-cell *matHeaderCellDef>Email</th>
+        <td mat-cell *matCellDef="let row">{{ row.email }}</td>
+      </ng-container>
+      <ng-container matColumnDef="type">
+        <th mat-header-cell *matHeaderCellDef>
+          Type
+          <mat-form-field
+            class="admin-filter"
+            appearance="outline"
+            subscriptSizing="dynamic">
+            <mat-label>Filter by type</mat-label>
+            <mat-select [formField]="filterForm.type">
+              <mat-option value="">All types</mat-option>
+              @for (type of types; track type) {
+                <mat-option [value]="type">{{ type | enumLabel }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </th>
+        <td mat-cell *matCellDef="let row">{{ row.type | enumLabel }}</td>
+      </ng-container>
+      <ng-container matColumnDef="status">
+        <th mat-header-cell *matHeaderCellDef>
+          Status
+          <mat-form-field
+            class="admin-filter"
+            appearance="outline"
+            subscriptSizing="dynamic">
+            <mat-label>Filter by status</mat-label>
+            <mat-select [formField]="filterForm.status">
+              <mat-option value="">All statuses</mat-option>
+              @for (status of statuses; track status) {
+                <mat-option [value]="status">{{
+                  status | enumLabel
+                }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </th>
+        <td mat-cell *matCellDef="let row">{{ row.status | enumLabel }}</td>
+      </ng-container>
+      <ng-container matColumnDef="actions">
+        <th mat-header-cell *matHeaderCellDef>Actions</th>
         <td mat-cell *matCellDef="let row">
-          <button mat-button type="button" (click)="edit(row)">Edit</button
-          ><button mat-button color="warn" type="button" (click)="remove(row)">
-            Delete
-          </button>
-        </td></ng-container
-      >
-      <tr mat-header-row *matHeaderRowDef="displayedColumns"></tr>
-      <tr mat-row *matRowDef="let row; columns: displayedColumns"></tr>
+          <button mat-button type="button" (click)="open(row)">View</button>
+          <a mat-button [href]="emailLink(row.email)">Reply</a>
+          <button mat-button type="button" (click)="remove(row)">Delete</button>
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
       <tr *matNoDataRow>
-        <td class="empty" [attr.colspan]="displayedColumns.length">
-          @if (resource.isLoading()) {
-            Loading inquiries…
-          } @else {
-            No inquiries found.
-          }
+        <td class="empty" [attr.colspan]="columns.length">
+          {{
+            resource.isLoading()
+              ? 'Loading inquiries…'
+              : 'No matching inquiries.'
+          }}
         </td>
       </tr>
     </table>
   </div>
-
-  @if (editorOpen()) {
-    <section class="editor" aria-labelledby="inquiry-editor-title">
-      <h2 id="inquiry-editor-title">
-        {{ editingId() ? 'Edit inquiry' : 'Create inquiry' }}
-      </h2>
-      <div class="form-grid">
-        <mat-form-field appearance="outline"
-          ><mat-label>Name</mat-label
-          ><input matInput [formField]="inquiryForm.name"
-        /></mat-form-field>
-        <mat-form-field appearance="outline"
-          ><mat-label>Email</mat-label
-          ><input matInput type="email" [formField]="inquiryForm.email"
-        /></mat-form-field>
-        <mat-form-field appearance="outline"
-          ><mat-label>Phone</mat-label
-          ><input matInput [formField]="inquiryForm.phone"
-        /></mat-form-field>
-        <mat-form-field appearance="outline"
-          ><mat-label>Type</mat-label
-          ><mat-select [formField]="inquiryForm.type">
-            @for (type of types; track type) {
-              <mat-option [value]="type">{{ type }}</mat-option>
-            }
-          </mat-select></mat-form-field
-        >
-        <mat-form-field appearance="outline"
-          ><mat-label>Organization</mat-label
-          ><input matInput [formField]="inquiryForm.organization"
-        /></mat-form-field>
-        <mat-form-field appearance="outline"
-          ><mat-label>Contact role</mat-label
-          ><input matInput [formField]="inquiryForm.role"
-        /></mat-form-field>
-        <mat-form-field appearance="outline"
-          ><mat-label>Country</mat-label
-          ><input matInput [formField]="inquiryForm.country"
-        /></mat-form-field>
-        <mat-form-field appearance="outline"
-          ><mat-label>State / province</mat-label
-          ><input matInput [formField]="inquiryForm.state"
-        /></mat-form-field>
-        <mat-form-field appearance="outline"
-          ><mat-label>Pillars</mat-label
-          ><mat-select multiple [formField]="inquiryForm.pillar">
-            @for (pillar of pillars; track pillar) {
-              <mat-option [value]="pillar">{{ pillar }}</mat-option>
-            }
-          </mat-select></mat-form-field
-        >
-        <mat-form-field appearance="outline"
-          ><mat-label>Support types</mat-label
-          ><mat-select multiple [formField]="inquiryForm.typeOfSupport">
-            @for (support of supportTypes; track support) {
-              <mat-option [value]="support">{{ support }}</mat-option>
-            }
-          </mat-select></mat-form-field
-        >
-        <mat-form-field appearance="outline"
-          ><mat-label>Giving range</mat-label
-          ><mat-select [formField]="inquiryForm.givingRange"
-            ><mat-option value="">None</mat-option>
-            @for (range of givingRanges; track range) {
-              <mat-option [value]="range">{{ range }}</mat-option>
-            }
-          </mat-select></mat-form-field
-        >
-        <mat-form-field appearance="outline"
-          ><mat-label>University</mat-label
-          ><input matInput [formField]="inquiryForm.university"
-        /></mat-form-field>
-        <mat-form-field appearance="outline"
-          ><mat-label>Program</mat-label
-          ><input matInput [formField]="inquiryForm.program"
-        /></mat-form-field>
-        <mat-form-field appearance="outline"
-          ><mat-label>Status</mat-label
-          ><mat-select [formField]="inquiryForm.status">
-            @for (status of statuses; track status) {
-              <mat-option [value]="status">{{ status }}</mat-option>
-            }
-          </mat-select></mat-form-field
-        >
-        <mat-form-field appearance="outline"
-          ><mat-label>Source page</mat-label
-          ><input matInput [formField]="inquiryForm.sourcePage"
-        /></mat-form-field>
-        <mat-form-field class="wide" appearance="outline"
-          ><mat-label>Message</mat-label
-          ><textarea
-            matInput
-            rows="4"
-            [formField]="inquiryForm.message"></textarea>
-        </mat-form-field>
-        <mat-form-field class="wide" appearance="outline"
-          ><mat-label>Internal note</mat-label
-          ><textarea
-            matInput
-            rows="3"
-            [formField]="inquiryForm.note"></textarea>
-        </mat-form-field>
-      </div>
-      <div class="form-actions">
-        <mat-form-field appearance="outline"
-          ><mat-label>Contact consent</mat-label
-          ><mat-select [formField]="inquiryForm.consentToContact"
-            ><mat-option [value]="true">Yes</mat-option
-            ><mat-option [value]="false">No</mat-option></mat-select
-          ></mat-form-field
-        >
-        <mat-form-field appearance="outline"
-          ><mat-label>Newsletter opt-in</mat-label
-          ><mat-select [formField]="inquiryForm.newsletterOptIn"
-            ><mat-option [value]="true">Yes</mat-option
-            ><mat-option [value]="false">No</mat-option></mat-select
-          ></mat-form-field
-        >
-        <mat-form-field appearance="outline"
-          ><mat-label>Spam</mat-label
-          ><mat-select [formField]="inquiryForm.isSpam"
-            ><mat-option [value]="true">Yes</mat-option
-            ><mat-option [value]="false">No</mat-option></mat-select
-          ></mat-form-field
-        >
-        <button
-          mat-flat-button
-          type="button"
-          [disabled]="saving()"
-          (click)="save()">
-          {{ saving() ? 'Saving…' : 'Save' }}
-        </button>
-        <button mat-button type="button" (click)="cancel()">Cancel</button>
-      </div>
-    </section>
-  }
 </section>
+
+<ng-template #details>
+  @if (selected(); as row) {
+    <h2 mat-dialog-title>Inquiry from {{ row.name }}</h2>
+    <mat-dialog-content class="admin-editor">
+      <dl class="admin-details">
+        <dt>Received</dt>
+        <dd>{{ row.createdAt | date: 'medium' }}</dd>
+        <dt>Type</dt>
+        <dd>{{ row.type | enumLabel }}</dd>
+        <dt>Email</dt>
+        <dd>
+          <a [href]="emailLink(row.email)">{{ row.email }}</a>
+        </dd>
+        @if (row.phone) {
+          <dt>Phone</dt>
+          <dd>{{ row.phone }}</dd>
+        }
+        @if (row.organization) {
+          <dt>Organization</dt>
+          <dd>{{ row.organization }}</dd>
+        }
+        @if (row.role) {
+          <dt>Contact role</dt>
+          <dd>{{ row.role }}</dd>
+        }
+        <dt>Location</dt>
+        <dd>{{ row.state }}, {{ row.country }}</dd>
+        @if (row.university) {
+          <dt>University</dt>
+          <dd>{{ row.university }}</dd>
+        }
+        @if (row.program) {
+          <dt>Program</dt>
+          <dd>{{ row.program }}</dd>
+        }
+        @if (row.givingRange) {
+          <dt>Giving frequency</dt>
+          <dd>{{ row.givingRange | enumLabel }}</dd>
+        }
+        @if (row.pillar.length) {
+          <dt>Pillars</dt>
+          <dd>
+            @for (pillar of row.pillar; track $index) {
+              {{ pillar | enumLabel }}{{ $last ? '' : ', ' }}
+            }
+          </dd>
+        }
+        @if (row.typeOfSupport.length) {
+          <dt>Support types</dt>
+          <dd>
+            @for (support of row.typeOfSupport; track $index) {
+              {{ support | enumLabel }}{{ $last ? '' : ', ' }}
+            }
+          </dd>
+        }
+        <dt>Contact consent</dt>
+        <dd>{{ row.consent_to_contact ? 'Yes' : 'No' }}</dd>
+        <dt>Newsletter</dt>
+        <dd>{{ row.newsletter_opt_in ? 'Yes' : 'No' }}</dd>
+        @if (row.note) {
+          <dt>Internal note</dt>
+          <dd>{{ row.note }}</dd>
+        }
+        <dt>Source page</dt>
+        <dd>{{ row.sourcePage }}</dd>
+      </dl>
+      <h3>Message</h3>
+      <p class="admin-message">{{ row.message }}</p>
+      <mat-form-field appearance="outline">
+        <mat-label>Status</mat-label>
+        <mat-select [formField]="statusForm.status">
+          @for (status of statuses; track status) {
+            <mat-option [value]="status">{{ status | enumLabel }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
+      @if (saveError()) {
+        <p class="error" role="alert">{{ saveError() }}</p>
+      }
+    </mat-dialog-content>
+    <mat-dialog-actions align="end">
+      <button mat-button type="button" mat-dialog-close [disabled]="saving()">
+        Close
+      </button>
+      <a mat-button [href]="emailLink(row.email)">Reply by email</a>
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="saving() || statusForm.status().value() === row.status"
+        (click)="saveStatus()">
+        Save status
+      </button>
+    </mat-dialog-actions>
+  }
+</ng-template>

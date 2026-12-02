@@ -1,6 +1,20 @@
-import { Component, inject, signal } from '@angular/core';
+import type { inferRouterOutputs } from '@trpc/server';
+import type { AppRouter } from '../../../../server';
+import {
+  Component,
+  computed,
+  inject,
+  signal,
+  TemplateRef,
+  viewChild,
+} from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
+import {
+  MatDialog,
+  MatDialogModule,
+  MatDialogRef,
+} from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
@@ -11,24 +25,13 @@ import { ConfirmationDialog } from '../../../components/system/confirmation/conf
 import { trpcResource } from '../../../signals/trpcResource/trpcResource';
 import { trpcResult } from '../../../services/trpcResult/trpcResult';
 import { TRPC_CLIENT } from '../../../utils/trpc.client';
+import { EnumPipe } from '../../../pipes/enum.pipe';
+import { matchesSearch } from '../admin-search';
+import { AdminPhotos, photoPayload, type PhotoDraft } from '../admin-photos';
+import { AdminRecordDialog, type NewRecord } from '../admin-record.dialog';
 
-type ProjectRecord = {
-  id: string;
-  name: string;
-  pillar: (typeof pillarEnum.enumValues)[number];
-  description: string;
-  locationId: string;
-  locationName: string;
-  address: string;
-  latitude: string;
-  longitude: string;
-  employees: {
-    employeeId: string;
-    firstName: string | null;
-    lastName: string | null;
-  }[];
-  photos: { fileKey: string; altText: string }[];
-};
+type ProjectRecord =
+  inferRouterOutputs<AppRouter>['admin']['projects']['list'][number];
 
 type ProjectDraft = {
   name: string;
@@ -36,7 +39,6 @@ type ProjectDraft = {
   description: string;
   locationId: string;
   employeeIds: string[];
-  photoFileKeys: string[];
 };
 
 const emptyDraft = (): ProjectDraft => ({
@@ -45,13 +47,15 @@ const emptyDraft = (): ProjectDraft => ({
   description: '',
   locationId: '',
   employeeIds: [],
-  photoFileKeys: [],
 });
 
 @Component({
   selector: 'app-admin-projects',
   imports: [
+    AdminPhotos,
+    EnumPipe,
     FormField,
+    MatDialogModule,
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
@@ -63,6 +67,10 @@ const emptyDraft = (): ProjectDraft => ({
 })
 export class ProjectsAdminPage {
   private readonly trpc = inject(TRPC_CLIENT);
+  private readonly dialog = inject(MatDialog);
+  private readonly editorTemplate =
+    viewChild.required<TemplateRef<unknown>>('editor');
+  private editorRef?: MatDialogRef<unknown>;
   private readonly confirmation = inject(ConfirmationDialog);
   protected readonly resource = trpcResource(
     this.trpc.admin.projects.list.query,
@@ -82,19 +90,44 @@ export class ProjectsAdminPage {
     'photos',
     'actions',
   ];
+  protected readonly filters = signal({ search: '', pillar: '', location: '' });
+  protected readonly filterForm = form(this.filters);
+  protected readonly rows = computed(() => {
+    const { search, pillar, location } = this.filters();
+    return (this.resource.value() ?? []).filter(
+      row =>
+        (!pillar || row.pillar === pillar) &&
+        (!location || row.locationId === location) &&
+        matchesSearch(
+          search,
+          row.name,
+          row.description,
+          row.locationName,
+          row.address
+        )
+    );
+  });
   protected readonly pillars = pillarEnum.enumValues;
   protected readonly draft = signal<ProjectDraft>(emptyDraft());
   protected readonly projectForm = form(this.draft);
   protected readonly editingId = signal<string | undefined>(undefined);
-  protected readonly editorOpen = signal(false);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | undefined>(undefined);
+  protected readonly saveError = signal('');
+  protected readonly photos = signal<PhotoDraft[]>([]);
+
+  private openEditor(): void {
+    this.saveError.set('');
+    this.editorRef = this.dialog.open(this.editorTemplate(), {
+      width: '48rem',
+    });
+  }
 
   protected create(): void {
     this.editingId.set(undefined);
     this.draft.set(emptyDraft());
-    this.editorOpen.set(true);
-    this.error.set(undefined);
+    this.photos.set([]);
+    this.openEditor();
   }
 
   protected edit(project: ProjectRecord): void {
@@ -105,38 +138,62 @@ export class ProjectsAdminPage {
       description: project.description,
       locationId: project.locationId,
       employeeIds: project.employees.map(employee => employee.employeeId),
-      photoFileKeys: project.photos.map(photo => photo.fileKey),
     });
-    this.editorOpen.set(true);
-    this.error.set(undefined);
+    this.photos.set(project.photos.map(photo => ({ photo, changed: false })));
+    this.openEditor();
+  }
+
+  protected async addRecord(kind: NewRecord): Promise<void> {
+    const id = await firstValueFrom(
+      this.dialog
+        .open<AdminRecordDialog, NewRecord, string>(AdminRecordDialog, {
+          data: kind,
+          width: '34rem',
+        })
+        .afterClosed()
+    );
+    if (!id) return;
+    if (!(await this.options.refresh())) {
+      this.saveError.set(
+        'The ' + kind + ' was added, but the options could not be refreshed.'
+      );
+      return;
+    }
+    this.draft.update(draft =>
+      kind === 'location'
+        ? { ...draft, locationId: id }
+        : { ...draft, employeeIds: [...draft.employeeIds, id] }
+    );
   }
 
   protected cancel(): void {
-    this.editorOpen.set(false);
-    this.editingId.set(undefined);
+    this.editorRef?.close();
   }
 
   protected async save(): Promise<void> {
-    const data = this.draft();
+    if (this.saving()) return;
+    const data = { ...this.draft(), ...photoPayload(this.photos()) };
     if (!data.locationId) {
-      this.error.set('Choose a project location.');
+      this.saveError.set('Choose a project location.');
       return;
     }
     this.saving.set(true);
-    this.error.set(undefined);
+    this.saveError.set('');
+    if (this.editorRef) this.editorRef.disableClose = true;
     const id = this.editingId();
     const result = id
       ? await trpcResult(this.trpc.admin.projects.update.mutate, { id, data })
       : await trpcResult(this.trpc.admin.projects.create.mutate, data);
     this.saving.set(false);
+    if (this.editorRef) this.editorRef.disableClose = false;
     if (!result.ok) {
-      this.error.set(
+      this.saveError.set(
         'Could not save the project. Check the fields and try again.'
       );
       return;
     }
-    await this.resource.refresh();
     this.cancel();
+    await this.resource.refresh();
   }
 
   protected async remove(project: ProjectRecord): Promise<void> {

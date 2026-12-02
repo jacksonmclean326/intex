@@ -1,82 +1,44 @@
-import { Component, inject, signal } from '@angular/core';
+import { DatePipe } from '@angular/common';
+import {
+  Component,
+  computed,
+  inject,
+  signal,
+  TemplateRef,
+  viewChild,
+} from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
+import {
+  MatDialog,
+  MatDialogModule,
+  MatDialogRef,
+} from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
-import { DatePipe } from '@angular/common';
-import { MatIconModule } from '@angular/material/icon';
 import { firstValueFrom } from 'rxjs';
-import {
-  givingRangeEnum,
-  inquiryTypeEnum,
-  pillarEnum,
-  statusEnum,
-  supportTypeEnum,
-} from '../../../db/schema/enum';
 import type { inquiryTable } from '../../../db/schema/core';
-import { TRPC_CLIENT } from '../../utils/trpc.client';
-import { trpcResource } from '../../signals/trpcResource/trpcResource';
-import { trpcResult } from '../../services/trpcResult/trpcResult';
+import { inquiryTypeEnum, statusEnum } from '../../../db/schema/enum';
 import { ConfirmationDialog } from '../../components/system/confirmation/confirmation.dialog';
+import { EnumPipe } from '../../pipes/enum.pipe';
+import { trpcResult } from '../../services/trpcResult/trpcResult';
+import { trpcResource } from '../../signals/trpcResource/trpcResource';
+import { TRPC_CLIENT } from '../../utils/trpc.client';
+import { matchesSearch } from '../admin/admin-search';
 
 type InquiryRecord = typeof inquiryTable.$inferSelect;
-
-type InquiryDraft = {
-  type: (typeof inquiryTypeEnum.enumValues)[number];
-  name: string;
-  email: string;
-  phone: string;
-  organization: string;
-  role: string;
-  country: string;
-  state: string;
-  pillar: (typeof pillarEnum.enumValues)[number][];
-  typeOfSupport: (typeof supportTypeEnum.enumValues)[number][];
-  givingRange: (typeof givingRangeEnum.enumValues)[number] | '';
-  university: string;
-  program: string;
-  message: string;
-  newsletterOptIn: boolean;
-  consentToContact: boolean;
-  status: (typeof statusEnum.enumValues)[number];
-  note: string;
-  isSpam: boolean;
-  sourcePage: string;
-};
-
-const emptyDraft = (): InquiryDraft => ({
-  type: 'other',
-  name: '',
-  email: '',
-  phone: '',
-  organization: '',
-  role: '',
-  country: '',
-  state: '',
-  pillar: [],
-  typeOfSupport: [],
-  givingRange: '',
-  university: '',
-  program: '',
-  message: '',
-  newsletterOptIn: false,
-  consentToContact: false,
-  status: 'pending',
-  note: '',
-  isSpam: false,
-  sourcePage: '/admin/inquiries',
-});
 
 @Component({
   selector: 'app-manage-inquiries',
   imports: [
     DatePipe,
+    EnumPipe,
     FormField,
     MatButtonModule,
+    MatDialogModule,
     MatFormFieldModule,
-    MatIconModule,
     MatInputModule,
     MatSelectModule,
     MatTableModule,
@@ -86,14 +48,19 @@ const emptyDraft = (): InquiryDraft => ({
 })
 export class ManageInquiriesPage {
   private readonly trpc = inject(TRPC_CLIENT);
+  private readonly dialog = inject(MatDialog);
   private readonly confirmation = inject(ConfirmationDialog);
-  protected readonly search = signal('');
+  private readonly details =
+    viewChild.required<TemplateRef<unknown>>('details');
+  private detailsRef?: MatDialogRef<unknown>;
   protected readonly resource = trpcResource(
     this.trpc.admin.inquiries.list.query,
-    () => ({ search: this.search() }),
+    () => ({}),
     { autoRefresh: true, defaultValue: [] }
   );
-  protected readonly displayedColumns = [
+  protected readonly types = inquiryTypeEnum.enumValues;
+  protected readonly statuses = statusEnum.enumValues;
+  protected readonly columns = [
     'createdAt',
     'name',
     'email',
@@ -101,92 +68,61 @@ export class ManageInquiriesPage {
     'status',
     'actions',
   ];
-  protected readonly editingId = signal<string | undefined>(undefined);
-  protected readonly editorOpen = signal(false);
-  protected readonly draft = signal<InquiryDraft>(emptyDraft());
-  protected readonly inquiryForm = form(this.draft);
+  protected readonly filters = signal({ search: '', type: '', status: '' });
+  protected readonly filterForm = form(this.filters);
+  protected readonly rows = computed(() => {
+    const { search, type, status } = this.filters();
+    return (this.resource.value() ?? []).filter(
+      row =>
+        (!type || row.type === type) &&
+        (!status || row.status === status) &&
+        matchesSearch(
+          search,
+          row.name,
+          row.email,
+          row.organization,
+          row.message
+        )
+    );
+  });
+  protected readonly selected = signal<InquiryRecord | undefined>(undefined);
+  private readonly draft = signal<Pick<InquiryRecord, 'status'>>({
+    status: 'pending',
+  });
+  protected readonly statusForm = form(this.draft);
   protected readonly saving = signal(false);
-  protected readonly error = signal<string | undefined>(undefined);
-  protected readonly types = inquiryTypeEnum.enumValues;
-  protected readonly statuses = statusEnum.enumValues;
-  protected readonly pillars = pillarEnum.enumValues;
-  protected readonly supportTypes = supportTypeEnum.enumValues;
-  protected readonly givingRanges = givingRangeEnum.enumValues;
+  protected readonly error = signal('');
+  protected readonly saveError = signal('');
 
-  protected create(): void {
-    this.editingId.set(undefined);
-    this.editorOpen.set(true);
-    this.draft.set(emptyDraft());
-    this.error.set(undefined);
+  protected open(row: InquiryRecord): void {
+    this.selected.set(row);
+    this.draft.set({ status: row.status });
+    this.saveError.set('');
+    this.detailsRef = this.dialog.open(this.details(), { width: '40rem' });
   }
 
-  protected edit(row: InquiryRecord): void {
-    this.editingId.set(row.id);
-    this.editorOpen.set(true);
-    this.draft.set({
-      type: row.type,
-      name: row.name,
-      email: row.email,
-      phone: row.phone ?? '',
-      organization: row.organization ?? '',
-      role: row.role ?? '',
-      country: row.country,
-      state: row.state,
-      pillar: row.pillar,
-      typeOfSupport: row.typeOfSupport,
-      university: row.university ?? '',
-      program: row.program ?? '',
-      message: row.message,
-      newsletterOptIn: row.newsletter_opt_in,
-      consentToContact: row.consent_to_contact,
-      status: row.status,
-      givingRange: row.givingRange ?? '',
-      note: row.note ?? '',
-      isSpam: row.isSpam,
-      sourcePage: row.sourcePage,
-    });
-    this.error.set(undefined);
+  protected emailLink(email: string): string {
+    return 'mailto:' + encodeURIComponent(email).replaceAll('%40', '@');
   }
 
-  protected cancel(): void {
-    this.editorOpen.set(false);
-    this.editingId.set(undefined);
-    this.error.set(undefined);
-  }
-
-  protected updateSearch(event: Event): void {
-    if (event.target instanceof HTMLInputElement) {
-      this.search.set(event.target.value);
-    }
-  }
-
-  protected async save(): Promise<void> {
+  protected async saveStatus(): Promise<void> {
+    const row = this.selected();
+    if (!row || this.saving()) return;
     this.saving.set(true);
-    this.error.set(undefined);
-    const draft = this.draft();
-    const data = {
-      ...draft,
-      phone: draft.phone || null,
-      organization: draft.organization || null,
-      role: draft.role || null,
-      university: draft.university || null,
-      program: draft.program || null,
-      givingRange: draft.givingRange || null,
-      note: draft.note || null,
-    };
-    const id = this.editingId();
-    const result = id
-      ? await trpcResult(this.trpc.admin.inquiries.update.mutate, { id, data })
-      : await trpcResult(this.trpc.admin.inquiries.create.mutate, data);
+    if (this.detailsRef) this.detailsRef.disableClose = true;
+    this.saveError.set('');
+    const result = await trpcResult(
+      this.trpc.admin.inquiries.updateStatus.mutate,
+      { id: row.id, status: this.draft().status }
+    );
     this.saving.set(false);
+    if (this.detailsRef) this.detailsRef.disableClose = false;
     if (!result.ok) {
-      this.error.set(
-        'Could not save the inquiry. Check the fields and try again.'
-      );
+      this.saveError.set('Could not update the inquiry status.');
       return;
     }
+    this.detailsRef?.close();
     await this.resource.refresh();
-    this.cancel();
   }
 
   protected async remove(row: InquiryRecord): Promise<void> {
@@ -194,16 +130,17 @@ export class ManageInquiriesPage {
       this.confirmation
         .open({
           title: 'Delete inquiry?',
-          description: `Delete the inquiry from ${row.name}? This cannot be undone.`,
+          description: 'Permanently delete the inquiry from ' + row.name + '?',
         })
         .afterClosed()
     );
     if (confirmed !== true) return;
+    this.error.set('');
     const result = await trpcResult(this.trpc.admin.inquiries.delete.mutate, {
       id: row.id,
     });
     if (!result.ok) {
-      this.error.set('Could not delete the inquiry. Please try again.');
+      this.error.set('Could not delete the inquiry.');
       return;
     }
     await this.resource.refresh();

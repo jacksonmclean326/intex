@@ -19,7 +19,12 @@ import {
   projectTable,
 } from '../schema/project';
 import { userTable } from '../schema/user';
-import { fieldOperatorSubject, inquiries, users } from './admin-fixtures';
+import {
+  adminSubject,
+  fieldOperatorSubject,
+  inquiries,
+  users,
+} from './admin-fixtures';
 import { deleteAll } from './delete';
 import { defineOptions } from './types';
 import {
@@ -310,9 +315,10 @@ export async function seed(): Promise<void> {
     const fieldOperator = seededUsers.find(
       user => user.cognitoSub === fieldOperatorSubject
     );
-    if (!fieldOperator) {
+    const reviewer = seededUsers.find(user => user.cognitoSub === adminSubject);
+    if (!fieldOperator || !reviewer) {
       throw new Error(
-        'Could not find the demo field operator after seeding users.'
+        'Could not find the demo field operator or reviewer after seeding users.'
       );
     }
 
@@ -378,8 +384,11 @@ export async function seed(): Promise<void> {
         fieldOperatorId: fieldOperator.id,
         pillar: project.pillar,
         locationId: project.location.id,
-        // The current schema requires this column to reference a project.
-        reviewerId: projectId,
+        reviewerId:
+          report.review_status === 'approved' ||
+          report.review_status === 'rejected'
+            ? reviewer.id
+            : null,
       });
       await tx.insert(fieldEntryPhotoTable).values({
         fieldEntryId: report.id,

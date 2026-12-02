@@ -1,3 +1,4 @@
+import { recordOptionsAdminRouter } from './admin/record-options.routes';
 import { inquiryRouter } from './inquiry.routes';
 import { ourWorkRouter } from './our-work.routes';
 import { getHomeImpact } from './public/get-home-impact';
@@ -25,6 +26,7 @@ export const appRouter = router({
     inquiries: inquiriesAdminRouter,
     fieldReports: fieldReportsAdminRouter,
     projects: projectsAdminRouter,
+    recordOptions: recordOptionsAdminRouter,
     users: usersAdminRouter,
   },
 });
