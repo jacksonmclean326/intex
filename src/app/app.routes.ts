@@ -11,6 +11,17 @@ import { ContactPage } from './pages/contact/contact.page';
 import { FieldPage } from './pages/field/field.page';
 import { PrivacyPage } from './pages/privacy/privacy.page';
 import { AccountabilityPage } from './pages/accountability/accountability.page';
+import { pillars } from './pages/our-work/pillars';
+
+const loadPillarPage = () =>
+  import('./pages/pillar/pillar.page').then(m => m.PillarPage);
+
+const pillarRoutes: Routes = Object.values(pillars).map(({ slug, name }) => ({
+  path: slug,
+  title: name,
+  data: { pillarSlug: slug },
+  loadComponent: loadPillarPage,
+}));
 
 export const routes: Routes = [
   {
@@ -26,6 +37,7 @@ export const routes: Routes = [
       { path: 'about', component: AboutPage },
       { path: 'get-involved', component: GetInvolvedPage },
       { path: 'contact', component: ContactPage },
+      ...pillarRoutes,
       {
         path: 'our-work',
         children: [
@@ -39,8 +51,7 @@ export const routes: Routes = [
           { path: 'accountability-report', component: AccountabilityPage },
           {
             path: ':pillarSlug',
-            loadComponent: () =>
-              import('./pages/pillar/pillar.page').then(m => m.PillarPage),
+            loadComponent: loadPillarPage,
           },
         ],
       },

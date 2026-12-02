@@ -1,14 +1,116 @@
-<div class="work-page">
-  <header class="work-intro">
-    <h1 #heading tabindex="-1">Our Work</h1>
-    <p>
-      Explore projects and businesses in the Solomon Islands and see how they
-      support our three pillars.
-    </p>
-  </header>
+@if (editor.canEdit()) {
+  <div class="work-page work-editor-shell">
+    <app-page-editor-bar
+      pageName="Our Work"
+      [editing]="editor.editing()"
+      [(preview)]="editor.preview"
+      [ready]="!!editor.resource.value()"
+      [loadFailed]="!!editor.resource.error()"
+      [busy]="editor.busy()"
+      [saving]="editor.saving()"
+      (edit)="startEditing()"
+      (cancelEdit)="editor.cancel()"
+      (save)="save()"
+      (retry)="editor.resource.refresh()" />
+    @if (editor.error()) {
+      <p class="error" role="alert">{{ editor.error() }}</p>
+    }
+    @if (editor.uploading()) {
+      <p role="status">Uploading…</p>
+    }
+    @if (editor.showEditor()) {
+      <section class="editor" aria-labelledby="work-editor-heading">
+        <h1 id="work-editor-heading">Edit Our Work</h1>
+        <form (submit)="$event.preventDefault(); save()">
+          <fieldset class="editor-fields" [disabled]="editor.busy()">
+            <label for="work-title-edit">Page title</label>
+            <input
+              id="work-title-edit"
+              class="editor-input"
+              [formField]="workForm.title" />
+            <label for="work-intro-edit">Introduction</label>
+            <textarea
+              id="work-intro-edit"
+              rows="3"
+              [formField]="workForm.intro"></textarea>
+            <label for="work-map-edit">Map heading</label>
+            <input
+              id="work-map-edit"
+              class="editor-input"
+              [formField]="workForm.mapHeading" />
+            <label for="work-pillars-edit">Pillars heading</label>
+            <input
+              id="work-pillars-edit"
+              class="editor-input"
+              [formField]="workForm.pillarsHeading" />
 
-  <section class="work-section" aria-labelledby="impact-heading">
-    <h2 id="impact-heading">Impact Map</h2>
+            @for (pillar of pillars; track pillar.pillar) {
+              @let fields = workForm.pillars[pillar.pillar];
+              <fieldset>
+                <legend>{{ pillar.name }}</legend>
+                <label [for]="pillar.slug + '-name-edit'">Pillar name</label>
+                <input
+                  [id]="pillar.slug + '-name-edit'"
+                  class="editor-input"
+                  [formField]="fields.name" />
+                <label [for]="pillar.slug + '-goal-edit'"
+                  >Pillar description</label
+                >
+                <textarea
+                  [id]="pillar.slug + '-goal-edit'"
+                  rows="4"
+                  [formField]="fields.goal"></textarea>
+                <label [for]="pillar.slug + '-alt-edit'"
+                  >Image description</label
+                >
+                <input
+                  [id]="pillar.slug + '-alt-edit'"
+                  class="editor-input"
+                  [formField]="fields.photoAlt" />
+                <label [for]="pillar.slug + '-photo-edit'">Replace image</label>
+                <input
+                  [id]="pillar.slug + '-photo-edit'"
+                  type="file"
+                  accept="image/jpeg,image/png,image/webp"
+                  (change)="uploadPillarPhoto(pillar.pillar, $event)" />
+              </fieldset>
+            }
+          </fieldset>
+        </form>
+      </section>
+    }
+  </div>
+}
+
+@if (!editor.showEditor()) {
+  @let page = content();
+  <div class="impact-banner">
+    <div class="impact-background" aria-hidden="true">
+      <video
+        #background
+        src="/system/impact-map-background.mp4"
+        poster="/system/impact-map-background.jpg"
+        loop
+        muted
+        playsinline
+        preload="none"
+        (play)="backgroundPlaying.set(true)"
+        (pause)="backgroundPlaying.set(false)"
+        (error)="backgroundPlaying.set(false)"></video>
+    </div>
+    <header class="work-page work-intro">
+      <h1 #heading tabindex="-1">{{ page.title }}</h1>
+      <p>{{ page.intro }}</p>
+    </header>
+    <div class="work-page work-section impact-header">
+      <h2 id="impact-heading">{{ page.mapHeading }}</h2>
+      <button matButton type="button" (click)="toggleBackground()">
+        {{ backgroundPlaying() ? 'Pause background' : 'Play background' }}
+      </button>
+    </div>
+  </div>
+
+  <section class="work-page impact-content" aria-labelledby="impact-heading">
     @if (impact.error()) {
       <div class="work-status" role="status">
         <button matButton type="button" (click)="impact.refresh()">
@@ -22,17 +124,38 @@
       [unavailable]="!!impact.error()" />
   </section>
 
-  <section class="work-section" aria-labelledby="pillars-heading">
-    <h2 id="pillars-heading">Our Three Pillars</h2>
-    <div class="pillar-links">
-      @for (pillar of pillars; track pillar.pillar) {
-        <article class="pillar-link" [attr.data-pillar]="pillar.pillar">
-          <h3>
-            <a [routerLink]="['/our-work', pillar.slug]">{{ pillar.name }}</a>
-          </h3>
-          <p>{{ pillar.goal }}</p>
-        </article>
-      }
+  <section
+    class="work-section pillar-section"
+    aria-labelledby="pillars-heading">
+    <div class="work-page pillar-intro">
+      <h2 id="pillars-heading">{{ page.pillarsHeading }}</h2>
     </div>
+    @for (pillar of pillars; track pillar.pillar) {
+      @let details = page.pillars[pillar.pillar];
+      <section
+        class="pillar-feature"
+        [attr.aria-labelledby]="pillar.slug + '-heading'">
+        <img
+          class="pillar-backdrop pillar-reveal"
+          [src]="
+            details.photoKey ? pageImageUrl(details.photoKey) : pillar.photo.src
+          "
+          [alt]="details.photoAlt"
+          [width]="pillar.photo.width"
+          [height]="pillar.photo.height"
+          loading="lazy"
+          decoding="async" />
+        <div class="work-page pillar-content">
+          <h3 [id]="pillar.slug + '-heading'">{{ details.name }}</h3>
+          <p class="pillar-reveal">{{ details.goal }}</p>
+          <a
+            class="pillar-project-link"
+            [routerLink]="['/', pillar.slug]"
+            [attr.aria-label]="'See projects for ' + details.name">
+            <span class="pillar-reveal">See projects</span>
+          </a>
+        </div>
+      </section>
+    }
   </section>
-</div>
+}

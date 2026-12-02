@@ -30,7 +30,8 @@ type MapLocation = {
   name: string;
   latitude: number;
   longitude: number;
-  points: ImpactPoint[];
+  isBusiness: boolean;
+  projects: ImpactPoint[];
 };
 
 type MapView = {
@@ -61,43 +62,57 @@ export class ImpactMapComponent {
     viewChild.required<ElementRef<HTMLElement>>('preview');
   private readonly view = signal<MapView | undefined>(undefined);
   private readonly selectedId = signal<string | undefined>(undefined);
+  private readonly selectedProjectId = signal<string | undefined>(undefined);
 
   protected readonly pillars = pillars;
   protected readonly mapUnavailable = signal(false);
   protected readonly locations = computed(() => {
-    const groups = new Map<string, MapLocation>();
+    const groups = new Map<
+      string,
+      Omit<MapLocation, 'projects'> & { projects: Map<string, ImpactPoint> }
+    >();
 
     for (const point of this.points()) {
       const { latitude, longitude } = point;
       const key = `${latitude},${longitude}`;
-      const group = groups.get(key);
-      if (group) group.points.push(point);
-      else {
-        groups.set(key, {
+      let group = groups.get(key);
+      if (!group) {
+        group = {
           id: key,
           name: point.locationName,
           latitude,
           longitude,
-          points: [point],
-        });
+          isBusiness: true,
+          projects: new Map(),
+        };
+        groups.set(key, group);
+      }
+
+      group.isBusiness &&= point.kind === 'business';
+      const existing = group.projects.get(point.projectId);
+      if (!existing || (!existing.photo && point.photo)) {
+        group.projects.set(point.projectId, point);
       }
     }
 
-    return [...groups.values()];
+    return [...groups.values()].map(group => ({
+      ...group,
+      projects: [...group.projects.values()],
+    }));
   });
   protected readonly activeLocation = computed(() =>
     this.locations().find(location => location.id === this.selectedId())
   );
-  protected readonly projectsAtLocation = computed(() => {
-    const projects = new Map<string, ImpactPoint>();
-    for (const point of this.activeLocation()?.points ?? []) {
-      const existing = projects.get(point.projectId);
-      if (!existing || (!existing.photo && point.photo)) {
-        projects.set(point.projectId, point);
-      }
-    }
-    return [...projects.values()];
+  protected readonly projectIndex = computed(() => {
+    const selectedId = this.selectedProjectId();
+    const index = this.activeLocation()?.projects.findIndex(
+      project => project.projectId === selectedId
+    );
+    return Math.max(0, index ?? 0);
   });
+  protected readonly activeProject = computed(
+    () => this.activeLocation()?.projects[this.projectIndex()]
+  );
 
   constructor() {
     afterNextRender(() => {
@@ -114,18 +129,28 @@ export class ImpactMapComponent {
     effect(onCleanup => {
       const view = this.view();
       const location = this.activeLocation();
+      const project = this.activeProject();
       if (!view) return;
-      if (!location) {
+      if (!location || !project) {
         view.map.closePopup();
         return;
       }
 
       const render = afterNextRender(
         () => {
-          view.popup
-            .setLatLng([location.latitude, location.longitude])
-            .setContent(this.preview().nativeElement)
-            .openOn(view.map);
+          const coordinates: [number, number] = [
+            location.latitude,
+            location.longitude,
+          ];
+          if (!view.popup.isOpen()) {
+            view.popup.setLatLng(coordinates).openOn(view.map);
+            return;
+          }
+
+          if (!view.popup.getLatLng()?.equals(coordinates)) {
+            view.popup.setLatLng(coordinates);
+          }
+          this.updatePopup(view.popup);
         },
         { injector: this.injector }
       );
@@ -146,9 +171,30 @@ export class ImpactMapComponent {
   }
 
   protected selectLocation(location: MapLocation, center = false) {
-    this.selectedId.set(location.id);
+    if (this.selectedId() !== location.id) {
+      this.selectedProjectId.set(undefined);
+      this.selectedId.set(location.id);
+    }
     if (center) {
       this.view()?.map.panTo([location.latitude, location.longitude]);
+    }
+  }
+
+  protected stepProject(direction: -1 | 1) {
+    const projects = this.activeLocation()?.projects;
+    if (!projects?.length) return;
+
+    const index =
+      (this.projectIndex() + direction + projects.length) % projects.length;
+    this.selectedProjectId.set(projects[index]?.projectId);
+  }
+
+  private updatePopup(popup: Popup) {
+    const preview = this.preview().nativeElement;
+    const focused = preview.ownerDocument.activeElement;
+    popup.update();
+    if (focused instanceof HTMLElement && preview.contains(focused)) {
+      focused.focus({ preventScroll: true });
     }
   }
 
@@ -177,17 +223,16 @@ export class ImpactMapComponent {
       '<a href="https://www.naturalearthdata.com/">Natural Earth</a>'
     );
     const markers = leaflet.layerGroup().addTo(map);
-    const popup = leaflet.popup({
-      className: 'impact-map-popup',
-      offset: [0, -10],
-    });
+    const popup = leaflet
+      .popup({ className: 'impact-map-popup', offset: [0, -10] })
+      .setContent(this.preview().nativeElement);
     const resizePopup = () => {
       const size = map.getSize();
       const width = Math.min(280, size.x - 54);
       popup.options.minWidth = width;
       popup.options.maxWidth = width;
       popup.options.maxHeight = Math.min(260, size.y - 70);
-      popup.update();
+      this.updatePopup(popup);
     };
     map.on('resize', resizePopup);
     map.on('popupclose', () => {
@@ -199,18 +244,22 @@ export class ImpactMapComponent {
   }
 
   private renderMarkers(
-    { leaflet, markers }: MapView,
+    { leaflet, map, markers, popup }: MapView,
     locations: MapLocation[]
   ) {
     markers.clearLayers();
     for (const location of locations) {
-      const { latitude, longitude, points } = location;
-      const isBusiness = points.every(point => point.kind === 'business');
+      const { latitude, longitude, projects, isBusiness } = location;
+      const count = projects.length;
+      const classNames = ['impact-map-pin'];
+      if (isBusiness) classNames.push('impact-map-pin--business');
+      if (count > 1) classNames.push('impact-map-pin--group');
       const icon = leaflet.divIcon({
-        className: isBusiness
-          ? 'impact-map-pin impact-map-pin--business'
-          : 'impact-map-pin',
-        html: '',
+        className: classNames.join(' '),
+        html:
+          count > 1
+            ? `<span aria-hidden="true">${Math.min(99, count)}${count > 99 ? '+' : ''}</span>`
+            : '',
         iconSize: [28, 28],
         iconAnchor: [14, 14],
       });
@@ -225,9 +274,23 @@ export class ImpactMapComponent {
       const element = marker.getElement();
       element?.setAttribute(
         'aria-label',
-        [...new Set(points.map(point => point.name))].join(', ')
+        count > 1
+          ? `${location.name}, ${count} projects`
+          : (projects[0]?.name ?? location.name)
       );
       element?.addEventListener('focus', selectLocation);
+      element?.addEventListener('keydown', event => {
+        if (event.key !== 'Enter' && event.key !== ' ') return;
+        event.preventDefault();
+        selectLocation();
+        const focusPreview = () => {
+          this.preview()
+            .nativeElement.querySelector<HTMLElement>('button, a[href]')
+            ?.focus({ preventScroll: true });
+        };
+        if (popup.isOpen()) focusPreview();
+        else map.once('popupopen', focusPreview);
+      });
     }
   }
 }

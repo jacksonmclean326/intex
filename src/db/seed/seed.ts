@@ -109,6 +109,24 @@ const projects: ProjectSeed[] = [
     },
   },
   {
+    id: '0e709d4c-4b3a-4c06-91fd-6aa7c41bf4c2',
+    name: 'Boat',
+    pillar: 'job_creation',
+    description: 'We built a boat.',
+    location: {
+      id: '951817b4-a6ca-47c2-a131-c46f36464a9b',
+      name: 'Munda',
+      address: 'Munda, New Georgia, Solomon Islands',
+      latitude: '-8.3280',
+      longitude: '157.2665',
+    },
+    photo: {
+      fileKey: '768b8365-7195-4070-a42b-0cc31d08e0b2',
+      filename: 'munda-school-garden.jpg',
+      altText: 'Raised vegetable beds beside a timber school building',
+    },
+  },
+  {
     id: '965b028b-9046-419c-a8d4-3e017a056031',
     name: 'Kirakira Produce Market Stalls',
     pillar: 'job_creation',

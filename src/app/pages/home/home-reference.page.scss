@@ -1,3 +1,5 @@
+@use '../../styles/page-editor';
+
 :host {
   display: block;
   --pillar-ink: #102d60;
@@ -260,9 +262,7 @@
   aspect-ratio: 1.62;
   border-radius: 22px;
   background-color: #e9eef4;
-  background-image: url('/system/SolomonProject.png');
-  background-position: center;
-  background-size: cover;
+  object-fit: cover;
 }
 
 .mission {
@@ -823,5 +823,21 @@
 
   .pillar-card__metrics--jobs .pillar-metric + .pillar-metric {
     padding-left: 0;
+  }
+}
+
+.home-editor-shell {
+  width: min(100% - 2rem, 68rem);
+  margin-inline: auto;
+  padding-block-start: clamp(2rem, 6vw, 5rem);
+  color: var(--mat-sys-on-surface);
+
+  .editor {
+    padding-block-end: clamp(2rem, 6vw, 5rem);
+  }
+
+  .editor-fields {
+    padding: 0;
+    border: 0;
   }
 }
