@@ -2,11 +2,24 @@ import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { readFile } from 'node:fs/promises';
 import db from '..';
 import { FileClientProvider } from '../../server/clients/providers/file.pvdr';
-import { locationTable, photoTable } from '../schema/core';
+import {
+  inquiryTable,
+  locationTable,
+  pageTable,
+  photoTable,
+} from '../schema/core';
 import type { Pillar } from '../schema/enum';
-import { projectPhotoTable, projectTable } from '../schema/project';
+import {
+  benefittedEmployeeTable,
+  fieldEntryEmployeeTable,
+  fieldEntryPhotoTable,
+  fieldEntryTable,
+  projectEmployeeTable,
+  projectPhotoTable,
+  projectTable,
+} from '../schema/project';
 import { userTable } from '../schema/user';
-import { pageTable } from '../schema/core';
+import { fieldOperatorSubject, inquiries, users } from './admin-fixtures';
 import { deleteAll } from './delete';
 import { defineOptions } from './types';
 import {
@@ -78,12 +91,32 @@ type ProjectSeed = {
     filename: string;
     altText: string;
   };
+  report?: Pick<
+    typeof fieldEntryTable.$inferInsert,
+    | 'dateOfEntry'
+    | 'entryType'
+    | 'peopleServed'
+    | 'hours'
+    | 'monthly_revenue'
+    | 'note'
+    | 'review_status'
+  > & { id: string };
+  employee?: typeof benefittedEmployeeTable.$inferInsert & { id: string };
 };
 
 // Fictional development projects with approximate town coordinates and generated photos.
 const projects: ProjectSeed[] = [
   {
     id: 'ce7ef0f9-47be-4fa0-85f8-815836d3884a',
+    report: {
+      id: '50cad2dd-69b2-47c8-8e56-7d39f334281a',
+      entryType: 'story',
+      dateOfEntry: new Date('2026-11-18T01:00:00Z'),
+      peopleServed: 24,
+      hours: 4,
+      review_status: 'approved',
+      note: 'The first after-school reading group tried paired reading and asked to meet again next week.',
+    },
     name: 'Honiara Reading Room',
     pillar: 'education',
     description:
@@ -103,6 +136,15 @@ const projects: ProjectSeed[] = [
   },
   {
     id: '24607747-7402-492d-9bd8-d88556642027',
+    report: {
+      id: 'f6e7cfb1-a7e5-4ac3-adcc-487e773ca683',
+      entryType: 'people_served',
+      dateOfEntry: new Date('2026-11-20T00:30:00Z'),
+      peopleServed: 36,
+      hours: 6,
+      review_status: 'approved',
+      note: 'The team checked the tank fittings and showed nearby households how to clean the first-flush diverter.',
+    },
     name: 'Auki Rainwater Collection',
     pillar: 'basic_human_needs',
     description:
@@ -122,6 +164,21 @@ const projects: ProjectSeed[] = [
   },
   {
     id: '733674b3-286d-4502-b7a7-872b7748dddb',
+    report: {
+      id: 'aa9e05a4-42bc-4a11-b282-a72a41aa0ed5',
+      entryType: 'business_metrics',
+      dateOfEntry: new Date('2026-11-24T02:00:00Z'),
+      peopleServed: 8,
+      hours: 12,
+      monthly_revenue: 4200,
+      review_status: 'approved',
+      note: 'The workshop recorded its first month of repair jobs and tracked apprentice hours.',
+    },
+    employee: {
+      id: '49ebfb8b-fc3f-4c18-94c2-33a42e8897cd',
+      firstName: 'Taylor',
+      lastName: 'Reed',
+    },
     name: 'Gizo Boat Repair Training',
     pillar: 'job_creation',
     description:
@@ -141,6 +198,14 @@ const projects: ProjectSeed[] = [
   },
   {
     id: 'fde373bd-9124-49cd-9258-9500ac259fb8',
+    report: {
+      id: '3d90abdd-bbae-4553-ae14-b1238cf834d6',
+      entryType: 'visit',
+      dateOfEntry: new Date('2026-11-26T00:00:00Z'),
+      hours: 3,
+      review_status: 'pending',
+      note: 'The teacher showed where the next garden beds could go. Attendance still needs to be confirmed.',
+    },
     name: 'Munda School Garden',
     pillar: 'education',
     description:
@@ -178,6 +243,19 @@ const projects: ProjectSeed[] = [
   },
   {
     id: '965b028b-9046-419c-a8d4-3e017a056031',
+    report: {
+      id: 'e36fd14a-f6ba-4175-b537-f35550021ebc',
+      entryType: 'business_metrics',
+      dateOfEntry: new Date('2026-11-27T03:00:00Z'),
+      monthly_revenue: 1800,
+      review_status: 'rejected',
+      note: 'The submitted revenue total includes sales from the previous month. A corrected report was requested.',
+    },
+    employee: {
+      id: '6672d3af-ed84-4336-a0c2-298254b1a1c3',
+      firstName: 'Jamie',
+      lastName: 'Lane',
+    },
     name: 'Kirakira Produce Market Stalls',
     pillar: 'job_creation',
     description:
@@ -197,10 +275,18 @@ const projects: ProjectSeed[] = [
   },
 ];
 
-async function seedProjects() {
+export async function seed(): Promise<void> {
   const { client, bucket } = FileClientProvider.provide();
+  const locations = [
+    ...new Map(
+      projects.map(({ location }) => [location.id, location])
+    ).values(),
+  ];
+  const photos = [
+    ...new Map(projects.map(({ photo }) => [photo.fileKey, photo])).values(),
+  ];
 
-  for (const { photo } of projects) {
+  for (const photo of photos) {
     const body = await readFile(
       new URL(`./photos/${photo.filename}`, import.meta.url)
     );
@@ -215,98 +301,99 @@ async function seedProjects() {
   }
 
   await db.transaction(async tx => {
-    await tx
-      .insert(locationTable)
-      .values(projects.map(({ location }) => location))
-      .onConflictDoNothing({ target: locationTable.id });
+    await deleteAll(tx);
 
-    await tx
-      .insert(projectTable)
-      .values(
-        projects.map(({ id, name, pillar, description, location }) => ({
-          id,
-          name,
-          pillar,
-          description,
-          locationId: location.id,
-        }))
-      )
-      .onConflictDoNothing({ target: projectTable.id });
+    const seededUsers = await tx
+      .insert(userTable)
+      .values(users)
+      .returning({ id: userTable.id, cognitoSub: userTable.cognitoSub });
+    const fieldOperator = seededUsers.find(
+      user => user.cognitoSub === fieldOperatorSubject
+    );
+    if (!fieldOperator) {
+      throw new Error(
+        'Could not find the demo field operator after seeding users.'
+      );
+    }
 
-    await tx
-      .insert(photoTable)
-      .values(
-        projects.map(({ photo }) => ({
-          fileKey: photo.fileKey,
-          altText: photo.altText,
-          // The generated fixture photos contain no people requiring consent.
-          consentGiven: true,
-        }))
-      )
-      .onConflictDoNothing({ target: photoTable.fileKey });
+    await tx.insert(inquiryTable).values(inquiries);
 
-    await tx
-      .insert(projectPhotoTable)
-      .values(
-        projects.map(({ id, photo }) => ({
-          projectId: id,
-          photoFileKey: photo.fileKey,
-        }))
-      )
-      .onConflictDoNothing();
-  });
-}
+    await tx.insert(pageTable).values([
+      {
+        route: ABOUT_PAGE_ROUTE,
+        order: ABOUT_PAGE_CONTENT_ORDER,
+        text: JSON.stringify(DEFAULT_ABOUT_PAGE_CONTENT),
+      },
+      {
+        route: HOME_PAGE_ROUTE,
+        order: HOME_PAGE_CONTENT_ORDER,
+        text: JSON.stringify(homePageContent),
+      },
+      {
+        route: WORK_OVERVIEW_ROUTE,
+        order: WORK_PAGE_CONTENT_ORDER,
+        text: JSON.stringify(workOverviewContent),
+      },
+      ...Object.values(pillarPageRoutes).map(route => ({
+        route,
+        order: WORK_PAGE_CONTENT_ORDER,
+        text: JSON.stringify(EMPTY_PILLAR_DETAILS),
+      })),
+    ]);
 
-export async function seed(): Promise<void> {
-  await seedProjects();
-  await deleteAll();
+    await tx.insert(locationTable).values(locations);
 
-  const pageSeeds = [
-    {
-      route: ABOUT_PAGE_ROUTE,
-      order: ABOUT_PAGE_CONTENT_ORDER,
-      text: JSON.stringify(DEFAULT_ABOUT_PAGE_CONTENT),
-    },
-    {
-      route: HOME_PAGE_ROUTE,
-      order: HOME_PAGE_CONTENT_ORDER,
-      text: JSON.stringify(homePageContent),
-    },
-    {
-      route: WORK_OVERVIEW_ROUTE,
-      order: WORK_PAGE_CONTENT_ORDER,
-      text: JSON.stringify(workOverviewContent),
-    },
-    ...Object.values(pillarPageRoutes).map(route => ({
-      route,
-      order: WORK_PAGE_CONTENT_ORDER,
-      text: JSON.stringify(EMPTY_PILLAR_DETAILS),
-    })),
-  ];
+    await tx.insert(projectTable).values(
+      projects.map(({ id, name, pillar, description, location }) => ({
+        id,
+        name,
+        pillar,
+        description,
+        locationId: location.id,
+      }))
+    );
 
-  for (const page of pageSeeds) {
-    await db
-      .insert(pageTable)
-      .values(page)
-      .onConflictDoUpdate({
-        target: [pageTable.route, pageTable.order],
-        set: { text: page.text },
+    await tx.insert(photoTable).values(
+      photos.map(photo => ({
+        fileKey: photo.fileKey,
+        altText: photo.altText,
+        // The generated fixture photos contain no people requiring consent.
+        consentGiven: true,
+      }))
+    );
+
+    await tx.insert(projectPhotoTable).values(
+      projects.map(({ id, photo }) => ({
+        projectId: id,
+        photoFileKey: photo.fileKey,
+      }))
+    );
+
+    for (const project of projects) {
+      const { id: projectId, report, employee } = project;
+      if (!report) continue;
+      await tx.insert(fieldEntryTable).values({
+        ...report,
+        projectId,
+        fieldOperatorId: fieldOperator.id,
+        pillar: project.pillar,
+        locationId: project.location.id,
+        // The current schema requires this column to reference a project.
+        reviewerId: projectId,
       });
-  }
+      await tx.insert(fieldEntryPhotoTable).values({
+        fieldEntryId: report.id,
+        photoFileKey: project.photo.fileKey,
+      });
 
-  await db.insert(userTable).values({
-    firstName: 'Jane',
-    lastName: 'Doe',
-    roles: ['admin'],
-    cognitoSub: '1',
-    email: 'jane.doe@email.com',
-  });
-
-  await db.insert(userTable).values({
-    firstName: 'Billy',
-    lastName: 'Joe',
-    roles: ['field_operator'],
-    cognitoSub: '2',
-    email: 'billy.joe@email.com',
+      if (!employee) continue;
+      await tx.insert(benefittedEmployeeTable).values(employee);
+      await tx
+        .insert(projectEmployeeTable)
+        .values({ projectId, employeeId: employee.id });
+      await tx
+        .insert(fieldEntryEmployeeTable)
+        .values({ fieldEntryId: report.id, employeeId: employee.id });
+    }
   });
 }
