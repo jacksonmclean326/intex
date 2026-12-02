@@ -1,0 +1,62 @@
+@use '../../styles/colors';
+
+.work-section > p,
+.project-summary {
+  line-height: 1.6;
+}
+
+.project-list {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
+  gap: 1rem;
+  align-items: start;
+}
+
+.project-summary {
+  display: grid;
+  gap: 0.5rem;
+  padding: 1.25rem;
+  border-radius: 0.75rem;
+  background: colors.$primary-background;
+  box-shadow: 0 0.125rem 0.75rem #102d6014;
+
+  h3 {
+    font-size: 1.25rem;
+    font-weight: 700;
+    line-height: 1.25;
+  }
+}
+
+.project-location {
+  color: colors.$muted-color;
+  font-size: 0.875rem;
+}
+
+.story-text {
+  white-space: pre-line;
+}
+
+.work-photos {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 0.75rem;
+  margin-block-start: 0.25rem;
+}
+
+.work-results {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 1rem 2rem;
+
+  > div {
+    display: flex;
+    flex-direction: column-reverse;
+    gap: 0.25rem;
+  }
+
+  dd {
+    color: colors.$secondary-color;
+    font-size: clamp(1.5rem, 4vw, 2.25rem);
+    font-weight: 700;
+  }
+}

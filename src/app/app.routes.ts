@@ -8,9 +8,9 @@ import { ManageInquiriesPage } from './pages/manage-inquiries/manage-inquiries.p
 import { permissionGuard } from './guards/system/permission/permission.guard';
 import { GetInvolvedPage } from './pages/get-involved/get-involved.page';
 import { ContactPage } from './pages/contact/contact.page';
-import { OurWorkPage } from './pages/our-work/our-work.page';
-import { ProjectPage } from './pages/project/project.page';
 import { FieldPage } from './pages/field/field.page';
+import { PrivacyPage } from './pages/privacy/privacy.page';
+import { AccountabilityPage } from './pages/accountability/accountability.page';
 
 export const routes: Routes = [
   {
@@ -26,8 +26,29 @@ export const routes: Routes = [
       { path: 'about', component: AboutPage },
       { path: 'get-involved', component: GetInvolvedPage },
       { path: 'contact', component: ContactPage },
-      { path: 'our-work', component: OurWorkPage },
-      { path: 'project/:projectId', component: ProjectPage },
+      {
+        path: 'our-work',
+        children: [
+          {
+            path: '',
+            pathMatch: 'full',
+            loadComponent: () =>
+              import('./pages/our-work/our-work.page').then(m => m.OurWorkPage),
+          },
+      { path: 'privacy-notice', component: PrivacyPage },
+      { path: 'accountability-report', component: AccountabilityPage },
+          {
+            path: ':pillarSlug',
+            loadComponent: () =>
+              import('./pages/pillar/pillar.page').then(m => m.PillarPage),
+          },
+        ],
+      },
+      {
+        path: 'project/:projectId',
+        loadComponent: () =>
+          import('./pages/project/project.page').then(m => m.ProjectPage),
+      },
       {
         path: 'admin',
         component: AdminLayout,

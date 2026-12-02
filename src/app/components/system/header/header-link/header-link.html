@@ -2,6 +2,7 @@
 @if (item.routerLink) {
   <a
     [routerLink]="item.routerLink"
+    [queryParams]="item.queryParams"
     routerLinkActive="active"
     [routerLinkActiveOptions]="{ exact: item.routerLink === '/' }"
     [target]="item.newTab ? '_blank' : '_self'">

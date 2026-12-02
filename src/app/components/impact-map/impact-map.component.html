@@ -1,0 +1,84 @@
+<div class="impact-map">
+  <div
+    #viewport
+    class="impact-map-viewport"
+    role="region"
+    aria-label="Map of the Solomon Islands"></div>
+  <div class="impact-map-controls">
+    <ul class="impact-map-legend" aria-label="Map markers">
+      <li><span class="impact-map-dot"></span> Projects</li>
+      <li>
+        <span class="impact-map-dot impact-map-dot--business"></span>
+        Businesses
+      </li>
+    </ul>
+    <button matButton type="button" (click)="resetView()">Reset map</button>
+  </div>
+
+  <p class="impact-map-status" role="status">
+    @if (loading()) {
+      Loading approved locations…
+    } @else if (unavailable()) {
+      Project locations are temporarily unavailable.
+    } @else if (points().length === 0) {
+      Approved project and business locations will appear here as field reports
+      are published.
+    } @else if (mapUnavailable()) {
+      The map is unavailable. Choose a location from the list below.
+    } @else {
+      Hover over or select a marker to see projects at that location.
+    }
+  </p>
+
+  <div [hidden]="!mapUnavailable()">
+    <section
+      #preview
+      class="impact-map-preview"
+      aria-label="Map location details">
+      @if (activeLocation(); as location) {
+        <h3>{{ location.name }}</h3>
+        @for (project of projectsAtLocation(); track project.projectId) {
+          <article class="impact-project-preview">
+            <p class="impact-map-category">
+              {{ pillars[project.pillar].name }}
+              @if (project.kind === 'business') {
+                · Business
+              }
+            </p>
+            <h4>{{ project.name }}</h4>
+            <div class="impact-project-bio">
+              @if (project.photo; as photo) {
+                <app-work-photo [photo]="photo" />
+              }
+              <p>{{ project.description }}</p>
+            </div>
+            <a
+              matButton
+              [routerLink]="['/project', project.projectId]"
+              [attr.aria-label]="'Read more about ' + project.name">
+              Read more
+            </a>
+          </article>
+        }
+      }
+    </section>
+  </div>
+
+  @if (locations().length) {
+    <details class="impact-map-list">
+      <summary>Browse map locations</summary>
+      <ul aria-label="Approved locations">
+        @for (location of locations(); track location.id) {
+          <li>
+            <button
+              matButton
+              type="button"
+              (click)="selectLocation(location, true)">
+              {{ location.name }}
+            </button>
+          </li>
+        }
+      </ul>
+    </details>
+  }
+</div>

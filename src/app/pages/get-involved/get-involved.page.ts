@@ -12,6 +12,7 @@ import {
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
+import { ActivatedRoute } from '@angular/router';
 import {
   catchError,
   EMPTY,
@@ -48,6 +49,7 @@ const openingPhoto = {
   styleUrl: './get-involved.page.scss',
 })
 export class GetInvolvedPage {
+  private readonly route = inject(ActivatedRoute);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
   private readonly document = inject(DOCUMENT);
@@ -109,6 +111,13 @@ export class GetInvolvedPage {
 
   constructor() {
     afterNextRender(() => {
+      if (this.route.snapshot.queryParamMap.get('option') === 'donate') {
+        const donateOption = this.options.find(
+          option => option.type === 'donor'
+        );
+        if (donateOption) this.selectOption(donateOption);
+      }
+
       const activityEvents = [
         'click',
         'pointerdown',

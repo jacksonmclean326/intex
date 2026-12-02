@@ -26,6 +26,10 @@ export class DefaultLayout {
       //   requiredPermissions: ['manage_inquiries', 'approve_field_changes'],
       // },
     ],
-    donate: { text: 'Donate', path: '/get-involved' },
+    donate: {
+      text: 'Donate',
+      path: '/get-involved',
+      queryParams: { option: 'donate' },
+    },
   };
 }

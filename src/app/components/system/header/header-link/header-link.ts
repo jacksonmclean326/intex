@@ -1,5 +1,10 @@
 import { Component, computed, input } from '@angular/core';
-import { RouterLink, RouterLinkActive, UrlTree } from '@angular/router';
+import {
+  RouterLink,
+  RouterLinkActive,
+  type Params,
+  type UrlTree,
+} from '@angular/router';
 
 export type HeaderLink = {
   /** text content of link */
@@ -12,6 +17,9 @@ export type HeaderLink = {
    */
   // eslint-disable-next-line @typescript-eslint/no-explicit-any
   path: string | readonly any[] | UrlTree | null | undefined;
+
+  /** optional query string values for internal routes */
+  queryParams?: Params;
 
   /** if the link should open in a new tab */
   newTab?: boolean;
@@ -35,6 +43,7 @@ export class NormalizedHeaderItem {
         routerLink: null,
         href: null,
         newTab: null,
+        queryParams: null,
       };
     } else {
       const httpPath =
@@ -46,6 +55,7 @@ export class NormalizedHeaderItem {
         routerLink: httpPath === null ? item.path : null,
         href: httpPath,
         newTab: item.newTab ?? false,
+        queryParams: item.queryParams ?? null,
       };
     }
   });
