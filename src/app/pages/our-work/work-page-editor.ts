@@ -27,6 +27,8 @@ export function createWorkPageEditor(route: () => WorkPageRoute | undefined) {
   const preview = signal(false);
   const saving = signal(false);
   const uploading = signal(false);
+  const uploadingFileName = signal('');
+  const uploadedFileNames = signal<Record<string, string>>({});
   const error = signal('');
   const busy = computed(() => saving() || uploading());
   const showEditor = computed(() => canEdit() && editing() && !preview());
@@ -67,8 +69,9 @@ export function createWorkPageEditor(route: () => WorkPageRoute | undefined) {
       }
       const refreshed = await resource.refresh();
       if (route() !== payload.route) return;
-      if (refreshed) cancel();
-      else error.set('Changes were saved. Reload the page to see them.');
+      cancel();
+      if (!refreshed)
+        error.set('Changes were saved. Refresh the page to see them.');
     } finally {
       saving.set(false);
     }
@@ -98,6 +101,7 @@ export function createWorkPageEditor(route: () => WorkPageRoute | undefined) {
 
     const activeRoute = route();
     uploading.set(true);
+    uploadingFileName.set(file.name);
     error.set('');
     try {
       const token = await auth.accessToken();
@@ -118,12 +122,77 @@ export function createWorkPageEditor(route: () => WorkPageRoute | undefined) {
         .uuid()
         .safeParse((await result.value.text()).trim().replace(/^"|"$/g, ''));
       if (!parsed.success) throw new Error('Invalid image key');
-      if (editing() && route() === activeRoute) onUploaded(parsed.data);
+      if (editing() && route() === activeRoute) {
+        uploadedFileNames.update(names => ({
+          ...names,
+          [parsed.data]: file.name,
+        }));
+        onUploaded(parsed.data);
+      }
     } catch {
       if (route() === activeRoute)
         error.set('Could not upload the image. Please try again.');
     } finally {
       uploading.set(false);
+      uploadingFileName.set('');
+    }
+  };
+
+  const uploadVideo = async (
+    event: Event,
+    onUploaded: (fileKey: string) => void
+  ) => {
+    if (
+      !canEdit() ||
+      !editing() ||
+      busy() ||
+      !(event.target instanceof HTMLInputElement)
+    )
+      return;
+    const file = event.target.files?.item(0);
+    event.target.value = '';
+    if (!file) return;
+    if (file.type !== 'video/mp4' || file.size > 50_000_000) {
+      error.set('Choose an MP4 video up to 50 MB.');
+      return;
+    }
+
+    const activeRoute = route();
+    uploading.set(true);
+    uploadingFileName.set(file.name);
+    error.set('');
+    try {
+      const token = await auth.accessToken();
+      if (!token) {
+        error.set('Sign in again to upload a video.');
+        return;
+      }
+
+      const body = new FormData();
+      body.append('file', file);
+      const result = await fetchResult('/api/files', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body,
+      });
+      if (!result.ok) throw new Error('Upload failed');
+      const parsed = z
+        .uuid()
+        .safeParse((await result.value.text()).trim().replace(/^"|"$/g, ''));
+      if (!parsed.success) throw new Error('Invalid video key');
+      if (editing() && route() === activeRoute) {
+        uploadedFileNames.update(names => ({
+          ...names,
+          [parsed.data]: file.name,
+        }));
+        onUploaded(parsed.data);
+      }
+    } catch {
+      if (route() === activeRoute)
+        error.set('Could not upload the video. Please try again.');
+    } finally {
+      uploading.set(false);
+      uploadingFileName.set('');
     }
   };
 
@@ -134,6 +203,8 @@ export function createWorkPageEditor(route: () => WorkPageRoute | undefined) {
     preview,
     saving,
     uploading,
+    uploadingFileName,
+    uploadedFileNames,
     error,
     busy,
     showEditor,
@@ -142,6 +213,7 @@ export function createWorkPageEditor(route: () => WorkPageRoute | undefined) {
     cancel,
     save,
     upload,
+    uploadVideo,
   };
 }
 

@@ -25,13 +25,24 @@ import {
   switchMap,
   timer,
 } from 'rxjs';
-import type { InquiryType } from '../../../db/schema/enum';
+import { FormField, form } from '@angular/forms/signals';
+import {
+  DEFAULT_GET_INVOLVED_PAGE_CONTENT,
+  GET_INVOLVED_PAGE_CONTENT_ORDER,
+  GET_INVOLVED_PAGE_ROUTE,
+  getInvolvedPageContentSchema,
+  parseGetInvolvedPageContent,
+  type GetInvolvedPageContent,
+} from '../../../shared/get-involved-page';
+import { fetchResult } from '../../services/fetchResult/fetchResult';
+import { trpcResult } from '../../services/trpcResult/trpcResult';
+import { AuthService } from '../../services/auth/auth.service';
+import { trpcResource } from '../../signals/trpcResource/trpcResource';
+import { TRPC_CLIENT } from '../../utils/trpc.client';
 import { InquiryFormComponent } from '../../components/inquiry/inquiry.component';
 
 type InvolvementOption = {
-  type: InquiryType;
-  label: string;
-  description: string;
+  type: keyof GetInvolvedPageContent['options'];
   image: string;
   imagePositionY?: string;
 };
@@ -41,14 +52,17 @@ const openingPhoto = {
   image: '/system/thumbnail.jpg',
   imagePositionY: '12%',
 };
+type PhotoTarget = keyof GetInvolvedPageContent['options'] | 'opening';
 
 @Component({
   selector: 'app-get-involved',
-  imports: [MatButton, InquiryFormComponent],
+  imports: [FormField, MatButton, InquiryFormComponent],
   templateUrl: './get-involved.page.html',
   styleUrl: './get-involved.page.scss',
 })
 export class GetInvolvedPage {
+  private readonly trpc = inject(TRPC_CLIENT);
+  private readonly auth = inject(AuthService);
   private readonly route = inject(ActivatedRoute);
   private readonly injector = inject(Injector);
   private readonly destroyRef = inject(DestroyRef);
@@ -59,6 +73,36 @@ export class GetInvolvedPage {
   private readonly inquiryPanel =
     viewChild.required<ElementRef<HTMLDivElement>>('inquiryPanel');
 
+  protected readonly pageResource = trpcResource(
+    this.trpc.public.getPageInfo.mutate,
+    () => ({ route: GET_INVOLVED_PAGE_ROUTE }),
+    { autoRefresh: true }
+  );
+  protected readonly canEdit = computed(() =>
+    this.auth.effectivePermissions().has('edit_pages')
+  );
+  protected readonly editing = signal(false);
+  protected readonly preview = signal(false);
+  protected readonly saving = signal(false);
+  protected readonly uploading = signal(false);
+  protected readonly uploadingFileName = signal('');
+  protected readonly uploadedPhotoNames = signal<Record<string, string>>({});
+  protected readonly error = signal('');
+  protected readonly draft = signal<GetInvolvedPageContent>(
+    DEFAULT_GET_INVOLVED_PAGE_CONTENT
+  );
+  protected readonly involvementForm = form(this.draft);
+  protected readonly content = computed(() => {
+    if (this.editing() && this.preview() && this.canEdit()) return this.draft();
+    const row = this.pageResource
+      .value()
+      ?.find(page => page.order === GET_INVOLVED_PAGE_CONTENT_ORDER);
+    return row
+      ? (parseGetInvolvedPageContent(row.text) ??
+          DEFAULT_GET_INVOLVED_PAGE_CONTENT)
+      : DEFAULT_GET_INVOLVED_PAGE_CONTENT;
+  });
+
   private readonly previewOption = signal<InvolvementOption | undefined>(
     undefined
   );
@@ -67,31 +111,19 @@ export class GetInvolvedPage {
   protected readonly options: InvolvementOption[] = [
     {
       type: 'volunter_or_mentor',
-      label: 'Volunteer',
-      description:
-        'Give your time and skills to support community projects and make a direct impact in the Solomon Islands.',
       image: '/system/volunteer.png',
     },
     {
       type: 'business',
-      label: 'Partner Organization',
-      description:
-        'Bring your business or organization together with our team to support community-led projects.',
       image: '/system/Partner.jpeg',
     },
     {
       type: 'university',
-      label: 'University Group',
-      description:
-        'University students can put their learning into practice through projects that make a difference in local communities.',
       image: '/system/University.jpg',
       imagePositionY: '34%',
     },
     {
       type: 'donor',
-      label: 'Donate',
-      description:
-        'Make a difference with a donation that helps bring community projects to life.',
       image: '/system/donate.jpeg',
       imagePositionY: '26%',
     },
@@ -105,9 +137,152 @@ export class GetInvolvedPage {
     return this.options.find(option => option.type === optionType);
   });
 
-  protected readonly displayedPhoto = computed(
-    () => this.selectedOption() ?? openingPhoto
-  );
+  protected readonly displayedPhoto = computed(() => {
+    const option = this.selectedOption();
+    if (!option) {
+      const photoKey = this.content().openingPhotoKey;
+      return {
+        ...openingPhoto,
+        image: photoKey ? this.imageUrl(photoKey) : openingPhoto.image,
+      };
+    }
+    const photoKey = this.content().options[option.type].photoKey;
+    return {
+      ...option,
+      image: photoKey ? this.imageUrl(photoKey) : option.image,
+    };
+  });
+
+  protected optionContent(option: InvolvementOption) {
+    return this.content().options[option.type];
+  }
+
+  protected startEditing() {
+    this.draft.set(this.content());
+    this.error.set('');
+    this.preview.set(false);
+    this.editing.set(true);
+  }
+
+  protected cancelEditing() {
+    this.editing.set(false);
+    this.preview.set(false);
+    this.error.set('');
+  }
+
+  protected async save() {
+    if (!this.canEdit() || this.saving() || this.uploading()) return;
+    const validated = getInvolvedPageContentSchema.safeParse(this.draft());
+    if (!validated.success) {
+      this.error.set('Check the required fields and their length limits.');
+      return;
+    }
+    this.saving.set(true);
+    this.error.set('');
+    const result = await trpcResult(
+      this.trpc.admin.saveGetInvolvedPage.mutate,
+      {
+        content: validated.data,
+      }
+    );
+    if (result.ok) {
+      await this.pageResource.refresh();
+      this.cancelEditing();
+    } else {
+      this.error.set('Could not save changes. Please try again.');
+    }
+    this.saving.set(false);
+  }
+
+  protected async uploadOptionPhoto(type: PhotoTarget, event: Event) {
+    if (
+      !this.canEdit() ||
+      !this.editing() ||
+      this.saving() ||
+      this.uploading() ||
+      !(event.target instanceof HTMLInputElement)
+    )
+      return;
+    const file = event.target.files?.item(0);
+    event.target.value = '';
+    if (!file) return;
+    if (
+      !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
+      file.size > 5_000_000
+    ) {
+      this.error.set('Choose a JPG, PNG, or WebP image up to 5 MB.');
+      return;
+    }
+    this.uploading.set(true);
+    this.uploadingFileName.set(file.name);
+    this.error.set('');
+    try {
+      const token = await this.auth.accessToken();
+      if (!token) {
+        this.error.set('Sign in again to upload an image.');
+        return;
+      }
+      const body = new FormData();
+      body.append('file', file);
+      const result = await fetchResult('/api/files', {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token}` },
+        body,
+      });
+      if (!result.ok) throw new Error('Upload failed');
+      const key = (await result.value.text()).trim().replace(/^"|"$/g, '');
+      const parsed =
+        type === 'opening'
+          ? getInvolvedPageContentSchema.shape.openingPhotoKey.safeParse(key)
+          : getInvolvedPageContentSchema.shape.options.shape[
+              type
+            ].shape.photoKey.safeParse(key);
+      if (!parsed.success) throw new Error('Invalid image key');
+      if (type === 'opening') {
+        this.draft.update(content => ({
+          ...content,
+          openingPhotoKey: parsed.data,
+        }));
+      } else {
+        this.draft.update(content => ({
+          ...content,
+          options: {
+            ...content.options,
+            [type]: { ...content.options[type], photoKey: parsed.data },
+          },
+        }));
+      }
+      this.uploadedPhotoNames.update(names => ({ ...names, [key]: file.name }));
+    } catch {
+      this.error.set('Could not upload the image. Please try again.');
+    } finally {
+      this.uploading.set(false);
+      this.uploadingFileName.set('');
+    }
+  }
+
+  protected removeOptionPhoto(type: PhotoTarget) {
+    if (!this.editing() || this.uploading() || this.saving()) return;
+    if (type === 'opening') {
+      this.draft.update(content => ({ ...content, openingPhotoKey: '' }));
+      return;
+    }
+    this.draft.update(content => ({
+      ...content,
+      options: {
+        ...content.options,
+        [type]: { ...content.options[type], photoKey: '' },
+      },
+    }));
+  }
+
+  protected imageUrl(key: string) {
+    return `/api/files/${encodeURIComponent(key)}`;
+  }
+
+  protected photoLabel(key: string) {
+    return this.uploadedPhotoNames()[key] ?? 'Current photo';
+  }
 
   constructor() {
     afterNextRender(() => {
@@ -186,7 +361,8 @@ export class GetInvolvedPage {
     if (!next) return EMPTY;
 
     const image = this.document.createElement('img');
-    image.src = next.image;
+    const photoKey = this.content().options[next.type].photoKey;
+    image.src = photoKey ? this.imageUrl(photoKey) : next.image;
     return from(image.decode()).pipe(
       map(() => next),
       catchError(() => EMPTY)

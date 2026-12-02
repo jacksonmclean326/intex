@@ -34,6 +34,12 @@ const homePageContent: HomePageContent = {
   attribution: 'Elder Gerrit W. Gong',
   photoKey: '',
   photoAlt: '',
+  heroPhotoKey: '',
+  heroPhotoAlt: '',
+  heroPhotoPositionX: 50,
+  heroPhotoPositionY: 50,
+  heroPhotoZoom: 50,
+  heroCropVersion: 2,
   missionTitle: 'Our Mission',
   mission:
     'Solomon Rise and Care exists to serve vulnerable families and communities through our 3 pillars. Our mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.',
@@ -43,6 +49,7 @@ const workOverviewContent: WorkOverviewContent = {
   title: 'Our Work',
   intro:
     'Explore projects and businesses in the Solomon Islands and see how they support our three pillars.',
+  introVideoKey: '',
   mapHeading: 'Impact Map',
   pillarsHeading: 'Our Three Pillars',
   pillars: {

@@ -1,76 +1,238 @@
-<section aria-labelledby="get-involved-heading">
-  @let selection = selectedOption();
-
-  <div class="hero">
-    <div class="hero-photos" aria-hidden="true">
-      @for (slide of [displayedPhoto()]; track slide.image) {
-        <div
-          class="hero-photo"
-          [style.--hero-photo]="'url(' + slide.image + ')'"
-          [style.--hero-photo-position-y]="slide.imagePositionY ?? null"
-          [animate.enter]="selection || inquiryOpen() ? 'photo-enter' : []"
-          animate.leave="photo-leave"></div>
+@if (canEdit()) {
+  <div class="editor-bar" aria-label="Get Involved page editing">
+    @if (!editing()) {
+      <p>Keep the Get Involved page up to date.</p>
+      <button
+        matButton="filled"
+        type="button"
+        [disabled]="pageResource.isLoading() || !!pageResource.error()"
+        (click)="startEditing()">
+        Edit page
+      </button>
+      @if (pageResource.error()) {
+        <button matButton type="button" (click)="pageResource.refresh()">
+          Retry loading page content
+        </button>
       }
-    </div>
+    } @else {
+      <p>
+        {{ preview() ? 'Previewing changes' : 'Editing Get Involved page' }}
+      </p>
+      @if (!preview()) {
+        <button
+          matButton
+          type="button"
+          [disabled]="saving() || uploading()"
+          (click)="preview.set(true)">
+          Preview
+        </button>
+        <button
+          matButton
+          type="button"
+          [disabled]="saving() || uploading()"
+          (click)="cancelEditing()">
+          Cancel
+        </button>
+      } @else {
+        <button
+          matButton
+          type="button"
+          [disabled]="saving()"
+          (click)="preview.set(false)">
+          Back to editing
+        </button>
+      }
+      <button
+        matButton="filled"
+        type="button"
+        [disabled]="saving() || uploading()"
+        (click)="save()">
+        {{ saving() ? 'Saving…' : 'Save changes' }}
+      </button>
+    }
+  </div>
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+}
 
-    <div class="hero-content">
-      <header class="intro">
-        <h1 id="get-involved-heading">Get involved with our team</h1>
-        <p>
-          Volunteer your time, partner with us, or support our projects in the
-          Solomon Islands.
-        </p>
-      </header>
-
-      <ul class="options" role="list" aria-label="Ways to get involved">
-        @for (option of options; track option.type) {
-          <li>
-            <button
-              [matButton]="selection === option ? 'filled' : 'outlined'"
-              type="button"
-              aria-controls="inquiry-panel"
-              [attr.aria-pressed]="selection === option"
-              [disabled]="inquiry.submitting()"
-              (click)="selectOption(option)">
-              {{ option.label }}
+@if (editing() && !preview()) {
+  <section class="editor" aria-labelledby="involved-editor-heading">
+    <h1 id="involved-editor-heading">Edit Get Involved page</h1>
+    @if (uploading()) {
+      <p role="status">Uploading {{ uploadingFileName() }}…</p>
+    }
+    <form (submit)="$event.preventDefault(); save()">
+      <fieldset class="editor-fields" [disabled]="saving() || uploading()">
+        <label for="involved-title">Page title</label>
+        <input id="involved-title" [formField]="involvementForm.title" />
+        <label for="involved-intro">Introduction</label>
+        <textarea
+          id="involved-intro"
+          rows="3"
+          [formField]="involvementForm.intro"></textarea>
+        <fieldset>
+          <legend>Opening background photo</legend>
+          <p>Upload a JPG, PNG, or WebP photo (up to 5 MB).</p>
+          <img
+            class="option-photo-preview"
+            [src]="
+              draft().openingPhotoKey
+                ? imageUrl(draft().openingPhotoKey)
+                : '/system/thumbnail.jpg'
+            "
+            alt="Opening slideshow photo preview" />
+          <div class="photo-picker">
+            <input
+              #openingPhoto
+              id="opening-photo"
+              type="file"
+              hidden
+              accept="image/jpeg,image/png,image/webp"
+              (change)="uploadOptionPhoto('opening', $event)" />
+            <button matButton type="button" (click)="openingPhoto.click()">
+              {{ draft().openingPhotoKey ? 'Replace photo' : 'Choose photo' }}
             </button>
-          </li>
-        }
-      </ul>
-
-      <section
-        #optionDetails
-        class="option-details"
-        tabindex="-1"
-        [attr.aria-labelledby]="
-          selection ? selection.type + '-details-heading' : null
-        "
-        [attr.aria-hidden]="selection ? null : true">
-        @for (option of options; track option.type) {
-          <div class="option-bio" [class.selected]="selection === option">
-            <h2 [id]="option.type + '-details-heading'">
-              {{ option.label }}
-            </h2>
-            <p>{{ option.description }}</p>
+            <span role="status">
+              {{
+                draft().openingPhotoKey
+                  ? photoLabel(draft().openingPhotoKey)
+                  : 'Using default photo'
+              }}
+            </span>
           </div>
+          @if (draft().openingPhotoKey) {
+            <button
+              matButton
+              type="button"
+              (click)="removeOptionPhoto('opening')">
+              Use default photo
+            </button>
+          }
+        </fieldset>
+        @for (option of options; track option.type) {
+          @let fields = involvementForm.options[option.type];
+          @let optionDraft = draft().options[option.type];
+          <fieldset>
+            <legend>{{ optionDraft.label }}</legend>
+            <label [for]="option.type + '-label'">Button label</label>
+            <input [id]="option.type + '-label'" [formField]="fields.label" />
+            <label [for]="option.type + '-description'">Description</label>
+            <textarea
+              [id]="option.type + '-description'"
+              rows="3"
+              [formField]="fields.description"></textarea>
+            <p>Upload a JPG, PNG, or WebP photo (up to 5 MB).</p>
+            @if (optionDraft.photoKey) {
+              <img
+                class="option-photo-preview"
+                [src]="imageUrl(optionDraft.photoKey)"
+                [alt]="'Background photo for ' + optionDraft.label" />
+              <button
+                matButton
+                type="button"
+                (click)="removeOptionPhoto(option.type)">
+                Use default photo
+              </button>
+            }
+            <div class="photo-picker">
+              <input
+                #optionPhoto
+                [id]="option.type + '-photo'"
+                type="file"
+                hidden
+                accept="image/jpeg,image/png,image/webp"
+                (change)="uploadOptionPhoto(option.type, $event)" />
+              <button matButton type="button" (click)="optionPhoto.click()">
+                {{ optionDraft.photoKey ? 'Replace photo' : 'Choose photo' }}
+              </button>
+              <span role="status">
+                {{
+                  optionDraft.photoKey
+                    ? photoLabel(optionDraft.photoKey)
+                    : 'Using default photo'
+                }}
+              </span>
+            </div>
+          </fieldset>
         }
-      </section>
+      </fieldset>
+    </form>
+  </section>
+}
+
+@if (!canEdit() || !editing() || preview()) {
+  <section aria-labelledby="get-involved-heading">
+    @let selection = selectedOption();
+
+    <div class="hero">
+      <div class="hero-photos" aria-hidden="true">
+        @for (slide of [displayedPhoto()]; track slide.image) {
+          <div
+            class="hero-photo"
+            [style.--hero-photo]="'url(' + slide.image + ')'"
+            [style.--hero-photo-position-y]="slide.imagePositionY ?? null"
+            [animate.enter]="selection || inquiryOpen() ? 'photo-enter' : []"
+            animate.leave="photo-leave"></div>
+        }
+      </div>
+
+      <div class="hero-content">
+        <header class="intro">
+          <h1 id="get-involved-heading">{{ content().title }}</h1>
+          <p>{{ content().intro }}</p>
+        </header>
+
+        <ul class="options" role="list" aria-label="Ways to get involved">
+          @for (option of options; track option.type) {
+            <li>
+              <button
+                [matButton]="selection === option ? 'filled' : 'outlined'"
+                type="button"
+                aria-controls="inquiry-panel"
+                [attr.aria-pressed]="selection === option"
+                [disabled]="inquiry.submitting()"
+                (click)="selectOption(option)">
+                {{ optionContent(option).label }}
+              </button>
+            </li>
+          }
+        </ul>
+
+        <section
+          #optionDetails
+          class="option-details"
+          tabindex="-1"
+          [attr.aria-labelledby]="
+            selection ? selection.type + '-details-heading' : null
+          "
+          [attr.aria-hidden]="selection ? null : true">
+          @for (option of options; track option.type) {
+            <div class="option-bio" [class.selected]="selection === option">
+              <h2 [id]="option.type + '-details-heading'">
+                {{ optionContent(option).label }}
+              </h2>
+              <p>{{ optionContent(option).description }}</p>
+            </div>
+          }
+        </section>
+      </div>
+
+      <button
+        matButton
+        class="slideshow-control"
+        type="button"
+        (click)="slideshowPaused.set(!slideshowPaused())">
+        {{ slideshowPaused() ? 'Play slideshow' : 'Pause slideshow' }}
+      </button>
     </div>
 
-    <button
-      matButton
-      class="slideshow-control"
-      type="button"
-      (click)="slideshowPaused.set(!slideshowPaused())">
-      {{ slideshowPaused() ? 'Play slideshow' : 'Pause slideshow' }}
-    </button>
-  </div>
-
-  <div
-    #inquiryPanel
-    class="inquiry-panel"
-    id="inquiry-panel"
-    [hidden]="!inquiryOpen()">
-    <app-inquiry-form #inquiry />
-  </div>
-</section>
+    <div
+      #inquiryPanel
+      class="inquiry-panel"
+      id="inquiry-panel"
+      [hidden]="!inquiryOpen()">
+      <app-inquiry-form #inquiry />
+    </div>
+  </section>
+}

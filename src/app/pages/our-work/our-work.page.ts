@@ -27,6 +27,7 @@ import { createWorkPageEditor, pageImageUrl } from './work-page-editor';
 const EMPTY_OVERVIEW: WorkOverviewContent = {
   title: '',
   intro: '',
+  introVideoKey: '',
   mapHeading: '',
   pillarsHeading: '',
   pillars: {
@@ -105,5 +106,21 @@ export class OurWorkPage {
         },
       }));
     });
+  }
+
+  protected uploadIntroVideo(event: Event) {
+    return this.editor.uploadVideo(event, videoKey => {
+      this.draft.update(content => ({ ...content, introVideoKey: videoKey }));
+    });
+  }
+
+  protected removePillarPhoto(pillar: Pillar) {
+    this.draft.update(content => ({
+      ...content,
+      pillars: {
+        ...content.pillars,
+        [pillar]: { ...content.pillars[pillar], photoKey: '', photoAlt: '' },
+      },
+    }));
   }
 }

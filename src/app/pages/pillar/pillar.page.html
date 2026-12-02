@@ -29,7 +29,7 @@
       <p class="error" role="alert">{{ editor.error() }}</p>
     }
     @if (editor.uploading()) {
-      <p role="status">Uploading…</p>
+      <p role="status">Uploading {{ editor.uploadingFileName() }}…</p>
     }
     @if (editor.showEditor()) {
       <section class="editor" aria-labelledby="pillar-editor-heading">
@@ -53,6 +53,12 @@
                           <img
                             [src]="pageImageUrl(photo.fileKey)"
                             [alt]="photo.altText" />
+                          <span role="status">
+                            {{
+                              editor.uploadedFileNames()[photo.fileKey] ||
+                                'Current photo'
+                            }}
+                          </span>
                           @if (
                             galleryFields.photos[photoIndex];
                             as photoFields
@@ -89,20 +95,27 @@
                       }
                     </div>
                   }
-                  <label [for]="'project-upload-' + project.id">
-                    {{
-                      index === -1 && project.photos.length
-                        ? 'Upload replacement gallery image'
-                        : 'Add gallery image'
-                    }}
-                  </label>
-                  <input
-                    [id]="'project-upload-' + project.id"
-                    type="file"
-                    accept="image/jpeg,image/png,image/webp"
-                    (change)="
-                      uploadProjectPhoto(project.id, project.name, $event)
-                    " />
+                  <div class="photo-picker">
+                    <input
+                      #projectPhoto
+                      [id]="'project-upload-' + project.id"
+                      type="file"
+                      hidden
+                      accept="image/jpeg,image/png,image/webp"
+                      (change)="
+                        uploadProjectPhoto(project.id, project.name, $event)
+                      " />
+                    <button
+                      matButton
+                      type="button"
+                      (click)="projectPhoto.click()">
+                      {{
+                        index === -1 && project.photos.length
+                          ? 'Upload replacement gallery image'
+                          : 'Add gallery image'
+                      }}
+                    </button>
+                  </div>
                 </fieldset>
               } @empty {
                 <p>Project photos can be edited once projects are added.</p>

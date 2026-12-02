@@ -6,7 +6,7 @@
         <button
           matButton="filled"
           type="button"
-          [disabled]="!content()"
+          [disabled]="homeContent.isLoading() || !!homeContent.error()"
           (click)="startEditing()">
           Edit page
         </button>
@@ -53,6 +53,9 @@
     @if (editing() && !preview()) {
       <section class="editor" aria-labelledby="home-editor-heading">
         <h1 id="home-editor-heading">Edit homepage</h1>
+        @if (uploading()) {
+          <p role="status">Uploading {{ uploadingFileName() }}…</p>
+        }
         <form (submit)="$event.preventDefault(); save()">
           <fieldset class="editor-fields" [disabled]="saving() || uploading()">
             <label for="home-quote">Quote</label>
@@ -68,20 +71,136 @@
               [formField]="homeForm.attribution" />
 
             <fieldset>
+              <legend>Top background photo</legend>
+              <label for="home-hero-photo-alt">Image description</label>
+              <input
+                id="home-hero-photo-alt"
+                class="editor-input"
+                [formField]="homeForm.heroPhotoAlt" />
+              <p>Upload a JPG, PNG, or WebP photo (up to 20 MB).</p>
+              <input
+                #homeHeroPhoto
+                type="file"
+                hidden
+                accept="image/jpeg,image/png,image/webp"
+                aria-label="Upload homepage top background photo"
+                (change)="uploadHeroPhoto($event)" />
+              <div class="photo-picker">
+                <button matButton type="button" (click)="homeHeroPhoto.click()">
+                  {{ draft().heroPhotoKey ? 'Replace photo' : 'Choose photo' }}
+                </button>
+                @if (draft().heroPhotoKey) {
+                  <span role="status">{{ photoLabel('heroPhotoKey') }}</span>
+                }
+              </div>
+              @if (draft().heroPhotoKey) {
+                <h2>Hero preview</h2>
+                <p id="hero-crop-instructions">
+                  Drag the photo in the preview to position it. You can also
+                  focus the preview and use the arrow keys.
+                </p>
+                <div
+                  #heroCropFrame
+                  class="hero hero--editor-preview"
+                  [class.hero--dragging]="draggingHeroPhoto()"
+                  role="group"
+                  aria-label="Homepage hero crop preview"
+                  aria-describedby="hero-crop-instructions"
+                  tabindex="0"
+                  (pointerdown)="startHeroPhotoDrag($event)"
+                  (pointermove)="moveHeroPhoto($event)"
+                  (pointerup)="endHeroPhotoDrag($event)"
+                  (pointercancel)="endHeroPhotoDrag($event)"
+                  (lostpointercapture)="endHeroPhotoDrag($event)"
+                  (keydown)="nudgeHeroPhoto($event)">
+                  <img
+                    class="hero__photo"
+                    [src]="'/api/files/' + draft().heroPhotoKey"
+                    alt=""
+                    draggable="false"
+                    (load)="updateHeroPhotoScale($event)"
+                    [style.left]="draft().heroPhotoPositionX + '%'"
+                    [style.top]="draft().heroPhotoPositionY + '%'"
+                    [style.transform]="heroPhotoTransform()" />
+                  <div class="hero__content">
+                    <div class="hero__mark">
+                      <img
+                        class="hero__logo"
+                        src="/system/BlueLogoLarge.png"
+                        alt=""
+                        width="180"
+                        height="180" />
+                    </div>
+                    <div class="hero__copy">
+                      <h1>Solomon Rise and Care Association</h1>
+                      <p class="hero__description">
+                        Supporting families and communities in the Solomon
+                        Islands.
+                      </p>
+                      <div class="hero__actions">
+                        <span class="button button--primary">Learn More</span>
+                        <span class="button button--outline">Donate Now</span>
+                      </div>
+                    </div>
+                  </div>
+                </div>
+                <label for="home-hero-zoom">
+                  Zoom: {{ heroPhotoZoomLabel() }}×
+                </label>
+                <input
+                  id="home-hero-zoom"
+                  type="range"
+                  step="1"
+                  [formField]="homeForm.heroPhotoZoom" />
+                <button matButton type="button" (click)="resetHeroPhotoCrop()">
+                  Reset photo position and zoom
+                </button>
+                <button
+                  matButton
+                  type="button"
+                  (click)="removePhoto('heroPhotoKey')">
+                  Remove top background photo
+                </button>
+              }
+            </fieldset>
+
+            <fieldset>
               <legend>Quote image</legend>
               <label for="home-photo-alt">Image description</label>
               <input
                 id="home-photo-alt"
                 class="editor-input"
                 [formField]="homeForm.photoAlt" />
-              <p>Upload a JPG, PNG, or WebP photo (up to 5 MB).</p>
+              <p>Upload a JPG, PNG, or WebP photo (up to 20 MB).</p>
               <input
+                #homeQuotePhoto
                 type="file"
+                hidden
                 accept="image/jpeg,image/png,image/webp"
                 aria-label="Upload quote image"
                 (change)="uploadPhoto($event)" />
-              @if (uploading()) {
-                <p role="status">Uploading…</p>
+              <div class="photo-picker">
+                <button
+                  matButton
+                  type="button"
+                  (click)="homeQuotePhoto.click()">
+                  {{ draft().photoKey ? 'Replace photo' : 'Choose photo' }}
+                </button>
+                @if (draft().photoKey) {
+                  <span role="status">{{ photoLabel('photoKey') }}</span>
+                }
+              </div>
+              @if (draft().photoKey) {
+                <img
+                  class="home-hero-editor-preview"
+                  [src]="'/api/files/' + draft().photoKey"
+                  [alt]="draft().photoAlt" />
+                <button
+                  matButton
+                  type="button"
+                  (click)="removePhoto('photoKey')">
+                  Remove quote photo
+                </button>
               }
             </fieldset>
 
@@ -110,6 +229,16 @@
   @if (content(); as page) {
     <div class="home-page">
       <section class="hero" aria-labelledby="home-title">
+        @if (page.heroPhotoKey) {
+          <img
+            class="hero__photo"
+            [src]="'/api/files/' + page.heroPhotoKey"
+            [alt]="page.heroPhotoAlt"
+            (load)="updateHeroPhotoScale($event)"
+            [style.left]="page.heroPhotoPositionX + '%'"
+            [style.top]="page.heroPhotoPositionY + '%'"
+            [style.transform]="heroPhotoTransform()" />
+        }
         <div class="hero__content">
           <div class="hero__mark">
             <img

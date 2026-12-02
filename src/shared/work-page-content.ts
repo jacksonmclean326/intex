@@ -43,6 +43,7 @@ const pillarOverviewSchema = z
 export const workOverviewSchema = z.object({
   title,
   intro: paragraph,
+  introVideoKey: z.union([z.literal(''), z.uuid()]).default(''),
   mapHeading: title,
   pillarsHeading: title,
   pillars: z.object({

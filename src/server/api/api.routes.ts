@@ -5,6 +5,7 @@ import { getPageInfo } from './public/get-page-info';
 import { saveAboutPage } from './admin/save-about-page';
 import { saveHomePage } from './admin/save-home-page';
 import { saveWorkPage } from './admin/save-work-page';
+import { saveGetInvolvedPage } from './admin/save-get-involved-page';
 import { router } from './trpc';
 
 export const appRouter = router({
@@ -18,5 +19,6 @@ export const appRouter = router({
     saveAboutPage,
     saveHomePage,
     saveWorkPage,
+    saveGetInvolvedPage,
   },
 });

@@ -19,7 +19,7 @@
       <p class="error" role="alert">{{ editor.error() }}</p>
     }
     @if (editor.uploading()) {
-      <p role="status">Uploading…</p>
+      <p role="status">Uploading {{ editor.uploadingFileName() }}…</p>
     }
     @if (editor.showEditor()) {
       <section class="editor" aria-labelledby="work-editor-heading">
@@ -36,6 +36,48 @@
               id="work-intro-edit"
               rows="3"
               [formField]="workForm.intro"></textarea>
+            <fieldset>
+              <legend>Background video above the map</legend>
+              <p>
+                Upload an MP4 video up to 50 MB. The video is muted and loops.
+              </p>
+              @if (draft().introVideoKey) {
+                <video
+                  class="editor-video-preview"
+                  [src]="pageImageUrl(draft().introVideoKey)"
+                  muted
+                  controls
+                  playsinline></video>
+                <p role="status">
+                  {{
+                    editor.uploadedFileNames()[draft().introVideoKey] ||
+                      'Current video'
+                  }}
+                </p>
+              }
+              <div class="photo-picker">
+                <input
+                  #introVideo
+                  id="work-video-edit"
+                  type="file"
+                  hidden
+                  accept="video/mp4"
+                  (change)="uploadIntroVideo($event)" />
+                <button matButton type="button" (click)="introVideo.click()">
+                  {{ draft().introVideoKey ? 'Replace video' : 'Upload video' }}
+                </button>
+              </div>
+              @if (draft().introVideoKey) {
+                <button
+                  matButton
+                  type="button"
+                  (click)="
+                    draft.update(content => ({ ...content, introVideoKey: '' }))
+                  ">
+                  Remove video
+                </button>
+              }
+            </fieldset>
             <label for="work-map-edit">Map heading</label>
             <input
               id="work-map-edit"
@@ -70,18 +112,43 @@
                   [id]="pillar.slug + '-alt-edit'"
                   class="editor-input"
                   [formField]="fields.photoAlt" />
-                <label [for]="pillar.slug + '-photo-edit'">
-                  {{
-                    draft().pillars[pillar.pillar].photoKey
-                      ? 'Replace image'
-                      : 'Upload image'
-                  }}
-                </label>
-                <input
-                  [id]="pillar.slug + '-photo-edit'"
-                  type="file"
-                  accept="image/jpeg,image/png,image/webp"
-                  (change)="uploadPillarPhoto(pillar.pillar, $event)" />
+                @if (draft().pillars[pillar.pillar].photoKey) {
+                  <img
+                    class="editor-image-preview"
+                    [src]="
+                      pageImageUrl(draft().pillars[pillar.pillar].photoKey)
+                    "
+                    [alt]="draft().pillars[pillar.pillar].photoAlt" />
+                  <p role="status">
+                    {{
+                      editor.uploadedFileNames()[
+                        draft().pillars[pillar.pillar].photoKey
+                      ] || 'Current photo'
+                    }}
+                  </p>
+                  <button
+                    matButton
+                    type="button"
+                    (click)="removePillarPhoto(pillar.pillar)">
+                    Remove photo
+                  </button>
+                }
+                <div class="photo-picker">
+                  <input
+                    #pillarPhoto
+                    [id]="pillar.slug + '-photo-edit'"
+                    type="file"
+                    hidden
+                    accept="image/jpeg,image/png,image/webp"
+                    (change)="uploadPillarPhoto(pillar.pillar, $event)" />
+                  <button matButton type="button" (click)="pillarPhoto.click()">
+                    {{
+                      draft().pillars[pillar.pillar].photoKey
+                        ? 'Replace image'
+                        : 'Upload image'
+                    }}
+                  </button>
+                </div>
               </fieldset>
             }
           </fieldset>
@@ -94,6 +161,16 @@
 @if (!editor.showEditor()) {
   @if (content(); as page) {
     <div class="impact-banner">
+      @if (page.introVideoKey) {
+        <video
+          class="impact-banner-video"
+          [src]="pageImageUrl(page.introVideoKey)"
+          autoplay
+          muted
+          loop
+          playsinline
+          aria-hidden="true"></video>
+      }
       <header class="work-page work-intro">
         <h1 #heading tabindex="-1">{{ page.title }}</h1>
         <p>{{ page.intro }}</p>
