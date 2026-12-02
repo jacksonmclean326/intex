@@ -8,10 +8,16 @@ type FileClient = {
   bucket: string;
 };
 
+/**
+ * STORAGE_ENDPOINT and the access keys are only needed for local development
+ * (the SeaweedFS service in the devcontainer). On AWS they are left unset, so
+ * the SDK signs requests with the Elastic Beanstalk instance role instead of
+ * long-lived keys, and talks to real S3.
+ */
 const fileEnvSchema = z.object({
-  STORAGE_ENDPOINT: z.string().min(1),
-  STORAGE_ACCESS_KEY: z.string().min(1),
-  STORAGE_SECRET_KEY: z.string().min(1),
+  STORAGE_ENDPOINT: z.string().min(1).optional(),
+  STORAGE_ACCESS_KEY: z.string().min(1).optional(),
+  STORAGE_SECRET_KEY: z.string().min(1).optional(),
   STORAGE_REGION: z.string().min(1),
   STORAGE_BUCKET: z.string().min(1),
 });
@@ -24,16 +30,29 @@ let client: FileClient | undefined;
 function provide(): FileClient {
   if (!client) {
     const env = validate();
+
+    // Custom endpoint (local SeaweedFS) needs path-style URLs; real S3 does not.
+    const endpointOptions = env.STORAGE_ENDPOINT
+      ? { endpoint: env.STORAGE_ENDPOINT, forcePathStyle: true }
+      : {};
+
+    // Fixed keys only when both are provided (local dev). Otherwise the SDK's
+    // default credential chain picks up the instance role on Elastic Beanstalk.
+    const credentialOptions =
+      env.STORAGE_ACCESS_KEY && env.STORAGE_SECRET_KEY
+        ? {
+            credentials: {
+              accessKeyId: env.STORAGE_ACCESS_KEY,
+              secretAccessKey: env.STORAGE_SECRET_KEY,
+            },
+          }
+        : {};
+
     client = {
       client: new S3Client({
-        credentials: {
-          accessKeyId: env.STORAGE_ACCESS_KEY,
-          secretAccessKey: env.STORAGE_SECRET_KEY,
-        },
-
         region: env.STORAGE_REGION,
-        endpoint: env.STORAGE_ENDPOINT,
-        forcePathStyle: true,
+        ...endpointOptions,
+        ...credentialOptions,
         requestHandler: new NodeHttpHandler({
           connectionTimeout: 5_000,
           requestTimeout: 30_000,
