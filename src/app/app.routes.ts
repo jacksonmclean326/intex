@@ -7,6 +7,7 @@ import { AdminLayout } from './layouts/admin/admin.layout';
 import { ManageInquiriesPage } from './pages/manage-inquiries/manage-inquiries.page';
 import { permissionGuard } from './guards/system/permission/permission.guard';
 import { GetInvolvedPage } from './pages/get-involved/get-involved.page';
+import { ContactPage } from './pages/contact/contact.page';
 import { OurWorkPage } from './pages/our-work/our-work.page';
 import { ProjectPage } from './pages/project/project.page';
 import { FieldPage } from './pages/field/field.page';
@@ -24,6 +25,7 @@ export const routes: Routes = [
       { path: '', pathMatch: 'full', component: HomePage },
       { path: 'about', component: AboutPage },
       { path: 'get-involved', component: GetInvolvedPage },
+      { path: 'contact', component: ContactPage },
       { path: 'our-work', component: OurWorkPage },
       { path: 'project/:projectId', component: ProjectPage },
       {

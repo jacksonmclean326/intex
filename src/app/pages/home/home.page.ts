@@ -1,20 +1,28 @@
 import { Component } from '@angular/core';
+import { RouterLink } from '@angular/router';
 
 @Component({
   selector: 'app-home',
-  imports: [],
-  templateUrl: './home.page.html',
-  styleUrl: './home.page.scss',
+  imports: [RouterLink],
+  templateUrl: './home-reference.page.html',
+  styleUrl: './home-reference.page.scss',
 })
 export class HomePage {
-  protected readonly links = [
+  protected readonly impactStats = [
     {
-      title: 'Explore the Docs',
-      link: 'https://github.com/FHSS-Web-Team/Documentation',
+      value: '100',
+      label: 'Projects Completed',
+      icon: 'projects',
     },
     {
-      title: 'Learn with Tutorials',
-      link: 'https://github.com/FHSS-Web-Team/Documentation/blob/main/training/README.md',
+      value: '1,000',
+      label: 'Jobs Created',
+      icon: 'jobs',
+    },
+    {
+      value: '$1,000,000',
+      label: 'Donated',
+      icon: 'donations',
     },
   ];
 }

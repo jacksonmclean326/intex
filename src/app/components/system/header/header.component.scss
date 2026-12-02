@@ -28,18 +28,24 @@
 
 .signin {
   display: flex;
+  box-sizing: border-box;
+  height: 50px;
   align-items: center;
-  gap: 10px;
-  font-size: 16px;
+  gap: 8px;
+  padding: 9px 16px;
+  border: 1.5px solid colors.$secondary-color;
+  border-radius: 12px;
+  background-color: #fff;
+  font-size: 18px;
+  font-weight: 600;
   color: colors.$secondary-color;
   cursor: pointer;
 
   .signin-icon {
     display: flex;
-    margin-right: 0px;
     align-items: center;
-    height: 20px;
-    width: 20px;
+    height: 22px;
+    width: 22px;
   }
 
   .signin-link {
@@ -51,13 +57,13 @@ header {
   color: colors.$secondary-color;
   position: relative;
 
-  --padding: 16px;
-  --logo-extra-padding: 5px;
+  --padding: 10px;
+  --logo-extra-padding: 10px;
   --logo-width: 64px;
   --title-gap: 8px;
 
-  --item-padding-block: 16px;
-  --item-padding-inline: 22px;
+  --item-padding-block: 14px;
+  --item-padding-inline: 18px;
   --item-padding: var(--item-padding-block) var(--item-padding-inline);
 
   --dropdown-arrow-width: 6px;
@@ -70,33 +76,44 @@ header {
   }
 
   .top {
+    width: min(100% - 48px, 1520px);
+    margin-inline: auto;
     background-color: colors.$primary-background;
     display: flex;
     align-items: center;
-    padding: var(--padding);
-    padding-left: 0;
+    padding-block: var(--padding);
+    border-bottom: 1px solid rgba(colors.$secondary-color, 0.12);
 
     .logo {
-      width: var(--logo-width);
-      height: var(--logo-width);
-      flex: 0 0 var(--logo-width);
+      flex: 0 1 var(--logo-width);
+      min-inline-size: 0;
       margin-inline: var(--logo-extra-padding);
-      background-image: url('../../../../../public/system/srca-icon-color.svg');
+      background-image: url('/system/BlueLogo.png');
       background-repeat: no-repeat;
       background-size: contain;
       background-position: center;
+      min-height: 100px;
     }
 
     .hamburger {
       display: none;
     }
 
+    .header-actions {
+      display: flex;
+      align-items: center;
+      gap: 16px;
+      margin-left: 18px;
+    }
+
     .titles {
       display: flex;
+      max-width: 300px;
       flex-direction: column;
       gap: var(--title-gap);
-      padding-left: var(--padding);
-      border-left: 1px solid rgba(colors.$secondary-color, 0.2);
+      margin-right: 24px;
+      padding-right: 20px;
+      border-right: 1px solid rgba(colors.$secondary-color, 0.35);
 
       .breadcrumbs {
         header-link {
@@ -122,9 +139,14 @@ header {
       display: flex;
       flex-direction: row;
       align-items: center;
+      gap: 2px;
       margin-left: auto;
 
       .signin {
+        display: none;
+      }
+
+      .donate-link {
         display: none;
       }
 
@@ -213,10 +235,25 @@ header {
   header {
     --padding: 12px;
     --logo-extra-padding: 3px;
-    --logo-width: 52px;
+    --logo-width: 66px;
     --title-gap: 2px;
 
     .top {
+      width: calc(100% - 24px);
+
+      .titles {
+        flex: 1;
+        min-width: 0;
+        max-width: none;
+        margin-right: 0;
+        padding-right: 0;
+        border-right: 0;
+      }
+
+      .header-actions {
+        display: none;
+      }
+
       .signin {
         display: none;
       }
@@ -243,8 +280,12 @@ header {
           display: flex;
           align-self: stretch;
           justify-content: flex-end;
-          padding: 1em;
+          padding: 9px 16px;
           color: colors.$secondary-color;
+        }
+
+        .donate-link {
+          display: block;
         }
 
         .nav-item {
@@ -278,7 +319,7 @@ header {
 
       .hamburger {
         display: block;
-        margin-left: var(--padding);
+        margin-inline-start: auto;
         .bar {
           --width: 28px;
           --height: 2px;
