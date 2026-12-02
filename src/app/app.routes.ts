@@ -13,6 +13,17 @@ import { AccountabilityPage } from './pages/accountability/accountability.page';
 import { FieldReportsAdminPage } from './pages/admin/field-reports/field-reports.page';
 import { ProjectsAdminPage } from './pages/admin/projects/projects.page';
 import { UsersAdminPage } from './pages/admin/users/users.page';
+import { pillars } from './pages/our-work/pillars';
+
+const loadPillarPage = () =>
+  import('./pages/pillar/pillar.page').then(m => m.PillarPage);
+
+const pillarRoutes: Routes = Object.values(pillars).map(({ slug, name }) => ({
+  path: slug,
+  title: name,
+  data: { pillarSlug: slug },
+  loadComponent: loadPillarPage,
+}));
 
 export const routes: Routes = [
   {
@@ -28,6 +39,9 @@ export const routes: Routes = [
       { path: 'about', component: AboutPage },
       { path: 'get-involved', component: GetInvolvedPage },
       { path: 'contact', component: ContactPage },
+      { path: 'privacy-notice', component: PrivacyPage },
+      { path: 'accountability-report', component: AccountabilityPage },
+      ...pillarRoutes,
       {
         path: 'our-work',
         children: [
@@ -37,12 +51,19 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./pages/our-work/our-work.page').then(m => m.OurWorkPage),
           },
-          { path: 'privacy-notice', component: PrivacyPage },
-          { path: 'accountability-report', component: AccountabilityPage },
+          {
+            path: 'privacy-notice',
+            pathMatch: 'full',
+            redirectTo: '/privacy-notice',
+          },
+          {
+            path: 'accountability-report',
+            pathMatch: 'full',
+            redirectTo: '/accountability-report',
+          },
           {
             path: ':pillarSlug',
-            loadComponent: () =>
-              import('./pages/pillar/pillar.page').then(m => m.PillarPage),
+            loadComponent: loadPillarPage,
           },
         ],
       },

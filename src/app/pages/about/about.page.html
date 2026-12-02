@@ -9,10 +9,18 @@
       } @else {
         <p>{{ preview() ? 'Previewing changes' : 'Editing About page' }}</p>
         @if (!preview()) {
-          <button mat-button type="button" (click)="preview.set(true)">
+          <button
+            mat-button
+            type="button"
+            [disabled]="uploading() !== undefined"
+            (click)="preview.set(true)">
             Preview
           </button>
-          <button mat-button type="button" (click)="cancelEditing()">
+          <button
+            mat-button
+            type="button"
+            [disabled]="uploading() !== undefined"
+            (click)="cancelEditing()">
             Cancel
           </button>
         } @else {
@@ -29,134 +37,301 @@
         </button>
       }
     </section>
+    @if (error()) {
+      <p class="error" role="alert">{{ error() }}</p>
+    }
   }
 
   @if (editing() && !preview()) {
     <section class="editor" aria-labelledby="editor-heading">
       <h1 id="editor-heading">Edit About page</h1>
       <form>
-        <label for="history">History</label>
+        <label for="eyebrow">Intro label</label>
+        <input id="eyebrow" [formField]="aboutForm.eyebrow" />
+        <label for="page-title">Page title</label>
+        <input id="page-title" [formField]="aboutForm.pageTitle" />
+        <label for="introduction">Introduction</label>
+        <textarea
+          id="introduction"
+          rows="4"
+          [formField]="aboutForm.introduction"></textarea>
+
+        <label for="about-us">Who we are</label>
+        <textarea
+          id="about-us"
+          rows="7"
+          [formField]="aboutForm.aboutUs"></textarea>
+        <label for="who-we-are-title">Who we are heading</label>
+        <input id="who-we-are-title" [formField]="aboutForm.whoWeAreTitle" />
+        <p>Upload a JPG, PNG, or WebP photo (up to 20 MB).</p>
+        <div class="photo-picker">
+          <input
+            #teamPhoto
+            id="team-photo"
+            type="file"
+            hidden
+            accept="image/jpeg,image/png,image/webp"
+            [disabled]="uploading() !== undefined"
+            (change)="uploadImage('team', $event)" />
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="uploading() !== undefined"
+            (click)="teamPhoto.click()">
+            Choose background photo
+          </button>
+          <span role="status">{{
+            photoFileLabel('team', draft().teamImageKey)
+          }}</span>
+        </div>
+        @if (photoUploadMessage('team'); as message) {
+          <p class="error" role="alert">{{ message }}</p>
+        }
+        <div class="editor-hero-preview">
+          <div class="about-hero__photo">
+            <img
+              [src]="backgroundPhotoUrl(draft().teamImageKey)"
+              alt="Current background photo preview" />
+          </div>
+        </div>
+        @if (draft().teamImageKey) {
+          <button
+            mat-button
+            type="button"
+            [disabled]="uploading() !== undefined"
+            (click)="clearImage('team')">
+            Use default background photo
+          </button>
+        }
+        <label for="team-photo-caption">Background photo caption</label>
+        <input
+          id="team-photo-caption"
+          [formField]="aboutForm.teamImageCaption" />
+        <label for="team-photo-alt">Background photo description</label>
+        <input id="team-photo-alt" [formField]="aboutForm.teamImageAlt" />
+
+        <label for="history-title">History heading</label>
+        <input id="history-title" [formField]="aboutForm.historyTitle" />
+        <label for="history">History text</label>
         <textarea
           id="history"
-          rows="6"
+          rows="5"
           [formField]="aboutForm.history"></textarea>
 
-        <label for="programs">Programs</label>
+        <label for="programs-title">Our work heading</label>
+        <input id="programs-title" [formField]="aboutForm.programsTitle" />
+        <label for="programs">Our work text</label>
         <textarea
           id="programs"
-          rows="6"
+          rows="5"
           [formField]="aboutForm.programs"></textarea>
 
-        <label for="impact">Impact</label>
+        <label for="impact-title">Impact heading</label>
+        <input id="impact-title" [formField]="aboutForm.impactTitle" />
+        <label for="impact">Impact text</label>
         <textarea
           id="impact"
           rows="5"
           [formField]="aboutForm.impact"></textarea>
 
+        <fieldset>
+          <legend>Founders</legend>
+          <label for="founders-title">Founders heading</label>
+          <input id="founders-title" [formField]="aboutForm.foundersTitle" />
+          @for (founder of draft().founders; track $index; let i = $index) {
+            <div class="founder-edit">
+              <div class="founder-edit__heading">
+                <h2>Founder {{ i + 1 }}</h2>
+                <button
+                  mat-button
+                  type="button"
+                  [disabled]="uploading() !== undefined"
+                  (click)="removeFounder(i)">
+                  Remove founder
+                </button>
+              </div>
+              @if (aboutForm.founders[i]; as founderFields) {
+                <label [for]="'founder-name-' + i">Name</label>
+                <input
+                  [id]="'founder-name-' + i"
+                  [formField]="founderFields.name" />
+                <label [for]="'founder-bio-' + i">Biography</label>
+                <textarea
+                  [id]="'founder-bio-' + i"
+                  rows="5"
+                  [formField]="founderFields.bio"></textarea>
+              }
+              <p>Upload a JPG, PNG, or WebP photo (up to 20 MB).</p>
+              @if (founder.imageKey) {
+                <img
+                  class="editor-image-preview"
+                  [src]="imageUrl(founder.imageKey)"
+                  [alt]="'Current photo for ' + founder.name" />
+                <button
+                  mat-button
+                  type="button"
+                  [disabled]="uploading() !== undefined"
+                  (click)="clearImage(i)">
+                  Remove photo
+                </button>
+              }
+              <div class="photo-picker">
+                <input
+                  #founderPhoto
+                  [id]="'founder-photo-' + i"
+                  type="file"
+                  hidden
+                  accept="image/jpeg,image/png,image/webp"
+                  [disabled]="uploading() !== undefined"
+                  (change)="uploadImage(i, $event)" />
+                <button
+                  mat-stroked-button
+                  type="button"
+                  [attr.aria-label]="'Choose photo for ' + founder.name"
+                  [disabled]="uploading() !== undefined"
+                  (click)="founderPhoto.click()">
+                  Choose photo
+                </button>
+                <span role="status">{{
+                  photoFileLabel(i, founder.imageKey)
+                }}</span>
+              </div>
+              @if (photoUploadMessage(i); as message) {
+                <p class="error" role="alert">{{ message }}</p>
+              }
+            </div>
+          }
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="
+              draft().founders.length >= 20 || uploading() !== undefined
+            "
+            (click)="addFounder()">
+            Add founder
+          </button>
+        </fieldset>
+
+        <label for="overview-title">About details heading</label>
+        <input id="overview-title" [formField]="aboutForm.overviewTitle" />
+        <label for="leadership-title">Leadership heading</label>
+        <input id="leadership-title" [formField]="aboutForm.leadershipTitle" />
         <label for="leadership">Board and leadership</label>
         <textarea
           id="leadership"
           rows="5"
           [formField]="aboutForm.leadership"></textarea>
 
+        <label for="legal-status-title">Legal status heading</label>
+        <input
+          id="legal-status-title"
+          [formField]="aboutForm.legalStatusTitle" />
         <label for="legal-status">Legal status</label>
         <textarea
           id="legal-status"
           rows="4"
           [formField]="aboutForm.legalStatus"></textarea>
 
+        <label for="partners-title">Partners heading</label>
+        <input id="partners-title" [formField]="aboutForm.partnersTitle" />
         <label for="partners">Current partners</label>
         <textarea
           id="partners"
           rows="4"
           [formField]="aboutForm.partners"></textarea>
-
-        <fieldset>
-          <legend>Founders</legend>
-          @for (founder of draft().founders; track $index; let i = $index) {
-            <div class="founder-edit">
-              @if (aboutForm.founders[i]; as founderFields) {
-                <label [for]="'founder-name-' + i">Name</label>
-                <input
-                  [id]="'founder-name-' + i"
-                  [formField]="founderFields.name" />
-              }
-              <p>Upload a JPG, PNG, or WebP photo (up to 5 MB).</p>
-              <input
-                type="file"
-                accept="image/jpeg,image/png,image/webp"
-                [attr.aria-label]="'Upload photo for ' + founder.name"
-                [disabled]="uploading() !== undefined"
-                (change)="uploadImage(i, $event)" />
-              @if (uploading() === i) {
-                <p role="status">Uploading…</p>
-              }
-            </div>
-          }
-        </fieldset>
-        @if (error()) {
-          <p class="error" role="alert">{{ error() }}</p>
-        }
       </form>
     </section>
   } @else if (contentForDisplay(); as page) {
     <article class="about-content">
-      <header>
-        <p class="eyebrow">Who we are</p>
-        <h1>About Solomon Rise &amp; Care</h1>
-      </header>
-
-      <section class="story">
-        <h2>Our history</h2>
-        <p>{{ page.history }}</p>
-      </section>
-
-      <section class="story">
-        <h2>Our work</h2>
-        <p>{{ page.programs }}</p>
-      </section>
-
-      <section class="story">
-        <h2>Our impact</h2>
-        <p>{{ page.impact }}</p>
-      </section>
+      <div class="about-hero">
+        <div class="about-hero__photo">
+          <img
+            [src]="backgroundPhotoUrl(page.teamImageKey)"
+            [alt]="page.teamImageAlt" />
+        </div>
+        <header class="intro">
+          <p class="eyebrow">{{ page.eyebrow }}</p>
+          <h1>{{ page.pageTitle }}</h1>
+          <p class="intro__copy">{{ page.introduction }}</p>
+        </header>
+        <section class="who-we-are" aria-labelledby="who-we-are-title">
+          <h2 id="who-we-are-title">{{ page.whoWeAreTitle }}</h2>
+          <p>{{ page.aboutUs }}</p>
+        </section>
+        @if (page.teamImageCaption.trim()) {
+          <p class="about-hero__caption">{{ page.teamImageCaption }}</p>
+        }
+      </div>
 
       <section class="founders" aria-labelledby="founders-title">
-        <div>
-          <p class="eyebrow">The people behind the work</p>
-          <h2 id="founders-title">Meet our founders</h2>
-        </div>
-        <div class="founder-list">
-          @for (founder of page.founders; track $index) {
-            <article class="founder">
-              <img
-                [src]="
-                  founder.imageKey
-                    ? imageUrl(founder.imageKey)
-                    : '/api/files/unavailable'
-                "
-                [alt]="founder.name" />
+        <h2 id="founders-title">{{ page.foundersTitle }}</h2>
+        @for (founder of page.founders; track $index; let i = $index) {
+          <article
+            class="founder-story"
+            [class.founder-story--reverse]="i % 2 === 1">
+            <div class="founder-story__photo">
+              @if (founder.imageKey) {
+                <img [src]="imageUrl(founder.imageKey)" [alt]="founder.name" />
+              } @else {
+                <div class="photo-placeholder" aria-hidden="true"></div>
+              }
+            </div>
+            <div class="founder-story__copy">
               <h3>{{ founder.name }}</h3>
-            </article>
-          }
+              @for (paragraph of founderParagraphs(founder.bio); track $index) {
+                <p>{{ paragraph }}</p>
+              }
+            </div>
+          </article>
+        }
+      </section>
+
+      <section class="about-details" aria-labelledby="details-title">
+        <div class="about-details__heading">
+          <h2 id="details-title">{{ page.overviewTitle }}</h2>
+          <img
+            class="about-details__logo"
+            src="/system/BlueLogoLarge.png"
+            alt=""
+            width="523"
+            height="560"
+            loading="lazy" />
+        </div>
+        <div class="about-details__topics">
+          <div>
+            <h3>{{ page.historyTitle }}</h3>
+            <p>{{ page.history }}</p>
+          </div>
+          <div>
+            <h3>{{ page.programsTitle }}</h3>
+            <p>{{ page.programs }}</p>
+          </div>
+          <div>
+            <h3>{{ page.impactTitle }}</h3>
+            <p>{{ page.impact }}</p>
+          </div>
         </div>
       </section>
 
-      @if (page.leadership.trim()) {
-        <section class="story">
-          <h2>Board and leadership</h2>
-          <p>{{ page.leadership }}</p>
-        </section>
-      }
-      @if (page.legalStatus.trim()) {
-        <section class="story">
-          <h2>Legal status</h2>
-          <p>{{ page.legalStatus }}</p>
-        </section>
-      }
-      <section class="story">
-        <h2>Current partners</h2>
-        <p>{{ page.partners }}</p>
+      <section class="organization-details" aria-label="Organization details">
+        @if (page.leadership.trim()) {
+          <article class="organization-row">
+            <h2>{{ page.leadershipTitle }}</h2>
+            <p>{{ page.leadership }}</p>
+          </article>
+        }
+        @if (page.legalStatus.trim()) {
+          <article class="organization-row">
+            <h2>{{ page.legalStatusTitle }}</h2>
+            <p>{{ page.legalStatus }}</p>
+          </article>
+        }
+        @if (page.partners.trim()) {
+          <article class="organization-row">
+            <h2>{{ page.partnersTitle }}</h2>
+            <p>{{ page.partners }}</p>
+          </article>
+        }
       </section>
     </article>
   } @else if (pageResource.isLoading()) {

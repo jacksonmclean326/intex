@@ -1,7 +1,10 @@
 import { inquiryRouter } from './inquiry.routes';
 import { ourWorkRouter } from './our-work.routes';
+import { getHomeImpact } from './public/get-home-impact';
 import { getPageInfo } from './public/get-page-info';
 import { saveAboutPage } from './admin/save-about-page';
+import { saveHomePage } from './admin/save-home-page';
+import { saveWorkPage } from './admin/save-work-page';
 import { inquiriesAdminRouter } from './admin/inquiries.routes';
 import { fieldReportsAdminRouter } from './admin/field-reports.routes';
 import { projectsAdminRouter } from './admin/projects.routes';
@@ -12,10 +15,13 @@ export const appRouter = router({
   inquiry: inquiryRouter,
   ourWork: ourWorkRouter,
   public: {
+    getHomeImpact,
     getPageInfo,
   },
   admin: {
     saveAboutPage,
+    saveHomePage,
+    saveWorkPage,
     inquiries: inquiriesAdminRouter,
     fieldReports: fieldReportsAdminRouter,
     projects: projectsAdminRouter,

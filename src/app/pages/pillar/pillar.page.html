@@ -1,106 +1,314 @@
-<div class="work-page">
-  <a matButton routerLink="/our-work">Back to Our Work</a>
-  <header class="work-intro">
-    <h1 #heading tabindex="-1">{{ pillar()?.name ?? 'Pillar unavailable' }}</h1>
-  </header>
-
-  @if (pillar(); as currentPillar) {
-    @let data = work.value();
-    <section class="work-section" aria-labelledby="goal-heading">
-      <h2 id="goal-heading">Our Goal</h2>
-      <p>{{ currentPillar.goal }}</p>
-    </section>
-
-    @if (work.error()) {
-      <p class="work-status" role="status">
-        Pillar details are temporarily unavailable.
-      </p>
-      <button matButton type="button" (click)="work.refresh()">
-        Retry loading details
-      </button>
-    } @else if (data && data.pillar === currentPillar.pillar) {
-      <section class="work-section" aria-labelledby="projects-heading">
-        <h2 id="projects-heading">Projects</h2>
-        <div class="project-list">
-          @for (project of data.projects; track project.id) {
-            <article class="project-summary">
-              <h3>{{ project.name }}</h3>
-              <p class="project-location">{{ project.location }}</p>
-              <p>{{ project.description }}</p>
-              @if (project.photos.length) {
-                <div class="work-photos">
-                  @for (photo of project.photos; track photo.fileKey) {
-                    <app-work-photo [photo]="photo" />
+@if (editor.canEdit()) {
+  <div class="work-page work-editor-shell">
+    <app-page-editor-bar
+      [pageName]="pillarContent()?.name ?? ''"
+      [editing]="editor.editing()"
+      [(preview)]="editor.preview"
+      [ready]="
+        !!pillarContent() &&
+        !!details() &&
+        !editor.resource.isLoading() &&
+        work.value()?.pillar === pillar()?.pillar &&
+        !work.isLoading() &&
+        !overview.isLoading()
+      "
+      [loadFailed]="
+        !!editor.resource.error() ||
+        !!work.error() ||
+        !!overview.error() ||
+        (!overview.isLoading() && !pillarContent()) ||
+        (!editor.resource.isLoading() && !details())
+      "
+      [busy]="editor.busy()"
+      [saving]="editor.saving()"
+      (edit)="startEditing()"
+      (cancelEdit)="editor.cancel()"
+      (save)="save()"
+      (retry)="editor.resource.refresh(); work.refresh(); overview.refresh()" />
+    @if (editor.error()) {
+      <p class="error" role="alert">{{ editor.error() }}</p>
+    }
+    @if (editor.uploading()) {
+      <p role="status">Uploading…</p>
+    }
+    @if (editor.showEditor()) {
+      <section class="editor" aria-labelledby="pillar-editor-heading">
+        <h1 id="pillar-editor-heading">Edit {{ pillarContent()?.name }}</h1>
+        <form (submit)="$event.preventDefault(); save()">
+          <fieldset class="editor-fields" [disabled]="editor.busy()">
+            <fieldset>
+              <legend>Project images</legend>
+              @for (project of work.value()?.projects ?? []; track project.id) {
+                <fieldset>
+                  <legend>{{ project.name }}</legend>
+                  @let index = galleryIndex(project.id);
+                  @if (detailForm.galleries[index]; as galleryFields) {
+                    <div class="work-photos">
+                      @for (
+                        photo of draft().galleries[index]?.photos ?? [];
+                        track photo.fileKey;
+                        let photoIndex = $index
+                      ) {
+                        <div class="editor-photo">
+                          <img
+                            [src]="pageImageUrl(photo.fileKey)"
+                            [alt]="photo.altText" />
+                          @if (
+                            galleryFields.photos[photoIndex];
+                            as photoFields
+                          ) {
+                            <label [for]="'alt-' + photo.fileKey"
+                              >Image description</label
+                            >
+                            <input
+                              [id]="'alt-' + photo.fileKey"
+                              class="editor-input"
+                              [formField]="photoFields.altText" />
+                          }
+                          <button
+                            matButton
+                            type="button"
+                            (click)="
+                              removeProjectPhoto(project.id, photo.fileKey)
+                            ">
+                            Remove image
+                          </button>
+                        </div>
+                      }
+                    </div>
+                    <button
+                      matButton
+                      type="button"
+                      (click)="restoreProjectPhotos(project.id)">
+                      Use original photos
+                    </button>
+                  } @else if (project.photos.length) {
+                    <div class="work-photos">
+                      @for (photo of project.photos; track photo.fileKey) {
+                        <app-work-photo [photo]="photo" />
+                      }
+                    </div>
                   }
-                </div>
+                  <label [for]="'project-upload-' + project.id">
+                    {{
+                      index === -1 && project.photos.length
+                        ? 'Upload replacement gallery image'
+                        : 'Add gallery image'
+                    }}
+                  </label>
+                  <input
+                    [id]="'project-upload-' + project.id"
+                    type="file"
+                    accept="image/jpeg,image/png,image/webp"
+                    (change)="
+                      uploadProjectPhoto(project.id, project.name, $event)
+                    " />
+                </fieldset>
+              } @empty {
+                <p>Project photos can be edited once projects are added.</p>
               }
-            </article>
-          } @empty {
-            <p>Projects will appear here as they are added.</p>
-          }
-        </div>
+            </fieldset>
+            <fieldset>
+              <legend>Success Stories</legend>
+              @for (
+                story of draft().storyEdits;
+                track story.id;
+                let index = $index
+              ) {
+                @if (detailForm.storyEdits[index]; as storyFields) {
+                  <label [for]="'story-edit-' + story.id">{{
+                    storyTitle(story.id)
+                  }}</label>
+                  <textarea
+                    [id]="'story-edit-' + story.id"
+                    rows="4"
+                    [formField]="storyFields.text"></textarea>
+                }
+              }
+              @for (
+                story of draft().stories;
+                track story.id;
+                let index = $index
+              ) {
+                @if (detailForm.stories[index]; as storyFields) {
+                  <fieldset>
+                    <legend>Editorial story</legend>
+                    <label [for]="'story-title-' + story.id">Story title</label>
+                    <input
+                      [id]="'story-title-' + story.id"
+                      class="editor-input"
+                      [formField]="storyFields.title" />
+                    <label [for]="'story-text-' + story.id">Story text</label>
+                    <textarea
+                      [id]="'story-text-' + story.id"
+                      rows="4"
+                      [formField]="storyFields.text"></textarea>
+                    <button
+                      matButton
+                      type="button"
+                      (click)="removeStory(story.id)">
+                      Remove story
+                    </button>
+                  </fieldset>
+                }
+              }
+              <button matButton="outlined" type="button" (click)="addStory()">
+                Add success story
+              </button>
+            </fieldset>
+            <label for="pillar-results-edit">Results text</label>
+            <textarea
+              id="pillar-results-edit"
+              rows="5"
+              [formField]="detailForm.resultsText"></textarea>
+          </fieldset>
+        </form>
       </section>
+    }
+  </div>
+}
 
-      <section class="work-section" aria-labelledby="stories-heading">
-        <h2 id="stories-heading">Success Stories</h2>
-        <div class="project-list">
-          @for (story of data.stories; track story.id) {
-            <article class="project-summary">
-              <h3>{{ story.projectName }}</h3>
-              @if (story.date; as date) {
-                <p class="project-location">
-                  {{ date | date: 'mediumDate' : 'UTC' }}
+@if (!editor.showEditor()) {
+  <div class="work-page">
+    <a matButton routerLink="/our-work">Back to Our Work</a>
+    <header class="work-intro">
+      @if (pillarContent(); as content) {
+        <h1 #heading tabindex="-1">{{ content.name }}</h1>
+      }
+    </header>
+
+    @if (pillar(); as currentPillar) {
+      @let data = work.value();
+      @if (pillarContent(); as content) {
+        <section class="work-section" aria-labelledby="goal-heading">
+          <h2 id="goal-heading">Our Goal</h2>
+          <p>{{ content.goal }}</p>
+        </section>
+
+        @if (work.error()) {
+          <p class="work-status" role="status">
+            Pillar details are temporarily unavailable.
+          </p>
+          <button matButton type="button" (click)="work.refresh()">
+            Retry loading details
+          </button>
+        } @else if (
+          data && data.pillar === currentPillar.pillar && details();
+          as savedDetails
+        ) {
+          <section class="work-section" aria-labelledby="projects-heading">
+            <h2 id="projects-heading">Projects</h2>
+            <div class="project-list">
+              @for (project of data.projects; track project.id) {
+                <article class="project-summary">
+                  <h3>{{ project.name }}</h3>
+                  <p class="project-location">{{ project.location }}</p>
+                  <p>{{ project.description }}</p>
+                  @if (displayGallery(project.id); as gallery) {
+                    @if (gallery.photos.length) {
+                      <div class="work-photos">
+                        @for (photo of gallery.photos; track photo.fileKey) {
+                          <img
+                            [src]="pageImageUrl(photo.fileKey)"
+                            [alt]="photo.altText"
+                            loading="lazy" />
+                        }
+                      </div>
+                    }
+                  } @else if (project.photos.length) {
+                    <div class="work-photos">
+                      @for (photo of project.photos; track photo.fileKey) {
+                        <app-work-photo [photo]="photo" />
+                      }
+                    </div>
+                  }
+                </article>
+              } @empty {
+                <p>Projects will appear here as they are added.</p>
+              }
+            </div>
+          </section>
+
+          <section class="work-section" aria-labelledby="stories-heading">
+            <h2 id="stories-heading">Success Stories</h2>
+            <div class="project-list">
+              @for (story of visibleStories(); track story.id) {
+                <article class="project-summary">
+                  <h3>{{ story.projectName }}</h3>
+                  @if (story.date; as date) {
+                    <p class="project-location">
+                      {{ date | date: 'mediumDate' : 'UTC' }}
+                    </p>
+                  }
+                  <p class="story-text">{{ story.text }}</p>
+                  @if (story.photos.length) {
+                    <div class="work-photos">
+                      @for (photo of story.photos; track photo.fileKey) {
+                        <app-work-photo [photo]="photo" />
+                      }
+                    </div>
+                  }
+                </article>
+              }
+              @for (story of savedDetails.stories; track story.id) {
+                <article class="project-summary">
+                  <h3>{{ story.title }}</h3>
+                  <p class="story-text">{{ story.text }}</p>
+                </article>
+              }
+              @if (!visibleStories().length && !savedDetails.stories.length) {
+                <p>
+                  Success stories will appear here as field entries are
+                  approved.
                 </p>
               }
-              <p class="story-text">{{ story.text }}</p>
-              @if (story.photos.length) {
-                <div class="work-photos">
-                  @for (photo of story.photos; track photo.fileKey) {
-                    <app-work-photo [photo]="photo" />
-                  }
-                </div>
-              }
-            </article>
-          } @empty {
-            <p>
-              Success stories will appear here as field entries are approved.
-            </p>
-          }
-        </div>
-      </section>
+            </div>
+          </section>
 
-      <section class="work-section" aria-labelledby="results-heading">
-        <h2 id="results-heading">Results</h2>
-        @if (
-          data.results.peopleServed !== null || data.results.hours !== null
-        ) {
-          <dl class="work-results">
-            @if (data.results.peopleServed !== null) {
-              <div>
-                <dt>People served, as reported</dt>
-                <dd>{{ data.results.peopleServed | number }}</dd>
-              </div>
+          <section class="work-section" aria-labelledby="results-heading">
+            <h2 id="results-heading">Results</h2>
+            @if (savedDetails.resultsText) {
+              <p class="story-text">{{ savedDetails.resultsText }}</p>
             }
-            @if (data.results.hours !== null) {
-              <div>
-                <dt>Hours logged</dt>
-                <dd>{{ data.results.hours | number }}</dd>
-              </div>
+            @if (
+              data.results.peopleServed !== null || data.results.hours !== null
+            ) {
+              <dl class="work-results">
+                @if (data.results.peopleServed !== null) {
+                  <div>
+                    <dt>People served, as reported</dt>
+                    <dd>{{ data.results.peopleServed | number }}</dd>
+                  </div>
+                }
+                @if (data.results.hours !== null) {
+                  <div>
+                    <dt>Hours logged</dt>
+                    <dd>{{ data.results.hours | number }}</dd>
+                  </div>
+                }
+              </dl>
+            } @else if (!savedDetails.resultsText) {
+              <p>
+                Results will appear here when field reports with results are
+                approved.
+              </p>
             }
-          </dl>
+          </section>
         } @else {
-          <p>
-            Results will appear here when field reports with results are
-            approved.
-          </p>
+          <p class="work-status" role="status">Loading pillar details…</p>
         }
-      </section>
+      } @else if (overview.isLoading()) {
+        <p class="work-status" role="status">Loading pillar content…</p>
+      } @else {
+        <p class="work-status" role="status">Pillar content is unavailable.</p>
+        <button matButton type="button" (click)="overview.refresh()">
+          Retry loading pillar content
+        </button>
+      }
     } @else {
-      <p class="work-status" role="status">Loading pillar details…</p>
+      <p class="work-status">
+        Choose one of the three pillars on the Our Work page.
+      </p>
     }
-  } @else {
-    <p class="work-status">
-      Choose one of the three pillars on the Our Work page.
-    </p>
-  }
-</div>
+  </div>
+}

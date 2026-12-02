@@ -14,8 +14,58 @@ import {
   ABOUT_PAGE_ROUTE,
   DEFAULT_ABOUT_PAGE_CONTENT,
 } from '../../shared/about-page';
+import {
+  HOME_PAGE_CONTENT_ORDER,
+  HOME_PAGE_ROUTE,
+  type HomePageContent,
+} from '../../shared/home-page';
+import {
+  EMPTY_PILLAR_DETAILS,
+  pillarPageRoutes,
+  WORK_OVERVIEW_ROUTE,
+  WORK_PAGE_CONTENT_ORDER,
+  type WorkOverviewContent,
+} from '../../shared/work-page-content';
 
 export const options = defineOptions({});
+
+const homePageContent: HomePageContent = {
+  quote: '“Anyone, anywhere, has the possibility to become anything.”',
+  attribution: 'Elder Gerrit W. Gong',
+  photoKey: '',
+  photoAlt: '',
+  missionTitle: 'Our Mission',
+  mission:
+    'Solomon Rise and Care exists to serve vulnerable families and communities through our 3 pillars. Our mission is guided by gospel principles, humility, and a commitment to sustainable change, one family at a time.',
+};
+
+const workOverviewContent: WorkOverviewContent = {
+  title: 'Our Work',
+  intro:
+    'Explore projects and businesses in the Solomon Islands and see how they support our three pillars.',
+  mapHeading: 'Impact Map',
+  pillarsHeading: 'Our Three Pillars',
+  pillars: {
+    education: {
+      name: 'Education',
+      goal: 'Help children and young people attend school and access the resources they need to learn.',
+      photoKey: '',
+      photoAlt: '',
+    },
+    basic_human_needs: {
+      name: 'Basic Human Needs',
+      goal: 'Improve access to clean water, safe sanitation, shelter, and food for vulnerable families.',
+      photoKey: '',
+      photoAlt: '',
+    },
+    job_creation: {
+      name: 'Job Creation',
+      goal: 'Create meaningful work opportunities that strengthen families and support local leaders.',
+      photoKey: '',
+      photoAlt: '',
+    },
+  },
+};
 
 type ProjectSeed = {
   id: string;
@@ -95,6 +145,24 @@ const projects: ProjectSeed[] = [
     pillar: 'education',
     description:
       'A sample school garden with raised beds for hands-on lessons in growing vegetables and caring for soil.',
+    location: {
+      id: '951817b4-a6ca-47c2-a131-c46f36464a9b',
+      name: 'Munda',
+      address: 'Munda, New Georgia, Solomon Islands',
+      latitude: '-8.3280',
+      longitude: '157.2665',
+    },
+    photo: {
+      fileKey: '768b8365-7195-4070-a42b-0cc31d08e0b2',
+      filename: 'munda-school-garden.jpg',
+      altText: 'Raised vegetable beds beside a timber school building',
+    },
+  },
+  {
+    id: '0e709d4c-4b3a-4c06-91fd-6aa7c41bf4c2',
+    name: 'Boat',
+    pillar: 'job_creation',
+    description: 'We built a boat.',
     location: {
       id: '951817b4-a6ca-47c2-a131-c46f36464a9b',
       name: 'Munda',
@@ -193,17 +261,38 @@ export async function seed(): Promise<void> {
   await seedProjects();
   await deleteAll();
 
-  await db
-    .insert(pageTable)
-    .values({
+  const pageSeeds = [
+    {
       route: ABOUT_PAGE_ROUTE,
       order: ABOUT_PAGE_CONTENT_ORDER,
       text: JSON.stringify(DEFAULT_ABOUT_PAGE_CONTENT),
-    })
-    .onConflictDoUpdate({
-      target: [pageTable.route, pageTable.order],
-      set: { text: JSON.stringify(DEFAULT_ABOUT_PAGE_CONTENT) },
-    });
+    },
+    {
+      route: HOME_PAGE_ROUTE,
+      order: HOME_PAGE_CONTENT_ORDER,
+      text: JSON.stringify(homePageContent),
+    },
+    {
+      route: WORK_OVERVIEW_ROUTE,
+      order: WORK_PAGE_CONTENT_ORDER,
+      text: JSON.stringify(workOverviewContent),
+    },
+    ...Object.values(pillarPageRoutes).map(route => ({
+      route,
+      order: WORK_PAGE_CONTENT_ORDER,
+      text: JSON.stringify(EMPTY_PILLAR_DETAILS),
+    })),
+  ];
+
+  for (const page of pageSeeds) {
+    await db
+      .insert(pageTable)
+      .values(page)
+      .onConflictDoUpdate({
+        target: [pageTable.route, pageTable.order],
+        set: { text: page.text },
+      });
+  }
 
   await db.insert(userTable).values({
     firstName: 'Jane',

@@ -37,7 +37,29 @@
       aria-label="Map location details">
       @if (activeLocation(); as location) {
         <h3>{{ location.name }}</h3>
-        @for (project of projectsAtLocation(); track project.projectId) {
+        @if (location.projects.length > 1) {
+          <div
+            class="impact-map-pagination"
+            role="group"
+            aria-label="Browse projects at this location">
+            <button
+              matButton
+              type="button"
+              aria-label="Previous project"
+              (click)="stepProject(-1)">
+              Previous
+            </button>
+            <p>{{ projectIndex() + 1 }} of {{ location.projects.length }}</p>
+            <button
+              matButton
+              type="button"
+              aria-label="Next project"
+              (click)="stepProject(1)">
+              Next
+            </button>
+          </div>
+        }
+        @if (activeProject(); as project) {
           <article class="impact-project-preview">
             <p class="impact-map-category">
               {{ pillars[project.pillar].name }}
@@ -45,7 +67,7 @@
                 · Business
               }
             </p>
-            <h4>{{ project.name }}</h4>
+            <h4 aria-live="polite">{{ project.name }}</h4>
             <div class="impact-project-bio">
               @if (project.photo; as photo) {
                 <app-work-photo [photo]="photo" />
@@ -75,6 +97,9 @@
               type="button"
               (click)="selectLocation(location, true)">
               {{ location.name }}
+              @if (location.projects.length > 1) {
+                ({{ location.projects.length }} projects)
+              }
             </button>
           </li>
         }
