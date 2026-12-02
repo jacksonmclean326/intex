@@ -1,0 +1,106 @@
+<div class="work-page">
+  <a matButton routerLink="/our-work">Back to Our Work</a>
+  <header class="work-intro">
+    <h1 #heading tabindex="-1">{{ pillar()?.name ?? 'Pillar unavailable' }}</h1>
+  </header>
+
+  @if (pillar(); as currentPillar) {
+    @let data = work.value();
+    <section class="work-section" aria-labelledby="goal-heading">
+      <h2 id="goal-heading">Our Goal</h2>
+      <p>{{ currentPillar.goal }}</p>
+    </section>
+
+    @if (work.error()) {
+      <p class="work-status" role="status">
+        Pillar details are temporarily unavailable.
+      </p>
+      <button matButton type="button" (click)="work.refresh()">
+        Retry loading details
+      </button>
+    } @else if (data && data.pillar === currentPillar.pillar) {
+      <section class="work-section" aria-labelledby="projects-heading">
+        <h2 id="projects-heading">Projects</h2>
+        <div class="project-list">
+          @for (project of data.projects; track project.id) {
+            <article class="project-summary">
+              <h3>{{ project.name }}</h3>
+              <p class="project-location">{{ project.location }}</p>
+              <p>{{ project.description }}</p>
+              @if (project.photos.length) {
+                <div class="work-photos">
+                  @for (photo of project.photos; track photo.fileKey) {
+                    <app-work-photo [photo]="photo" />
+                  }
+                </div>
+              }
+            </article>
+          } @empty {
+            <p>Projects will appear here as they are added.</p>
+          }
+        </div>
+      </section>
+
+      <section class="work-section" aria-labelledby="stories-heading">
+        <h2 id="stories-heading">Success Stories</h2>
+        <div class="project-list">
+          @for (story of data.stories; track story.id) {
+            <article class="project-summary">
+              <h3>{{ story.projectName }}</h3>
+              @if (story.date; as date) {
+                <p class="project-location">
+                  {{ date | date: 'mediumDate' : 'UTC' }}
+                </p>
+              }
+              <p class="story-text">{{ story.text }}</p>
+              @if (story.photos.length) {
+                <div class="work-photos">
+                  @for (photo of story.photos; track photo.fileKey) {
+                    <app-work-photo [photo]="photo" />
+                  }
+                </div>
+              }
+            </article>
+          } @empty {
+            <p>
+              Success stories will appear here as field entries are approved.
+            </p>
+          }
+        </div>
+      </section>
+
+      <section class="work-section" aria-labelledby="results-heading">
+        <h2 id="results-heading">Results</h2>
+        @if (
+          data.results.peopleServed !== null || data.results.hours !== null
+        ) {
+          <dl class="work-results">
+            @if (data.results.peopleServed !== null) {
+              <div>
+                <dt>People served, as reported</dt>
+                <dd>{{ data.results.peopleServed | number }}</dd>
+              </div>
+            }
+            @if (data.results.hours !== null) {
+              <div>
+                <dt>Hours logged</dt>
+                <dd>{{ data.results.hours | number }}</dd>
+              </div>
+            }
+          </dl>
+        } @else {
+          <p>
+            Results will appear here when field reports with results are
+            approved.
+          </p>
+        }
+      </section>
+    } @else {
+      <p class="work-status" role="status">Loading pillar details…</p>
+    }
+  } @else {
+    <p class="work-status">
+      Choose one of the three pillars on the Our Work page.
+    </p>
+  }
+</div>

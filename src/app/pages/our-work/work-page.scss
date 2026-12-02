@@ -1,0 +1,58 @@
+@use '../../styles/colors';
+
+:host {
+  display: block;
+  min-block-size: 100%;
+  background: color-mix(
+    in srgb,
+    colors.$srca-blue 4%,
+    colors.$primary-background
+  );
+  color: colors.$primary-color;
+}
+
+.work-page {
+  --work-padding: clamp(2rem, 5vw, 4rem);
+  max-inline-size: 74rem;
+  margin-inline: auto;
+  padding: var(--work-padding) clamp(1rem, 4vw, 2rem);
+}
+
+.work-intro {
+  text-align: center;
+
+  h1 {
+    scroll-margin-block-start: var(--work-padding);
+    color: colors.$secondary-color;
+    font-size: clamp(2rem, 5vw, 3.5rem);
+    font-weight: 700;
+    line-height: 1.1;
+
+    &:focus {
+      outline: none;
+    }
+  }
+
+  p {
+    max-inline-size: 42rem;
+    margin: 0.75rem auto 0;
+    font-size: clamp(1rem, 2vw, 1.125rem);
+    line-height: 1.6;
+  }
+}
+
+.work-section {
+  margin-block-start: clamp(2rem, 5vw, 3rem);
+
+  h2 {
+    margin-block-end: 1rem;
+    font-size: clamp(1.5rem, 3vw, 2rem);
+    font-weight: 700;
+    line-height: 1.25;
+  }
+}
+
+.work-status {
+  margin-block-end: 1rem;
+  line-height: 1.5;
+}

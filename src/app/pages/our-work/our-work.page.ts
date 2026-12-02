@@ -1,20 +1,39 @@
-import { Component } from '@angular/core';
+import {
+  afterNextRender,
+  Component,
+  ElementRef,
+  inject,
+  viewChild,
+} from '@angular/core';
+import { MatButton } from '@angular/material/button';
+import { RouterLink } from '@angular/router';
+import { ImpactMapComponent } from '../../components/impact-map/impact-map.component';
+import { trpcResource } from '../../signals/trpcResource/trpcResource';
+import { TRPC_CLIENT } from '../../utils/trpc.client';
+import { pillars } from './pillars';
 
 @Component({
   selector: 'app-our-work',
-  imports: [],
+  imports: [ImpactMapComponent, MatButton, RouterLink],
   templateUrl: './our-work.page.html',
-  styleUrl: './our-work.page.scss',
+  styleUrls: ['./work-page.scss', './our-work.page.scss'],
 })
 export class OurWorkPage {
-  protected readonly links = [
-    {
-      title: 'Explore the Docs',
-      link: 'https://github.com/FHSS-Web-Team/Documentation',
-    },
-    {
-      title: 'Learn with Tutorials',
-      link: 'https://github.com/FHSS-Web-Team/Documentation/blob/main/training/README.md',
-    },
-  ];
+  private readonly heading =
+    viewChild.required<ElementRef<HTMLHeadingElement>>('heading');
+
+  protected readonly pillars = Object.values(pillars);
+  protected readonly impact = trpcResource(
+    inject(TRPC_CLIENT).ourWork.impactMap.query,
+    () => ({}),
+    { autoRefresh: true }
+  );
+
+  constructor() {
+    afterNextRender(() => {
+      const heading = this.heading().nativeElement;
+      heading.scrollIntoView({ block: 'start' });
+      heading.focus({ preventScroll: true });
+    });
+  }
 }

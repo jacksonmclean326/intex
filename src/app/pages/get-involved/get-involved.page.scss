@@ -2,7 +2,8 @@
 @use '../../styles/colors';
 
 :host {
-  display: block;
+  display: grid;
+  min-block-size: 100%;
   background: color-mix(
     in srgb,
     colors.$srca-blue 4%,
@@ -11,7 +12,13 @@
   color: colors.$primary-color;
 }
 
+:host > section {
+  display: flex;
+  flex-direction: column;
+}
+
 .hero {
+  flex: 1;
   position: relative;
   isolation: isolate;
   border-block-end: 3px solid colors.$srca-yellow;
