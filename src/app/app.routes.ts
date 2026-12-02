@@ -4,13 +4,15 @@ import { DefaultLayout } from './layouts/default/default.layout';
 import { SystemPage } from './pages/system/system.page';
 import { AboutPage } from './pages/about/about.page';
 import { AdminLayout } from './layouts/admin/admin.layout';
-import { ManageInquiriesPage } from './pages/manage-inquiries/manage-inquiries.page';
 import { permissionGuard } from './guards/system/permission/permission.guard';
 import { GetInvolvedPage } from './pages/get-involved/get-involved.page';
 import { ContactPage } from './pages/contact/contact.page';
 import { FieldPage } from './pages/field/field.page';
 import { PrivacyPage } from './pages/privacy/privacy.page';
 import { AccountabilityPage } from './pages/accountability/accountability.page';
+import { FieldReportsAdminPage } from './pages/admin/field-reports/field-reports.page';
+import { ProjectsAdminPage } from './pages/admin/projects/projects.page';
+import { UsersAdminPage } from './pages/admin/users/users.page';
 import { pillars } from './pages/our-work/pillars';
 
 const loadPillarPage = () =>
@@ -76,8 +78,40 @@ export const routes: Routes = [
         children: [
           {
             path: 'inquiries',
-            component: ManageInquiriesPage,
+            loadComponent: () =>
+              import('./pages/manage-inquiries/manage-inquiries.page').then(
+                module => module.ManageInquiriesPage
+              ),
             canActivate: [permissionGuard(['manage_inquiries'])],
+          },
+          {
+            path: 'field-reports',
+            loadComponent: () =>
+              import('./pages/admin/field-reports/field-reports.page').then(
+                module => module.FieldReportsAdminPage
+              ),
+            canActivate: [permissionGuard(['approve_field_changes'])],
+          },
+          {
+            path: 'projects',
+            loadComponent: () =>
+              import('./pages/admin/projects/projects.page').then(
+                module => module.ProjectsAdminPage
+              ),
+            canActivate: [permissionGuard(['approve_field_changes'])],
+          },
+          {
+            path: 'users',
+            loadComponent: () =>
+              import('./pages/admin/users/users.page').then(
+                module => module.UsersAdminPage
+              ),
+            canActivate: [
+              permissionGuard(
+                ['manage_inquiries', 'approve_field_changes'],
+                true
+              ),
+            ],
           },
           {
             path: '',

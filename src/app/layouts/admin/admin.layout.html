@@ -1,5 +1,40 @@
-<main id="maincontent" tabindex="-1">
-  <section class="router">
-    <router-outlet />
-  </section>
-</main>
+<mat-sidenav-container class="admin-shell">
+  <mat-sidenav class="admin-nav" mode="side" opened>
+    <h1 class="admin-title">Administration</h1>
+    <mat-nav-list aria-label="Admin sections">
+      @for (section of sections; track section.path) {
+        <a
+          mat-list-item
+          [routerLink]="section.path"
+          routerLinkActive="active-link"
+          [routerLinkActiveOptions]="{ exact: true }">
+          <mat-icon matListItemIcon>{{ section.icon }}</mat-icon>
+          <span matListItemTitle>{{ section.label }}</span>
+        </a>
+      }
+    </mat-nav-list>
+    @if (canSeedSite()) {
+      <div class="admin-setup">
+        @if (seeded()) {
+          <p role="status">Site data seeded</p>
+        } @else {
+          <button
+            mat-stroked-button
+            type="button"
+            [disabled]="seeding()"
+            (click)="seedSite()">
+            {{ seeding() ? 'Seeding…' : 'Seed site data' }}
+          </button>
+        }
+        @if (setupError()) {
+          <p class="setup-error" role="alert">{{ setupError() }}</p>
+        }
+      </div>
+    }
+  </mat-sidenav>
+  <mat-sidenav-content>
+    <main id="maincontent" class="admin-content" tabindex="-1">
+      <router-outlet />
+    </main>
+  </mat-sidenav-content>
+</mat-sidenav-container>

@@ -2,6 +2,7 @@ import { options, seed } from './seed';
 import { parseArgs } from 'node:util';
 import type { OptionDefinition } from './types';
 import db from '..';
+import { seedInitialSite } from './initial-site';
 
 async function main() {
   const helpOptions = {
@@ -52,7 +53,12 @@ async function main() {
       console.log(`\nArguments:\n${args}`);
     }
 
-    await seed();
+    if (values['initial-site']) {
+      await seedInitialSite();
+      console.log('Site data seeded.');
+    } else {
+      await seed();
+    }
   }
 }
 

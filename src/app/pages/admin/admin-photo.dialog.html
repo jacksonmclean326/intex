@@ -1,0 +1,71 @@
+<h2 mat-dialog-title>{{ original ? 'Edit photo' : 'New photo' }}</h2>
+<mat-dialog-content class="admin-editor">
+  @if (preview()) {
+    <img
+      class="admin-photo-preview"
+      [src]="preview()"
+      [alt]="fields.altText().value()" />
+  }
+  <div>
+    <label for="admin-photo-file">{{
+      original ? 'Replace image' : 'Upload image'
+    }}</label>
+    <input
+      id="admin-photo-file"
+      type="file"
+      [accept]="accept"
+      [disabled]="uploading()"
+      (change)="selectFile($event)" />
+    @if (file(); as selected) {
+      <p>{{ selected.name }}</p>
+    }
+  </div>
+  <div class="admin-form-grid">
+    <mat-form-field class="wide" appearance="outline">
+      <mat-label>Alt text</mat-label>
+      <textarea matInput rows="2" [formField]="fields.altText"></textarea>
+      <mat-hint>Describe the image for someone who cannot see it.</mat-hint>
+    </mat-form-field>
+    <mat-form-field appearance="outline"
+      ><mat-label>First name</mat-label
+      ><input matInput [formField]="fields.firstName"
+    /></mat-form-field>
+    <mat-form-field appearance="outline"
+      ><mat-label>Last name</mat-label
+      ><input matInput [formField]="fields.lastName"
+    /></mat-form-field>
+    <mat-form-field appearance="outline"
+      ><mat-label>Guardian first name</mat-label
+      ><input matInput [formField]="fields.guardianFirstName"
+    /></mat-form-field>
+    <mat-form-field appearance="outline"
+      ><mat-label>Guardian last name</mat-label
+      ><input matInput [formField]="fields.guardianLastName"
+    /></mat-form-field>
+    <mat-checkbox [formField]="fields.consentGiven">Consent given</mat-checkbox>
+    @if (fields.consentGiven().value()) {
+      <mat-form-field appearance="outline"
+        ><mat-label>Consent date</mat-label
+        ><input matInput type="date" [formField]="fields.consentDate"
+      /></mat-form-field>
+    }
+  </div>
+  @if (original && !file()) {
+    <p>Alt text and consent changes apply wherever this photo is used.</p>
+  }
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+</mat-dialog-content>
+<mat-dialog-actions align="end">
+  <button mat-button mat-dialog-close type="button" [disabled]="uploading()">
+    Cancel
+  </button>
+  <button
+    mat-flat-button
+    type="button"
+    [disabled]="uploading() || fields().invalid() || (!original && !file())"
+    (click)="save()">
+    {{ uploading() ? 'Uploading…' : 'Use photo' }}
+  </button>
+</mat-dialog-actions>

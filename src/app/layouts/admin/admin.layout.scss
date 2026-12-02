@@ -1,16 +1,40 @@
 :host {
-  display: flex;
-  flex-direction: column;
-  height: 100vh;
+  display: block;
+  height: 100%;
 }
 
-main {
-  flex: 1;
-  overflow-y: auto;
-  display: flex;
-  flex-direction: column;
+.admin-shell {
+  height: 100%;
 }
 
-.router {
-  flex: 1;
+.admin-nav {
+  width: 16rem;
+  padding: 1rem 0.75rem;
+  border-right: 1px solid var(--mat-sys-outline-variant);
+  background: var(--mat-sys-surface-container-low);
+}
+
+.admin-title {
+  margin: 0 1rem 1.5rem;
+  font-size: 1.25rem;
+}
+
+.admin-setup {
+  margin: 1rem;
+}
+
+.setup-error {
+  color: var(--mat-sys-error);
+  font-size: 0.875rem;
+}
+
+.active-link {
+  border-radius: 0.75rem;
+  background: var(--mat-sys-secondary-container);
+  color: var(--mat-sys-on-secondary-container);
+}
+
+.admin-content {
+  min-height: 100%;
+  padding: clamp(1.25rem, 3vw, 2.5rem);
 }
