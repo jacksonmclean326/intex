@@ -200,8 +200,18 @@
         <mat-label>Date</mat-label>
         <input
           matInput
-          type="datetime-local"
-          [formField]="reportForm.dateOfEntry" />
+          [matDatepicker]="entryCalendar"
+          [formField]="reportForm.entryDate" />
+        <mat-datepicker-toggle matIconSuffix [for]="entryCalendar" />
+        <mat-datepicker #entryCalendar />
+        <mat-error
+          >Enter a valid date or select one from the calendar.</mat-error
+        >
+      </mat-form-field>
+      <mat-form-field appearance="outline" floatLabel="always">
+        <mat-label>Time</mat-label>
+        <input matInput type="time" [formField]="reportForm.entryTime" />
+        <mat-error>Enter a time for the selected date.</mat-error>
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>People served</mat-label>
@@ -259,7 +269,7 @@
     <button
       mat-flat-button
       type="button"
-      [disabled]="saving()"
+      [disabled]="saving() || reportForm().invalid()"
       (click)="save()">
       {{ saving() ? 'Saving…' : 'Save report' }}
     </button>

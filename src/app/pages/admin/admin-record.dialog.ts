@@ -10,6 +10,7 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { trpcResult } from '../../services/trpcResult/trpcResult';
 import { TRPC_CLIENT } from '../../utils/trpc.client';
+import { LocationMap } from './location-map';
 
 export type NewRecord = 'employee' | 'location';
 
@@ -21,6 +22,7 @@ export type NewRecord = 'employee' | 'location';
     MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
+    LocationMap,
   ],
   templateUrl: './admin-record.dialog.html',
 })
@@ -52,6 +54,13 @@ export class AdminRecordDialog {
   });
   protected readonly saving = signal(false);
   protected readonly error = signal('');
+
+  protected placePin(coordinates: {
+    latitude: number;
+    longitude: number;
+  }): void {
+    this.location.update(location => ({ ...location, ...coordinates }));
+  }
 
   protected async save(): Promise<void> {
     if (this.saving()) return;

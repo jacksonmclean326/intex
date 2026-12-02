@@ -9,6 +9,7 @@ import {
 import { FormField, form, maxLength, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatCheckboxModule } from '@angular/material/checkbox';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import {
   MAT_DIALOG_DATA,
   MatDialog,
@@ -18,10 +19,13 @@ import {
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { firstValueFrom } from 'rxjs';
-import { z } from 'zod';
 import type { AdminPhoto } from '../../../shared/admin-photo';
 import { AuthService } from '../../services/auth/auth.service';
-import { fetchResult } from '../../services/fetchResult/fetchResult';
+import {
+  imageSelectionError,
+  imageUploadAccept,
+  uploadImage,
+} from '../../services/file/image-upload';
 
 export type PhotoDraft = { photo: AdminPhoto; changed: boolean };
 export type AdminPhotoDialogData = {
@@ -36,9 +40,6 @@ export function photoPayload(items: PhotoDraft[]) {
   };
 }
 
-const mimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
-const fileKeySchema = z.uuid();
-
 export function photoUrl(key: string): string {
   return '/api/files/' + encodeURIComponent(key);
 }
@@ -49,12 +50,18 @@ function optionalText(value: string): string | null {
   return text;
 }
 
+function consentCalendarDate(date?: Date | null): Date | null {
+  if (!date) return null;
+  return new Date(date.getUTCFullYear(), date.getUTCMonth(), date.getUTCDate());
+}
+
 @Component({
   selector: 'app-admin-photo-dialog',
   imports: [
     FormField,
     MatButtonModule,
     MatCheckboxModule,
+    MatDatepickerModule,
     MatDialogModule,
     MatFormFieldModule,
     MatInputModule,
@@ -78,8 +85,7 @@ export class AdminPhotoDialog {
   private readonly draft = signal({
     altText: this.original?.altText ?? '',
     consentGiven: this.original?.consentGiven ?? false,
-    consentDate:
-      this.original?.consentGivenDate?.toISOString().slice(0, 10) ?? '',
+    consentDate: consentCalendarDate(this.original?.consentGivenDate),
     firstName: this.original?.firstName ?? '',
     lastName: this.original?.lastName ?? '',
     guardianFirstName: this.original?.guardianFirstName ?? '',
@@ -95,7 +101,7 @@ export class AdminPhotoDialog {
   });
   protected readonly error = signal('');
   protected readonly uploading = signal(false);
-  protected readonly accept = mimeTypes.join(',');
+  protected readonly accept = imageUploadAccept;
 
   constructor() {
     effect(onCleanup => {
@@ -117,19 +123,16 @@ export class AdminPhotoDialog {
     const file = event.target.files?.item(0);
     event.target.value = '';
     if (!file) return;
-    if (
-      !mimeTypes.includes(file.type) ||
-      file.size > 5_000_000 ||
-      file.size === 0
-    ) {
-      this.error.set('Choose a JPG, PNG, or WebP image up to 5 MB.');
+    const error = imageSelectionError(file);
+    if (error) {
+      this.error.set(error);
       return;
     }
     this.error.set('');
     this.draft.update(draft => ({
       ...draft,
       consentGiven: false,
-      consentDate: '',
+      consentDate: null,
     }));
     this.file.set(file);
   }
@@ -159,33 +162,12 @@ export class AdminPhotoDialog {
       this.uploading.set(true);
       this.ref.disableClose = true;
       try {
-        const token = await this.auth.accessToken();
-        if (!token) {
-          this.error.set('Sign in again to upload a photo.');
-          return;
-        }
-        const body = new FormData();
-        body.append('file', file);
-        const result = await fetchResult('/api/files', {
-          method: 'POST',
-          headers: { Authorization: `Bearer ${token}` },
-          body,
-        });
+        const result = await uploadImage(this.auth, file);
         if (!result.ok) {
-          this.error.set('Could not upload the photo.');
+          this.error.set(result.error);
           return;
         }
-        const key = fileKeySchema.safeParse(
-          (await result.value.text()).trim().replace(/^"|"$/g, '')
-        );
-        if (!key.success) {
-          this.error.set('The upload did not return a valid photo key.');
-          return;
-        }
-        fileKey = key.data;
-      } catch {
-        this.error.set('Could not upload the photo.');
-        return;
+        fileKey = result.value;
       } finally {
         this.uploading.set(false);
         this.ref.disableClose = false;
@@ -199,7 +181,13 @@ export class AdminPhotoDialog {
       consentGiven,
       consentGivenDate:
         consentGiven && consentDate
-          ? new Date(consentDate + 'T00:00:00Z')
+          ? new Date(
+              Date.UTC(
+                consentDate.getFullYear(),
+                consentDate.getMonth(),
+                consentDate.getDate()
+              )
+            )
           : null,
       firstName: optionalText(firstName),
       lastName: optionalText(lastName),

@@ -77,7 +77,7 @@
                 id="home-hero-photo-alt"
                 class="editor-input"
                 [formField]="homeForm.heroPhotoAlt" />
-              <p>Upload a JPG, PNG, or WebP photo (up to 20 MB).</p>
+              <p>Upload a JPG, PNG, or WebP photo (up to 10 MB).</p>
               <input
                 #homeHeroPhoto
                 type="file"
@@ -171,7 +171,7 @@
                 id="home-photo-alt"
                 class="editor-input"
                 [formField]="homeForm.photoAlt" />
-              <p>Upload a JPG, PNG, or WebP photo (up to 20 MB).</p>
+              <p>Upload a JPG, PNG, or WebP photo (up to 10 MB).</p>
               <input
                 #homeQuotePhoto
                 type="file"
@@ -328,14 +328,12 @@
         class="story"
         [class.story--without-photo]="!page.photoKey"
         aria-labelledby="story-quote">
-        <div class="story__quote-wrap">
-          <blockquote class="story__quote">
-            <p id="story-quote">{{ page.quote }}</p>
-            @if (page.attribution) {
-              <cite>{{ page.attribution }}</cite>
-            }
-          </blockquote>
-        </div>
+        <blockquote class="story__quote">
+          <p id="story-quote">{{ page.quote }}</p>
+          @if (page.attribution) {
+            <cite>{{ page.attribution }}</cite>
+          }
+        </blockquote>
         @if (page.photoKey) {
           <img
             class="story__photo"

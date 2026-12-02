@@ -11,6 +11,7 @@ import {
 } from '@angular/platform-browser';
 import { provideTrpc } from './utils/trpc.client';
 import { MatIconModule } from '@angular/material/icon';
+import { provideNativeDateAdapter } from '@angular/material/core';
 
 export const appConfig: ApplicationConfig = {
   providers: [
@@ -18,6 +19,7 @@ export const appConfig: ApplicationConfig = {
     provideRouter(routes, withComponentInputBinding()),
     provideClientHydration(withEventReplay()),
     provideTrpc(),
+    provideNativeDateAdapter(),
     importProvidersFrom(MatIconModule),
   ],
 };

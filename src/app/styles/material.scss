@@ -8,3 +8,9 @@
     )
   );
 }
+
+.mat-mdc-dialog-container
+  .mat-mdc-dialog-title
+  + .mat-mdc-dialog-content:has(.mat-mdc-form-field) {
+  padding-block-start: 0.5rem;
+}

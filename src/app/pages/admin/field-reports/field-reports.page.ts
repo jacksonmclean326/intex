@@ -9,8 +9,9 @@ import {
   TemplateRef,
   viewChild,
 } from '@angular/core';
-import { FormField, form } from '@angular/forms/signals';
+import { FormField, form, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
+import { MatDatepickerModule } from '@angular/material/datepicker';
 import {
   MatDialog,
   MatDialogModule,
@@ -43,7 +44,8 @@ type FieldReportDraft = {
   projectId: string;
   pillar: (typeof pillarEnum.enumValues)[number];
   entryType: (typeof entryTypeEnum.enumValues)[number];
-  dateOfEntry: string;
+  entryDate: Date | null;
+  entryTime: string;
   locationId: string;
   peopleServed: number | null;
   hours: number | null;
@@ -57,7 +59,8 @@ const emptyDraft = (): FieldReportDraft => ({
   projectId: '',
   pillar: 'education',
   entryType: 'visit',
-  dateOfEntry: '',
+  entryDate: null,
+  entryTime: '',
   locationId: '',
   peopleServed: null,
   hours: null,
@@ -67,10 +70,27 @@ const emptyDraft = (): FieldReportDraft => ({
   employeeIds: [],
 });
 
-function dateInput(value: Date | null): string {
+function entryTimeInput(value: Date | null): string {
   if (!value) return '';
   const local = new Date(value.getTime() - value.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(0, 16);
+  return local.toISOString().slice(11, 16);
+}
+
+function entryTimestamp(
+  date: Date | null,
+  time: string,
+  original: Date | null
+): Date | null {
+  if (!date) return null;
+  if (
+    date.toDateString() === original?.toDateString() &&
+    time === entryTimeInput(original)
+  )
+    return original;
+
+  const timestamp = new Date(date);
+  timestamp.setHours(Number(time.slice(0, 2)), Number(time.slice(3, 5)), 0, 0);
+  return timestamp;
 }
 
 @Component({
@@ -82,6 +102,7 @@ function dateInput(value: Date | null): string {
     FormField,
     MatDialogModule,
     MatButtonModule,
+    MatDatepickerModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
@@ -147,7 +168,11 @@ export class FieldReportsAdminPage {
   protected readonly entryTypes = entryTypeEnum.enumValues;
   protected readonly reviewStatuses = reviewstatusEnum.enumValues;
   protected readonly draft = signal<FieldReportDraft>(emptyDraft());
-  protected readonly reportForm = form(this.draft);
+  protected readonly reportForm = form(this.draft, fields => {
+    required(fields.entryTime, {
+      when: ({ valueOf }) => valueOf(fields.entryDate) !== null,
+    });
+  });
   protected readonly selected = signal<FieldReportRecord | undefined>(
     undefined
   );
@@ -175,7 +200,8 @@ export class FieldReportsAdminPage {
       projectId: report.projectId,
       pillar: report.pillar,
       entryType: report.entryType,
-      dateOfEntry: dateInput(report.dateOfEntry),
+      entryDate: report.dateOfEntry,
+      entryTime: entryTimeInput(report.dateOfEntry),
       locationId: report.locationId,
       peopleServed: report.peopleServed,
       hours: report.hours,
@@ -193,7 +219,7 @@ export class FieldReportsAdminPage {
       this.dialog
         .open<AdminRecordDialog, NewRecord, string>(AdminRecordDialog, {
           data: kind,
-          width: '34rem',
+          width: kind === 'location' ? '44rem' : '34rem',
         })
         .afterClosed()
     );
@@ -216,9 +242,9 @@ export class FieldReportsAdminPage {
   }
 
   protected async save(): Promise<void> {
-    const draft = this.draft();
+    const { entryDate, entryTime, ...draft } = this.draft();
     const report = this.selected();
-    if (!report || this.saving()) return;
+    if (!report || this.saving() || this.reportForm().invalid()) return;
     if (!draft.projectId || !draft.locationId) {
       this.saveError.set('Choose a project and location.');
       return;
@@ -228,12 +254,7 @@ export class FieldReportsAdminPage {
     if (this.editorRef) this.editorRef.disableClose = true;
     const data = {
       ...draft,
-      dateOfEntry:
-        draft.dateOfEntry === dateInput(report.dateOfEntry)
-          ? report.dateOfEntry
-          : draft.dateOfEntry
-            ? new Date(draft.dateOfEntry)
-            : null,
+      dateOfEntry: entryTimestamp(entryDate, entryTime, report.dateOfEntry),
       reviewStatus:
         draft.reviewStatus === report.reviewStatus
           ? undefined

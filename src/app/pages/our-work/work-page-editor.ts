@@ -7,6 +7,7 @@ import {
 } from '../../../shared/work-page-content';
 import { AuthService } from '../../services/auth/auth.service';
 import { fetchResult } from '../../services/fetchResult/fetchResult';
+import { uploadImage } from '../../services/file/image-upload';
 import { trpcResult } from '../../services/trpcResult/trpcResult';
 import { trpcResource } from '../../signals/trpcResource/trpcResource';
 import { TRPC_CLIENT } from '../../utils/trpc.client';
@@ -91,47 +92,23 @@ export function createWorkPageEditor(route: () => WorkPageRoute | undefined) {
     const file = event.target.files?.item(0);
     event.target.value = '';
     if (!file) return;
-    if (
-      !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
-      file.size > 5_000_000
-    ) {
-      error.set('Choose a JPG, PNG, or WebP image up to 5 MB.');
-      return;
-    }
-
     const activeRoute = route();
     uploading.set(true);
     uploadingFileName.set(file.name);
     error.set('');
     try {
-      const token = await auth.accessToken();
-      if (!token) {
-        error.set('Sign in again to upload an image.');
+      const result = await uploadImage(auth, file);
+      if (!editing() || route() !== activeRoute) return;
+      if (!result.ok) {
+        error.set(result.error);
         return;
       }
 
-      const body = new FormData();
-      body.append('file', file);
-      const result = await fetchResult('/api/files', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body,
-      });
-      if (!result.ok) throw new Error('Upload failed');
-      const parsed = z
-        .uuid()
-        .safeParse((await result.value.text()).trim().replace(/^"|"$/g, ''));
-      if (!parsed.success) throw new Error('Invalid image key');
-      if (editing() && route() === activeRoute) {
-        uploadedFileNames.update(names => ({
-          ...names,
-          [parsed.data]: file.name,
-        }));
-        onUploaded(parsed.data);
-      }
-    } catch {
-      if (route() === activeRoute)
-        error.set('Could not upload the image. Please try again.');
+      uploadedFileNames.update(names => ({
+        ...names,
+        [result.value]: file.name,
+      }));
+      onUploaded(result.value);
     } finally {
       uploading.set(false);
       uploadingFileName.set('');

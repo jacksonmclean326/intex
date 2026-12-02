@@ -272,11 +272,6 @@
   grid-template-columns: minmax(0, 1fr);
 }
 
-.story__quote-wrap {
-  padding-left: 44px;
-  border-left: 6px solid #0870c6;
-}
-
 .story__quote {
   margin: 0;
 
@@ -515,11 +510,6 @@
   .story {
     width: min(100% - 32px, 440px);
     gap: 22px;
-  }
-
-  .story__quote-wrap {
-    padding-left: 22px;
-    border-left-width: 4px;
   }
 
   .story__quote p {

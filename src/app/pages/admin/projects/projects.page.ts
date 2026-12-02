@@ -169,7 +169,7 @@ export class ProjectsAdminPage {
       this.dialog
         .open<AdminRecordDialog, NewRecord, string>(AdminRecordDialog, {
           data: kind,
-          width: '34rem',
+          width: kind === 'location' ? '44rem' : '34rem',
         })
         .afterClosed()
     );

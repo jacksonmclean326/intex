@@ -15,12 +15,8 @@ import {
   type HomePageContent,
 } from '../../../shared/home-page';
 import { AuthService } from '../../services/auth/auth.service';
-import { fetchResult } from '../../services/fetchResult/fetchResult';
+import { uploadImage } from '../../services/file/image-upload';
 import { trpcResult } from '../../services/trpcResult/trpcResult';
-
-const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const PHOTO_SOURCE_LIMIT = 20_000_000;
-const PHOTO_UPLOAD_LIMIT = 5_000_000;
 
 type HeroPhotoDrag = {
   pointerId: number;
@@ -300,38 +296,17 @@ export class HomePage {
     const file = event.target.files?.item(0);
     event.target.value = '';
     if (!file) return;
-    if (!PHOTO_TYPES.includes(file.type) || file.size > PHOTO_SOURCE_LIMIT) {
-      this.error.set('Choose a JPG, PNG, or WebP photo up to 20 MB.');
-      return;
-    }
-
     this.uploading.set(true);
     this.uploadingFileName.set(file.name);
     this.error.set('');
     try {
-      const token = await this.auth.accessToken();
-      if (!token) {
-        this.error.set('Sign in again to upload an image.');
+      const result = await uploadImage(this.auth, file);
+      if (!result.ok) {
+        this.error.set(result.error);
         return;
       }
-
-      const photo = await this.preparePhoto(file);
-      if (!photo || photo.size > PHOTO_UPLOAD_LIMIT) {
-        this.error.set('This photo could not be resized. Try a smaller photo.');
-        return;
-      }
-      const body = new FormData();
-      body.append('file', photo, file.name);
-      const result = await fetchResult('/api/files', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body,
-      });
-      if (!result.ok) throw new Error('Homepage photo upload failed');
-      const rawKey = (await result.value.text()).trim().replace(/^"|"$/g, '');
-      const parsed = homePageContentSchema.shape[target].safeParse(rawKey);
-      if (!parsed.success) throw new Error('Invalid image key');
-      this.draft.update(content => ({ ...content, [target]: parsed.data }));
+      const key = result.value;
+      this.draft.update(content => ({ ...content, [target]: key }));
       if (target === 'heroPhotoKey') this.resetHeroPhotoCrop();
       const altTarget = target === 'photoKey' ? 'photoAlt' : 'heroPhotoAlt';
       if (!this.draft()[altTarget].trim()) {
@@ -345,32 +320,11 @@ export class HomePage {
       }
       this.uploadedPhotoNames.update(names => ({
         ...names,
-        [rawKey]: file.name,
+        [key]: file.name,
       }));
-    } catch {
-      this.error.set('Could not upload the image. Please try again.');
     } finally {
       this.uploading.set(false);
       this.uploadingFileName.set('');
-    }
-  }
-
-  private async preparePhoto(file: File): Promise<Blob | null> {
-    if (file.size <= PHOTO_UPLOAD_LIMIT) return file;
-    const bitmap = await createImageBitmap(file);
-    try {
-      const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      const context = canvas.getContext('2d');
-      if (!context) return null;
-      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      return await new Promise<Blob | null>(resolve => {
-        canvas.toBlob(resolve, 'image/webp', 0.85);
-      });
-    } finally {
-      bitmap.close();
     }
   }
 }

@@ -5,7 +5,7 @@ import { TRPC_CLIENT } from '../../utils/trpc.client';
 import { trpcResource } from '../../signals/trpcResource/trpcResource';
 import { AuthService } from '../../services/auth/auth.service';
 import { trpcResult } from '../../services/trpcResult/trpcResult';
-import { fetchResult } from '../../services/fetchResult/fetchResult';
+import { uploadImage } from '../../services/file/image-upload';
 import {
   ABOUT_PAGE_CONTENT_ORDER,
   AboutPageContent,
@@ -14,10 +14,6 @@ import {
 } from '../../../shared/about-page';
 
 type PhotoTarget = number | 'team';
-
-const PHOTO_TYPES = ['image/jpeg', 'image/png', 'image/webp'];
-const PHOTO_UPLOAD_LIMIT = 5_000_000;
-const PHOTO_SOURCE_LIMIT = 20_000_000;
 
 @Component({
   selector: 'app-about',
@@ -142,58 +138,16 @@ export class AboutPage {
     input.value = '';
     if (!file) return;
     this.uploadError.set(undefined);
-    if (!PHOTO_TYPES.includes(file.type)) {
-      this.uploadError.set({
-        target,
-        message: 'Choose a JPG, PNG, or WebP photo.',
-      });
-      return;
-    }
-    if (file.size > PHOTO_SOURCE_LIMIT) {
-      this.uploadError.set({ target, message: 'Choose a photo up to 20 MB.' });
-      return;
-    }
 
     this.uploading.set({ target, fileName: file.name });
     try {
-      const token = await this.auth.accessToken();
-      if (!token) {
-        this.uploadError.set({
-          target,
-          message: 'Sign in again to upload a photo.',
-        });
-        return;
-      }
-
-      const photo = await this.preparePhoto(file);
-      if (!photo || photo.size > PHOTO_UPLOAD_LIMIT) {
-        this.uploadError.set({
-          target,
-          message: 'This photo could not be resized. Try a smaller photo.',
-        });
-        return;
-      }
-      const body = new FormData();
-      body.append('file', photo, file.name);
-      const result = await fetchResult('/api/files', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body,
-      });
+      const result = await uploadImage(this.auth, file);
       if (!result.ok) {
-        const code =
-          result.error.kind === 'http' ? result.error.code : undefined;
-        const message =
-          code === 401 || code === 403
-            ? 'Your session could not be verified. Sign in again to upload a photo.'
-            : code === 413
-              ? 'The server could not accept a photo this large. Try a smaller photo.'
-              : 'Could not upload the photo. Please try again.';
-        this.uploadError.set({ target, message });
+        this.uploadError.set({ target, message: result.error });
         return;
       }
 
-      const key = (await result.value.text()).trim().replace(/^"|"$/g, '');
+      const key = result.value;
       this.photoFileNames.update(names => new Map(names).set(key, file.name));
       this.draft.update(content =>
         target === 'team'
@@ -205,32 +159,8 @@ export class AboutPage {
               ),
             }
       );
-    } catch {
-      this.uploadError.set({
-        target,
-        message: 'Could not upload the photo. Please try again.',
-      });
     } finally {
       this.uploading.set(undefined);
-    }
-  }
-
-  private async preparePhoto(file: File): Promise<Blob | null> {
-    if (file.size <= PHOTO_UPLOAD_LIMIT) return file;
-    const bitmap = await createImageBitmap(file);
-    try {
-      const scale = Math.min(1, 2400 / Math.max(bitmap.width, bitmap.height));
-      const canvas = document.createElement('canvas');
-      canvas.width = Math.max(1, Math.round(bitmap.width * scale));
-      canvas.height = Math.max(1, Math.round(bitmap.height * scale));
-      const context = canvas.getContext('2d');
-      if (!context) return null;
-      context.drawImage(bitmap, 0, 0, canvas.width, canvas.height);
-      return await new Promise<Blob | null>(resolve => {
-        canvas.toBlob(resolve, 'image/webp', 0.85);
-      });
-    } finally {
-      bitmap.close();
     }
   }
 

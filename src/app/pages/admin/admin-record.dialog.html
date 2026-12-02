@@ -19,6 +19,11 @@
         ><mat-label>Address</mat-label
         ><input matInput [formField]="locationForm.address"
       /></mat-form-field>
+      <app-location-map
+        class="wide"
+        [latitude]="locationForm.latitude().value()"
+        [longitude]="locationForm.longitude().value()"
+        (pinPlaced)="placePin($event)" />
       <mat-form-field appearance="outline"
         ><mat-label>Latitude</mat-label
         ><input

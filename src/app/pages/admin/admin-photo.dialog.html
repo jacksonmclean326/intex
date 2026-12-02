@@ -16,6 +16,7 @@
       [accept]="accept"
       [disabled]="uploading()"
       (change)="selectFile($event)" />
+    <p>JPG, PNG, or WebP, up to 10 MB.</p>
     @if (file(); as selected) {
       <p>{{ selected.name }}</p>
     }
@@ -44,10 +45,18 @@
     /></mat-form-field>
     <mat-checkbox [formField]="fields.consentGiven">Consent given</mat-checkbox>
     @if (fields.consentGiven().value()) {
-      <mat-form-field appearance="outline"
-        ><mat-label>Consent date</mat-label
-        ><input matInput type="date" [formField]="fields.consentDate"
-      /></mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Consent date</mat-label>
+        <input
+          matInput
+          [matDatepicker]="consentCalendar"
+          [formField]="fields.consentDate" />
+        <mat-datepicker-toggle matIconSuffix [for]="consentCalendar" />
+        <mat-datepicker #consentCalendar />
+        <mat-error
+          >Enter a valid date or select one from the calendar.</mat-error
+        >
+      </mat-form-field>
     }
   </div>
   @if (original && !file()) {

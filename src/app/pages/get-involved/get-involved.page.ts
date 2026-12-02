@@ -34,7 +34,7 @@ import {
   parseGetInvolvedPageContent,
   type GetInvolvedPageContent,
 } from '../../../shared/get-involved-page';
-import { fetchResult } from '../../services/fetchResult/fetchResult';
+import { uploadImage } from '../../services/file/image-upload';
 import { trpcResult } from '../../services/trpcResult/trpcResult';
 import { AuthService } from '../../services/auth/auth.service';
 import { trpcResource } from '../../signals/trpcResource/trpcResource';
@@ -197,46 +197,24 @@ export class GetInvolvedPage {
     const file = event.target.files?.item(0);
     event.target.value = '';
     if (!file) return;
-    if (
-      !['image/jpeg', 'image/png', 'image/webp'].includes(file.type) ||
-      file.size > 5_000_000
-    ) {
-      this.error.set('Choose a JPG, PNG, or WebP image up to 5 MB.');
-      return;
-    }
     this.uploading.set(true);
     this.uploadingFileName.set(file.name);
     this.error.set('');
     try {
-      const token = await this.auth.accessToken();
-      if (!token) {
-        this.error.set('Sign in again to upload an image.');
+      const result = await uploadImage(this.auth, file);
+      if (!result.ok) {
+        this.error.set(result.error);
         return;
       }
-      const body = new FormData();
-      body.append('file', file);
-      const result = await fetchResult('/api/files', {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body,
-      });
-      if (!result.ok) throw new Error('Upload failed');
-      const key = (await result.value.text()).trim().replace(/^"|"$/g, '');
-      const parsed =
-        getInvolvedPageContentSchema.shape.options.shape[
-          type
-        ].shape.photoKey.safeParse(key);
-      if (!parsed.success) throw new Error('Invalid image key');
+      const key = result.value;
       this.draft.update(content => ({
         ...content,
         options: {
           ...content.options,
-          [type]: { ...content.options[type], photoKey: parsed.data },
+          [type]: { ...content.options[type], photoKey: key },
         },
       }));
       this.uploadedPhotoNames.update(names => ({ ...names, [key]: file.name }));
-    } catch {
-      this.error.set('Could not upload the image. Please try again.');
     } finally {
       this.uploading.set(false);
       this.uploadingFileName.set('');

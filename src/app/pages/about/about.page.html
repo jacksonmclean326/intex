@@ -61,7 +61,7 @@
           [formField]="aboutForm.aboutUs"></textarea>
         <label for="who-we-are-title">Who we are heading</label>
         <input id="who-we-are-title" [formField]="aboutForm.whoWeAreTitle" />
-        <p>Upload a JPG, PNG, or WebP photo (up to 20 MB).</p>
+        <p>Upload a JPG, PNG, or WebP photo (up to 10 MB).</p>
         <div class="photo-picker">
           <input
             #teamPhoto
@@ -159,7 +159,7 @@
                   rows="5"
                   [formField]="founderFields.bio"></textarea>
               }
-              <p>Upload a JPG, PNG, or WebP photo (up to 20 MB).</p>
+              <p>Upload a JPG, PNG, or WebP photo (up to 10 MB).</p>
               @if (founder.imageKey) {
                 <img
                   class="editor-image-preview"
