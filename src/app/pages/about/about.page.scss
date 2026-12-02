@@ -1,0 +1,139 @@
+.about-page {
+  width: min(100% - 2rem, 68rem);
+  margin: 0 auto;
+  padding: clamp(2rem, 6vw, 5rem) 0;
+}
+
+.editor-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem;
+  margin-bottom: 2rem;
+  padding: 1rem;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 0.75rem;
+  background: var(--mat-sys-surface-container-low);
+}
+
+.editor-bar p {
+  flex: 1;
+  margin: 0;
+}
+
+.about-content {
+  display: grid;
+  gap: clamp(2rem, 6vw, 4rem);
+}
+
+.about-content header {
+  max-width: 48rem;
+}
+
+.about-content h1 {
+  margin: 0;
+  font-size: clamp(2.5rem, 7vw, 5rem);
+  line-height: 1.05;
+}
+
+.eyebrow {
+  margin: 0 0 0.65rem;
+  color: var(--mat-sys-primary);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.12em;
+  text-transform: uppercase;
+}
+
+.story {
+  display: grid;
+  grid-template-columns: minmax(12rem, 0.8fr) minmax(0, 1.2fr);
+  gap: 2rem;
+  padding-top: 1.25rem;
+  border-top: 1px solid var(--mat-sys-outline-variant);
+}
+
+.story h2,
+.founders h2 {
+  margin: 0;
+  font-size: clamp(1.5rem, 3vw, 2.2rem);
+}
+
+.story p {
+  margin: 0;
+  line-height: 1.8;
+  white-space: pre-line;
+}
+
+.founders {
+  display: grid;
+  gap: 1.5rem;
+}
+
+.founder-list {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 1.5rem;
+}
+
+.founder img {
+  display: block;
+  width: min(100%, 22rem);
+  aspect-ratio: 4 / 5;
+  object-fit: cover;
+  background: var(--mat-sys-surface-container);
+}
+
+.founder h3 {
+  margin: 0.75rem 0 0;
+  font-size: 1.4rem;
+}
+
+.editor {
+  max-width: 52rem;
+  margin: 0 auto;
+}
+
+.editor form {
+  display: grid;
+  gap: 0.75rem;
+  margin-top: 1.5rem;
+}
+
+.editor textarea {
+  width: 100%;
+  min-height: 2.75rem;
+  padding: 0.75rem;
+  border: 1px solid var(--mat-sys-outline);
+  border-radius: 0.4rem;
+  background: var(--mat-sys-surface);
+  color: var(--mat-sys-on-surface);
+  font: inherit;
+}
+
+.editor fieldset,
+.founder-edit {
+  display: grid;
+  gap: 0.75rem;
+  min-width: 0;
+  margin: 0;
+  padding: 1rem;
+  border: 1px solid var(--mat-sys-outline-variant);
+  border-radius: 0.75rem;
+}
+
+.founder-edit h2,
+.founder-edit p {
+  margin: 0;
+}
+
+.error {
+  color: var(--mat-sys-error);
+}
+
+@media (max-width: 42rem) {
+  .story,
+  .founder-list {
+    grid-template-columns: 1fr;
+  }
+}

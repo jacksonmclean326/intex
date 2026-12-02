@@ -1,0 +1,167 @@
+<main class="about-page">
+  @if (canEdit()) {
+    <section class="editor-bar" aria-label="About page editing">
+      @if (!editing()) {
+        <p>Keep the About page up to date.</p>
+        <button mat-flat-button type="button" (click)="startEditing()">
+          Edit page
+        </button>
+      } @else {
+        <p>{{ preview() ? 'Previewing changes' : 'Editing About page' }}</p>
+        @if (!preview()) {
+          <button mat-button type="button" (click)="preview.set(true)">
+            Preview
+          </button>
+          <button mat-button type="button" (click)="cancelEditing()">
+            Cancel
+          </button>
+        } @else {
+          <button mat-button type="button" (click)="preview.set(false)">
+            Back to editing
+          </button>
+        }
+        <button
+          mat-flat-button
+          type="button"
+          [disabled]="saving() || uploading() !== undefined"
+          (click)="save()">
+          {{ saving() ? 'Saving…' : 'Save changes' }}
+        </button>
+      }
+    </section>
+  }
+
+  @if (editing() && !preview()) {
+    <section class="editor" aria-labelledby="editor-heading">
+      <h1 id="editor-heading">Edit About page</h1>
+      <form>
+        <label for="history">History</label>
+        <textarea
+          id="history"
+          rows="6"
+          [formField]="aboutForm.history"></textarea>
+
+        <label for="programs">Programs</label>
+        <textarea
+          id="programs"
+          rows="6"
+          [formField]="aboutForm.programs"></textarea>
+
+        <label for="impact">Impact</label>
+        <textarea
+          id="impact"
+          rows="5"
+          [formField]="aboutForm.impact"></textarea>
+
+        <label for="leadership">Board and leadership</label>
+        <textarea
+          id="leadership"
+          rows="5"
+          [formField]="aboutForm.leadership"></textarea>
+
+        <label for="legal-status">Legal status</label>
+        <textarea
+          id="legal-status"
+          rows="4"
+          [formField]="aboutForm.legalStatus"></textarea>
+
+        <label for="partners">Current partners</label>
+        <textarea
+          id="partners"
+          rows="4"
+          [formField]="aboutForm.partners"></textarea>
+
+        <fieldset>
+          <legend>Founders</legend>
+          @for (founder of draft().founders; track $index; let i = $index) {
+            <div class="founder-edit">
+              @if (aboutForm.founders[i]; as founderFields) {
+                <label [for]="'founder-name-' + i">Name</label>
+                <input
+                  [id]="'founder-name-' + i"
+                  [formField]="founderFields.name" />
+              }
+              <p>Upload a JPG, PNG, or WebP photo (up to 5 MB).</p>
+              <input
+                type="file"
+                accept="image/jpeg,image/png,image/webp"
+                [attr.aria-label]="'Upload photo for ' + founder.name"
+                [disabled]="uploading() !== undefined"
+                (change)="uploadImage(i, $event)" />
+              @if (uploading() === i) {
+                <p role="status">Uploading…</p>
+              }
+            </div>
+          }
+        </fieldset>
+        @if (error()) {
+          <p class="error" role="alert">{{ error() }}</p>
+        }
+      </form>
+    </section>
+  } @else if (contentForDisplay(); as page) {
+    <article class="about-content">
+      <header>
+        <p class="eyebrow">Who we are</p>
+        <h1>About Solomon Rise &amp; Care</h1>
+      </header>
+
+      <section class="story">
+        <h2>Our history</h2>
+        <p>{{ page.history }}</p>
+      </section>
+
+      <section class="story">
+        <h2>Our work</h2>
+        <p>{{ page.programs }}</p>
+      </section>
+
+      <section class="story">
+        <h2>Our impact</h2>
+        <p>{{ page.impact }}</p>
+      </section>
+
+      <section class="founders" aria-labelledby="founders-title">
+        <div>
+          <p class="eyebrow">The people behind the work</p>
+          <h2 id="founders-title">Meet our founders</h2>
+        </div>
+        <div class="founder-list">
+          @for (founder of page.founders; track $index) {
+            <article class="founder">
+              <img
+                [src]="
+                  founder.imageKey
+                    ? imageUrl(founder.imageKey)
+                    : '/api/files/unavailable'
+                "
+                [alt]="founder.name" />
+              <h3>{{ founder.name }}</h3>
+            </article>
+          }
+        </div>
+      </section>
+
+      @if (page.leadership.trim()) {
+        <section class="story">
+          <h2>Board and leadership</h2>
+          <p>{{ page.leadership }}</p>
+        </section>
+      }
+      @if (page.legalStatus.trim()) {
+        <section class="story">
+          <h2>Legal status</h2>
+          <p>{{ page.legalStatus }}</p>
+        </section>
+      }
+      <section class="story">
+        <h2>Current partners</h2>
+        <p>{{ page.partners }}</p>
+      </section>
+    </article>
+  } @else if (pageResource.isLoading()) {
+    <p role="status">Loading About page…</p>
+  } @else {
+    <p>About page content is unavailable.</p>
+  }
+</main>
