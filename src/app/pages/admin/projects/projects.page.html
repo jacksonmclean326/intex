@@ -170,7 +170,7 @@
           [formField]="projectForm.description"></textarea>
       </mat-form-field>
     </div>
-    <app-admin-photos [(photos)]="photos" />
+    <app-admin-photos [(photos)]="photos" [maxPhotos]="1" />
     @if (saveError()) {
       <p class="error" role="alert">{{ saveError() }}</p>
     }

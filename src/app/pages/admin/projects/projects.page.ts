@@ -177,6 +177,10 @@ export class ProjectsAdminPage {
       this.saveError.set('Choose a project location.');
       return;
     }
+    if (data.photoFileKeys.length !== 1) {
+      this.saveError.set('Choose one project thumbnail.');
+      return;
+    }
     this.saving.set(true);
     this.saveError.set('');
     if (this.editorRef) this.editorRef.disableClose = true;

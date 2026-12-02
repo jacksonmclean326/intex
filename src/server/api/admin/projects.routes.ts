@@ -9,7 +9,6 @@ import { pillarEnum } from '../../../db/schema/enum';
 import {
   benefittedEmployeeTable,
   projectEmployeeTable,
-  projectPhotoTable,
   projectTable,
 } from '../../../db/schema/project';
 import { authorizedProcedure, router } from '../trpc';
@@ -20,7 +19,7 @@ const projectInput = z.object({
   description: z.string().trim().min(1),
   locationId: z.uuid(),
   employeeIds: z.array(z.uuid()),
-  photoFileKeys: z.array(z.uuid()),
+  photoFileKeys: z.array(z.uuid()).length(1),
   photoChanges: z.array(adminPhotoSchema),
 });
 
@@ -61,13 +60,13 @@ export const projectsAdminRouter = router({
         ),
       db
         .select({
-          projectId: projectPhotoTable.projectId,
+          projectId: projectTable.id,
           ...adminPhotoSelection,
         })
-        .from(projectPhotoTable)
+        .from(projectTable)
         .innerJoin(
           photoTable,
-          eq(projectPhotoTable.photoFileKey, photoTable.fileKey)
+          eq(projectTable.thumbnailFileKey, photoTable.fileKey)
         ),
     ]);
 
@@ -88,6 +87,14 @@ export const projectsAdminRouter = router({
   }),
   create: admin.input(projectInput).mutation(async ({ input }) => {
     return db.transaction(async tx => {
+      const thumbnailFileKey = input.photoFileKeys[0];
+      if (!thumbnailFileKey) {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: 'Choose a project thumbnail.',
+        });
+      }
+      await savePhotoChanges(tx, input.photoFileKeys, input.photoChanges);
       const [project] = await tx
         .insert(projectTable)
         .values({
@@ -95,6 +102,7 @@ export const projectsAdminRouter = router({
           pillar: input.pillar,
           description: input.description,
           locationId: input.locationId,
+          thumbnailFileKey,
         })
         .returning({ id: projectTable.id });
       if (!project) {
@@ -111,15 +119,6 @@ export const projectsAdminRouter = router({
           }))
         );
       }
-      await savePhotoChanges(tx, input.photoFileKeys, input.photoChanges);
-      if (input.photoFileKeys.length > 0) {
-        await tx.insert(projectPhotoTable).values(
-          input.photoFileKeys.map(photoFileKey => ({
-            photoFileKey,
-            projectId: project.id,
-          }))
-        );
-      }
       return project;
     });
   }),
@@ -127,6 +126,32 @@ export const projectsAdminRouter = router({
     .input(z.object({ id: z.uuid(), data: projectInput }))
     .mutation(async ({ input }) => {
       return db.transaction(async tx => {
+        const [currentProject] = await tx
+          .select({
+            id: projectTable.id,
+            thumbnailFileKey: projectTable.thumbnailFileKey,
+          })
+          .from(projectTable)
+          .where(eq(projectTable.id, input.id));
+        if (!currentProject) {
+          throw new TRPCError({
+            code: 'NOT_FOUND',
+            message: 'Project not found.',
+          });
+        }
+        const thumbnailFileKey = input.data.photoFileKeys[0];
+        if (!thumbnailFileKey) {
+          throw new TRPCError({
+            code: 'BAD_REQUEST',
+            message: 'Choose a project thumbnail.',
+          });
+        }
+        await savePhotoChanges(
+          tx,
+          input.data.photoFileKeys,
+          input.data.photoChanges,
+          [currentProject.thumbnailFileKey]
+        );
         const [project] = await tx
           .update(projectTable)
           .set({
@@ -134,6 +159,7 @@ export const projectsAdminRouter = router({
             pillar: input.data.pillar,
             description: input.data.description,
             locationId: input.data.locationId,
+            thumbnailFileKey,
           })
           .where(eq(projectTable.id, input.id))
           .returning({ id: projectTable.id });
@@ -146,31 +172,10 @@ export const projectsAdminRouter = router({
         await tx
           .delete(projectEmployeeTable)
           .where(eq(projectEmployeeTable.projectId, project.id));
-        const linkedPhotos = await tx
-          .select({ fileKey: projectPhotoTable.photoFileKey })
-          .from(projectPhotoTable)
-          .where(eq(projectPhotoTable.projectId, project.id));
-        await savePhotoChanges(
-          tx,
-          input.data.photoFileKeys,
-          input.data.photoChanges,
-          linkedPhotos.map(photo => photo.fileKey)
-        );
-        await tx
-          .delete(projectPhotoTable)
-          .where(eq(projectPhotoTable.projectId, project.id));
         if (input.data.employeeIds.length > 0) {
           await tx.insert(projectEmployeeTable).values(
             input.data.employeeIds.map(employeeId => ({
               employeeId,
-              projectId: project.id,
-            }))
-          );
-        }
-        if (input.data.photoFileKeys.length > 0) {
-          await tx.insert(projectPhotoTable).values(
-            input.data.photoFileKeys.map(photoFileKey => ({
-              photoFileKey,
               projectId: project.id,
             }))
           );

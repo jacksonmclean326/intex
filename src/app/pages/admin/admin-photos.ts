@@ -3,6 +3,7 @@ import {
   computed,
   effect,
   inject,
+  input,
   model,
   signal,
 } from '@angular/core';
@@ -211,9 +212,12 @@ class AdminPhotoDialog {
     <section aria-label="Photos">
       <div class="admin-photo-heading">
         <h3>Photos</h3>
-        <button mat-stroked-button type="button" (click)="edit()">
-          New photo
-        </button>
+        @let maximum = maxPhotos();
+        @if (maximum === undefined || photos().length < maximum) {
+          <button mat-stroked-button type="button" (click)="edit()">
+            New photo
+          </button>
+        }
       </div>
       @if (photos().length) {
         <ul class="admin-photo-list">
@@ -254,9 +258,14 @@ class AdminPhotoDialog {
 export class AdminPhotos {
   private readonly dialog = inject(MatDialog);
   readonly photos = model.required<PhotoDraft[]>();
+  readonly maxPhotos = input<number | undefined>();
   protected readonly photoUrl = photoUrl;
 
   protected async edit(photo?: AdminPhoto): Promise<void> {
+    const maximum = this.maxPhotos();
+    if (!photo && maximum !== undefined && this.photos().length >= maximum) {
+      return;
+    }
     const updated = await firstValueFrom(
       this.dialog
         .open<AdminPhotoDialog, AdminPhoto | null, AdminPhoto>(

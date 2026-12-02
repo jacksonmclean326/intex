@@ -12,7 +12,6 @@ import {
   fieldEntryPhotoTable,
   fieldEntryTable,
   projectEmployeeTable,
-  projectPhotoTable,
   projectTable,
 } from '../schema/project';
 import { userTable } from '../schema/user';
@@ -21,7 +20,7 @@ export async function deleteAll(connection: Pick<typeof db, 'execute'>) {
   await connection.execute(sql`
     TRUNCATE TABLE
       ${fieldEntryEmployeeTable}, ${fieldEntryPhotoTable}, ${fieldEntryTable},
-      ${projectEmployeeTable}, ${projectPhotoTable}, ${projectTable},
+      ${projectEmployeeTable}, ${projectTable},
       ${benefittedEmployeeTable}, ${inquiryTable}, ${locationTable},
       ${pageTable}, ${photoTable}, ${userTable}
   `);

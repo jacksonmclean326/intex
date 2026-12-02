@@ -4,7 +4,7 @@ import { resolve } from 'node:path';
 import db from '..';
 import { FileClientProvider } from '../../server/clients/providers/file.pvdr';
 import { locationTable, pageTable, photoTable } from '../schema/core';
-import { projectPhotoTable, projectTable } from '../schema/project';
+import { projectTable } from '../schema/project';
 import { projects, sitePages } from './site-fixtures';
 
 type ReadPhoto = (filename: string) => Promise<Uint8Array>;
@@ -29,25 +29,8 @@ export async function insertInitialSiteRecords(
     .values(locations)
     .onConflictDoNothing({ target: locationTable.id });
 
-  const insertedProjects = await tx
-    .insert(projectTable)
-    .values(
-      projects.map(({ id, name, pillar, description, location }) => ({
-        id,
-        name,
-        pillar,
-        description,
-        locationId: location.id,
-      }))
-    )
-    .onConflictDoNothing({ target: projectTable.id })
-    .returning({ id: projectTable.id });
-  if (insertedProjects.length === 0) return;
-
-  const insertedIds = new Set(insertedProjects.map(project => project.id));
-  const newProjects = projects.filter(project => insertedIds.has(project.id));
   const photos = [
-    ...new Map(newProjects.map(({ photo }) => [photo.fileKey, photo])).values(),
+    ...new Map(projects.map(({ photo }) => [photo.fileKey, photo])).values(),
   ];
   const insertedPhotos = await tx
     .insert(photoTable)
@@ -88,12 +71,19 @@ export async function insertInitialSiteRecords(
     }
   }
 
-  await tx.insert(projectPhotoTable).values(
-    newProjects.map(({ id, photo }) => ({
-      projectId: id,
-      photoFileKey: photo.fileKey,
-    }))
-  );
+  await tx
+    .insert(projectTable)
+    .values(
+      projects.map(({ id, name, pillar, description, location, photo }) => ({
+        id,
+        name,
+        pillar,
+        description,
+        locationId: location.id,
+        thumbnailFileKey: photo.fileKey,
+      }))
+    )
+    .onConflictDoNothing({ target: projectTable.id });
 }
 
 export function seedInitialSite(): Promise<void> {
