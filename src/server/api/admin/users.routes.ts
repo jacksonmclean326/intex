@@ -5,7 +5,7 @@ import {
   CognitoIdentityProviderClient,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { randomUUID } from 'node:crypto';
-import { eq } from 'drizzle-orm';
+import { and, eq, ne } from 'drizzle-orm';
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 import db from '../../../db';
@@ -63,7 +63,19 @@ export const usersAdminRouter = router({
       .from(userTable);
   }),
   create: admin.input(userInput).mutation(async ({ input }) => {
+    const [emailInUse] = await db
+      .select({ id: userTable.id })
+      .from(userTable)
+      .where(eq(userTable.email, input.email));
+    if (emailInUse) {
+      throw new TRPCError({
+        code: 'CONFLICT',
+        message: 'A user with this email already exists.',
+      });
+    }
+
     let cognitoSub: string = randomUUID();
+    let cognitoUserCreated = false;
     if (getAuthMode() === 'cognito') {
       const { userPoolId } = cognitoConfig();
       const response = await cognitoClient().send(
@@ -88,26 +100,50 @@ export const usersAdminRouter = router({
         });
       }
       cognitoSub = sub;
+      cognitoUserCreated = true;
     }
 
-    const [created] = await db
-      .insert(userTable)
-      .values({
-        ...input,
-        cognitoSub,
-      })
-      .returning({
-        id: userTable.id,
-        cognitoSub: userTable.cognitoSub,
-        firstName: userTable.firstName,
-        lastName: userTable.lastName,
-        email: userTable.email,
-        roles: userTable.roles,
-        permissions: userTable.permissions,
-        lastLogin: userTable.lastLogin,
-        createdAt: userTable.createdAt,
-      });
-    return created;
+    try {
+      const [created] = await db
+        .insert(userTable)
+        .values({
+          ...input,
+          cognitoSub,
+        })
+        .returning({
+          id: userTable.id,
+          cognitoSub: userTable.cognitoSub,
+          firstName: userTable.firstName,
+          lastName: userTable.lastName,
+          email: userTable.email,
+          roles: userTable.roles,
+          permissions: userTable.permissions,
+          lastLogin: userTable.lastLogin,
+          createdAt: userTable.createdAt,
+        });
+      if (!created) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'User was not created.',
+        });
+      }
+      return created;
+    } catch (error) {
+      if (cognitoUserCreated) {
+        try {
+          const { userPoolId } = cognitoConfig();
+          await cognitoClient().send(
+            new AdminDeleteUserCommand({
+              UserPoolId: userPoolId,
+              Username: cognitoSub,
+            })
+          );
+        } catch {
+          // Preserve the database error if remote cleanup cannot complete.
+        }
+      }
+      throw error;
+    }
   }),
   update: admin
     .input(z.object({ id: z.uuid(), data: userInput }))
@@ -118,6 +154,19 @@ export const usersAdminRouter = router({
         .where(eq(userTable.id, input.id));
       if (!existing) {
         throw new TRPCError({ code: 'NOT_FOUND', message: 'User not found.' });
+      }
+
+      const [emailInUse] = await db
+        .select({ id: userTable.id })
+        .from(userTable)
+        .where(
+          and(eq(userTable.email, input.data.email), ne(userTable.id, input.id))
+        );
+      if (emailInUse) {
+        throw new TRPCError({
+          code: 'CONFLICT',
+          message: 'A user with this email already exists.',
+        });
       }
 
       if (getAuthMode() === 'cognito') {
@@ -150,6 +199,9 @@ export const usersAdminRouter = router({
           lastLogin: userTable.lastLogin,
           createdAt: userTable.createdAt,
         });
+      if (!updated) {
+        throw new TRPCError({ code: 'NOT_FOUND', message: 'User not found.' });
+      }
       return updated;
     }),
   delete: admin

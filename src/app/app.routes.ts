@@ -4,7 +4,6 @@ import { DefaultLayout } from './layouts/default/default.layout';
 import { SystemPage } from './pages/system/system.page';
 import { AboutPage } from './pages/about/about.page';
 import { AdminLayout } from './layouts/admin/admin.layout';
-import { ManageInquiriesPage } from './pages/manage-inquiries/manage-inquiries.page';
 import { permissionGuard } from './guards/system/permission/permission.guard';
 import { GetInvolvedPage } from './pages/get-involved/get-involved.page';
 import { ContactPage } from './pages/contact/contact.page';
@@ -58,22 +57,34 @@ export const routes: Routes = [
         children: [
           {
             path: 'inquiries',
-            component: ManageInquiriesPage,
+            loadComponent: () =>
+              import('./pages/manage-inquiries/manage-inquiries.page').then(
+                module => module.ManageInquiriesPage
+              ),
             canActivate: [permissionGuard(['manage_inquiries'])],
           },
           {
             path: 'field-reports',
-            component: FieldReportsAdminPage,
+            loadComponent: () =>
+              import('./pages/admin/field-reports/field-reports.page').then(
+                module => module.FieldReportsAdminPage
+              ),
             canActivate: [permissionGuard(['approve_field_changes'])],
           },
           {
             path: 'projects',
-            component: ProjectsAdminPage,
+            loadComponent: () =>
+              import('./pages/admin/projects/projects.page').then(
+                module => module.ProjectsAdminPage
+              ),
             canActivate: [permissionGuard(['approve_field_changes'])],
           },
           {
             path: 'users',
-            component: UsersAdminPage,
+            loadComponent: () =>
+              import('./pages/admin/users/users.page').then(
+                module => module.UsersAdminPage
+              ),
             canActivate: [
               permissionGuard(
                 ['manage_inquiries', 'approve_field_changes'],

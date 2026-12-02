@@ -39,36 +39,6 @@ const admin = authorizedProcedure.meta({
   requiredPermissions: ['approve_field_changes'],
 });
 
-async function replaceLinks(
-  entryId: string,
-  employeeIds: string[],
-  photoFileKeys: string[]
-) {
-  await db.transaction(async tx => {
-    await tx
-      .delete(fieldEntryEmployeeTable)
-      .where(eq(fieldEntryEmployeeTable.fieldEntryId, entryId));
-    await tx
-      .delete(fieldEntryPhotoTable)
-      .where(eq(fieldEntryPhotoTable.fieldEntryId, entryId));
-    if (employeeIds.length > 0) {
-      await tx
-        .insert(fieldEntryEmployeeTable)
-        .values(
-          employeeIds.map(employeeId => ({ employeeId, fieldEntryId: entryId }))
-        );
-    }
-    if (photoFileKeys.length > 0) {
-      await tx.insert(fieldEntryPhotoTable).values(
-        photoFileKeys.map(photoFileKey => ({
-          photoFileKey,
-          fieldEntryId: entryId,
-        }))
-      );
-    }
-  });
-}
-
 export const fieldReportsAdminRouter = router({
   list: admin.input(z.object({})).query(async () => {
     const rows = await db
@@ -157,61 +127,109 @@ export const fieldReportsAdminRouter = router({
     return { projects, users, locations, employees, photos };
   }),
   create: admin.input(fieldReportInput).mutation(async ({ input }) => {
-    const [entry] = await db
-      .insert(fieldEntryTable)
-      .values({
-        projectId: input.projectId,
-        fieldOperatorId: input.fieldOperatorId,
-        pillar: input.pillar,
-        entryType: input.entryType,
-        dateOfEntry: input.dateOfEntry,
-        locationId: input.locationId,
-        peopleServed: input.peopleServed,
-        hours: input.hours,
-        monthly_revenue: input.monthlyRevenue,
-        note: input.note,
-        review_status: input.reviewStatus,
-        reviewerId: input.reviewerId,
-      })
-      .returning({ id: fieldEntryTable.id });
-    if (!entry) {
-      throw new TRPCError({
-        code: 'INTERNAL_SERVER_ERROR',
-        message: 'Field report was not created.',
-      });
-    }
-    await replaceLinks(entry.id, input.employeeIds, input.photoFileKeys);
-    return entry;
+    return db.transaction(async tx => {
+      const [entry] = await tx
+        .insert(fieldEntryTable)
+        .values({
+          projectId: input.projectId,
+          fieldOperatorId: input.fieldOperatorId,
+          pillar: input.pillar,
+          entryType: input.entryType,
+          dateOfEntry: input.dateOfEntry,
+          locationId: input.locationId,
+          peopleServed: input.peopleServed,
+          hours: input.hours,
+          monthly_revenue: input.monthlyRevenue,
+          note: input.note,
+          review_status: input.reviewStatus,
+          reviewerId: input.reviewerId,
+        })
+        .returning({ id: fieldEntryTable.id });
+      if (!entry) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Field report was not created.',
+        });
+      }
+      if (input.employeeIds.length > 0) {
+        await tx
+          .insert(fieldEntryEmployeeTable)
+          .values(
+            input.employeeIds.map(employeeId => ({
+              employeeId,
+              fieldEntryId: entry.id,
+            }))
+          );
+      }
+      if (input.photoFileKeys.length > 0) {
+        await tx
+          .insert(fieldEntryPhotoTable)
+          .values(
+            input.photoFileKeys.map(photoFileKey => ({
+              photoFileKey,
+              fieldEntryId: entry.id,
+            }))
+          );
+      }
+      return entry;
+    });
   }),
   update: admin
     .input(z.object({ id: z.uuid(), data: fieldReportInput }))
     .mutation(async ({ input }) => {
-      const [entry] = await db
-        .update(fieldEntryTable)
-        .set({
-          projectId: input.data.projectId,
-          fieldOperatorId: input.data.fieldOperatorId,
-          pillar: input.data.pillar,
-          entryType: input.data.entryType,
-          dateOfEntry: input.data.dateOfEntry,
-          locationId: input.data.locationId,
-          peopleServed: input.data.peopleServed,
-          hours: input.data.hours,
-          monthly_revenue: input.data.monthlyRevenue,
-          note: input.data.note,
-          review_status: input.data.reviewStatus,
-          reviewerId: input.data.reviewerId,
-        })
-        .where(eq(fieldEntryTable.id, input.id))
-        .returning({ id: fieldEntryTable.id });
-      if (entry) {
-        await replaceLinks(
-          input.id,
-          input.data.employeeIds,
-          input.data.photoFileKeys
-        );
-      }
-      return entry;
+      return db.transaction(async tx => {
+        const [entry] = await tx
+          .update(fieldEntryTable)
+          .set({
+            projectId: input.data.projectId,
+            fieldOperatorId: input.data.fieldOperatorId,
+            pillar: input.data.pillar,
+            entryType: input.data.entryType,
+            dateOfEntry: input.data.dateOfEntry,
+            locationId: input.data.locationId,
+            peopleServed: input.data.peopleServed,
+            hours: input.data.hours,
+            monthly_revenue: input.data.monthlyRevenue,
+            note: input.data.note,
+            review_status: input.data.reviewStatus,
+            reviewerId: input.data.reviewerId,
+          })
+          .where(eq(fieldEntryTable.id, input.id))
+          .returning({ id: fieldEntryTable.id });
+        if (!entry) {
+          throw new TRPCError({
+            code: 'NOT_FOUND',
+            message: 'Field report not found.',
+          });
+        }
+        await tx
+          .delete(fieldEntryEmployeeTable)
+          .where(eq(fieldEntryEmployeeTable.fieldEntryId, entry.id));
+        await tx
+          .delete(fieldEntryPhotoTable)
+          .where(eq(fieldEntryPhotoTable.fieldEntryId, entry.id));
+        if (input.data.employeeIds.length > 0) {
+          await tx
+            .insert(fieldEntryEmployeeTable)
+            .values(
+              input.data.employeeIds.map(employeeId => ({
+                employeeId,
+                fieldEntryId: entry.id,
+              }))
+            );
+        }
+        if (input.data.photoFileKeys.length > 0) {
+          await tx
+            .insert(fieldEntryPhotoTable)
+            .values(
+              input.data.photoFileKeys.map(photoFileKey => ({
+                photoFileKey,
+                fieldEntryId: entry.id,
+              }))
+            );
+        }
+        return entry;
+      });
     }),
   delete: admin
     .input(z.object({ id: z.uuid() }))
