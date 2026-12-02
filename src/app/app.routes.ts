@@ -11,6 +11,8 @@ import { ContactPage } from './pages/contact/contact.page';
 import { OurWorkPage } from './pages/our-work/our-work.page';
 import { ProjectPage } from './pages/project/project.page';
 import { FieldPage } from './pages/field/field.page';
+import { PrivacyPage } from './pages/privacy/privacy.page';
+import { AccountabilityPage } from './pages/accountability/accountability.page';
 
 export const routes: Routes = [
   {
@@ -27,6 +29,8 @@ export const routes: Routes = [
       { path: 'get-involved', component: GetInvolvedPage },
       { path: 'contact', component: ContactPage },
       { path: 'our-work', component: OurWorkPage },
+      { path: 'privacy-notice', component: PrivacyPage },
+      { path: 'accountability-report', component: AccountabilityPage },
       { path: 'project/:projectId', component: ProjectPage },
       {
         path: 'admin',
