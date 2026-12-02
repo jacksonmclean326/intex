@@ -6,11 +6,11 @@
         <button
           matButton="filled"
           type="button"
-          [disabled]="!homeContent.value()"
+          [disabled]="!content()"
           (click)="startEditing()">
           Edit page
         </button>
-        @if (homeContent.error()) {
+        @if (homeContent.error() || (!homeContent.isLoading() && !content())) {
           <button matButton type="button" (click)="homeContent.refresh()">
             Retry loading homepage content
           </button>
@@ -107,203 +107,222 @@
 }
 
 @if (!canEdit() || !editing() || preview()) {
-  <div class="home-page">
-    <section class="hero" aria-labelledby="home-title">
-      <div
-        class="hero__photo"
-        role="img"
-        aria-label="Coastal village in the Solomon Islands"></div>
-      <div class="hero__content">
-        <div class="hero__mark">
+  @if (content(); as page) {
+    <div class="home-page">
+      <section class="hero" aria-labelledby="home-title">
+        <div class="hero__content">
+          <div class="hero__mark">
+            <img
+              class="hero__logo"
+              src="/system/BlueLogoLarge.png"
+              alt=""
+              width="180"
+              height="180" />
+          </div>
+          <div class="hero__copy">
+            <h1 id="home-title">Solomon Rise and Care Association</h1>
+            <p class="hero__description">
+              Supporting families and communities in the Solomon Islands.
+            </p>
+            <div class="hero__actions">
+              <a class="button button--primary" routerLink="/about">
+                Learn More
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path d="M5 12h14m-6-6 6 6-6 6" />
+                </svg>
+              </a>
+              <a
+                class="button button--outline"
+                routerLink="/get-involved"
+                [queryParams]="{ option: 'donate' }">
+                <svg aria-hidden="true" viewBox="0 0 24 24">
+                  <path
+                    d="M20.8 8.6c0 5.1-8.8 11-8.8 11S3.2 13.7 3.2 8.6a4.5 4.5 0 0 1 8.8-1.3 4.5 4.5 0 0 1 8.8 1.3Z" />
+                </svg>
+                Donate Now
+              </a>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <section class="impact" aria-label="Our impact">
+        @for (stat of impactStats(); track stat.label) {
+          <article
+            class="impact__stat"
+            [class.impact__stat--projects]="stat.icon === 'projects'"
+            [class.impact__stat--jobs]="stat.icon === 'jobs'"
+            [class.impact__stat--donations]="stat.icon === 'donations'">
+            @switch (stat.icon) {
+              @case ('projects') {
+                <svg
+                  class="impact__icon"
+                  aria-hidden="true"
+                  viewBox="0 0 64 64">
+                  <path d="m32 8 24 12-24 12L8 20 32 8Z" />
+                  <path d="m8 32 24 12 24-12M8 44l24 12 24-12" />
+                </svg>
+              }
+              @case ('jobs') {
+                <svg
+                  class="impact__icon"
+                  aria-hidden="true"
+                  viewBox="0 0 64 64">
+                  <circle cx="32" cy="17" r="8" />
+                  <circle cx="14" cy="24" r="6" />
+                  <circle cx="50" cy="24" r="6" />
+                  <path
+                    d="M17 51V43c0-9 6-14 15-14s15 5 15 14v8H17ZM4 48v-6c0-6 4-10 10-10 3 0 5 1 7 3M60 48v-6c0-6-4-10-10-10-3 0-5 1-7 3" />
+                </svg>
+              }
+              @case ('donations') {
+                <svg
+                  class="impact__icon"
+                  aria-hidden="true"
+                  viewBox="0 0 64 64">
+                  <path
+                    d="M32 25c-5-4-12-10-12-16a7 7 0 0 1 13-3 7 7 0 0 1 13 3c0 6-7 12-14 17Z" />
+                  <path
+                    d="M8 37h14l6 5h14c4 0 4 6 0 6H25l-9 6H8M23 37l8-7c4-3 9 1 6 5l-5 5M9 34v18" />
+                </svg>
+              }
+            }
+            <div class="impact__text">
+              <p class="impact__value">{{ (stat.value | number) ?? '—' }}</p>
+              <p class="impact__label">{{ stat.label }}</p>
+            </div>
+          </article>
+        }
+      </section>
+
+      <section
+        class="story"
+        [class.story--without-photo]="!page.photoKey"
+        aria-labelledby="story-quote">
+        <div class="story__quote-wrap">
+          <blockquote class="story__quote">
+            <p id="story-quote">{{ page.quote }}</p>
+            @if (page.attribution) {
+              <cite>{{ page.attribution }}</cite>
+            }
+          </blockquote>
+        </div>
+        @if (page.photoKey) {
           <img
-            class="hero__logo"
-            src="/system/BlueLogoLarge.png"
-            alt=""
-            width="180"
-            height="180" />
+            class="story__photo"
+            [src]="'/api/files/' + page.photoKey"
+            [alt]="page.photoAlt" />
+        }
+      </section>
+
+      <section class="mission" aria-labelledby="mission-title">
+        <div class="mission__content">
+          <h2 id="mission-title">{{ page.missionTitle }}</h2>
+          <div class="mission__divider" aria-hidden="true"></div>
+          <p>{{ page.mission }}</p>
         </div>
-        <div class="hero__copy">
-          <h1 id="home-title">Solomon Rise and Care Association</h1>
-          <p class="hero__description">
-            Supporting families and communities in the Solomon Islands.
-          </p>
-          <div class="hero__actions">
-            <a class="button button--primary" routerLink="/about">
-              Learn More
-              <svg aria-hidden="true" viewBox="0 0 24 24">
-                <path d="M5 12h14m-6-6 6 6-6 6" />
-              </svg>
-            </a>
-            <a
-              class="button button--outline"
-              routerLink="/get-involved"
-              [queryParams]="{ option: 'donate' }">
-              <svg aria-hidden="true" viewBox="0 0 24 24">
-                <path
-                  d="M20.8 8.6c0 5.1-8.8 11-8.8 11S3.2 13.7 3.2 8.6a4.5 4.5 0 0 1 8.8-1.3 4.5 4.5 0 0 1 8.8 1.3Z" />
-              </svg>
-              Donate Now
-            </a>
-          </div>
+      </section>
+
+      <section class="pillars" aria-labelledby="pillars-title">
+        <div class="pillars__heading">
+          <h2 id="pillars-title">Our Three Pillars of Focus</h2>
+          <p>How we create lasting change in the Solomon Islands.</p>
+          <span aria-hidden="true"></span>
         </div>
-      </div>
-    </section>
 
-    <section class="impact" aria-label="Our impact">
-      @for (stat of impactStats(); track stat.label) {
-        <article
-          class="impact__stat"
-          [class.impact__stat--projects]="stat.icon === 'projects'"
-          [class.impact__stat--jobs]="stat.icon === 'jobs'"
-          [class.impact__stat--donations]="stat.icon === 'donations'">
-          @switch (stat.icon) {
-            @case ('projects') {
-              <svg class="impact__icon" aria-hidden="true" viewBox="0 0 64 64">
-                <path d="m32 8 24 12-24 12L8 20 32 8Z" />
-                <path d="m8 32 24 12 24-12M8 44l24 12 24-12" />
-              </svg>
-            }
-            @case ('jobs') {
-              <svg class="impact__icon" aria-hidden="true" viewBox="0 0 64 64">
-                <circle cx="32" cy="17" r="8" />
-                <circle cx="14" cy="24" r="6" />
-                <circle cx="50" cy="24" r="6" />
-                <path
-                  d="M17 51V43c0-9 6-14 15-14s15 5 15 14v8H17ZM4 48v-6c0-6 4-10 10-10 3 0 5 1 7 3M60 48v-6c0-6-4-10-10-10-3 0-5 1-7 3" />
-              </svg>
-            }
-            @case ('donations') {
-              <svg class="impact__icon" aria-hidden="true" viewBox="0 0 64 64">
-                <path
-                  d="M32 25c-5-4-12-10-12-16a7 7 0 0 1 13-3 7 7 0 0 1 13 3c0 6-7 12-14 17Z" />
-                <path
-                  d="M8 37h14l6 5h14c4 0 4 6 0 6H25l-9 6H8M23 37l8-7c4-3 9 1 6 5l-5 5M9 34v18" />
-              </svg>
-            }
-          }
-          <div class="impact__text">
-            <p class="impact__value">{{ (stat.value | number) ?? '—' }}</p>
-            <p class="impact__label">{{ stat.label }}</p>
-          </div>
-        </article>
-      }
-    </section>
-
-    @let page = content();
-    <section class="story" aria-labelledby="story-quote">
-      <div class="story__quote-wrap">
-        <blockquote class="story__quote">
-          <p id="story-quote">{{ page.quote }}</p>
-          @if (page.attribution) {
-            <cite>{{ page.attribution }}</cite>
-          }
-        </blockquote>
-      </div>
-      <img class="story__photo" [src]="photoUrl()" [alt]="page.photoAlt" />
-    </section>
-
-    <section class="mission" aria-labelledby="mission-title">
-      <div class="mission__content">
-        <h2 id="mission-title">{{ page.missionTitle }}</h2>
-        <div class="mission__divider" aria-hidden="true"></div>
-        <p>{{ page.mission }}</p>
-      </div>
-    </section>
-
-    <section class="pillars" aria-labelledby="pillars-title">
-      <div class="pillars__heading">
-        <h2 id="pillars-title">Our Three Pillars of Focus</h2>
-        <p>How we create lasting change in the Solomon Islands.</p>
-        <span aria-hidden="true"></span>
-      </div>
-
-      <div class="pillar-cards">
-        <article class="pillar-card" aria-labelledby="education-title">
-          <div class="pillar-card__number" aria-hidden="true">
-            <span>1</span>
-          </div>
-          <div class="pillar-card__content">
-            <h3 id="education-title">Education</h3>
-            <div class="pillar-card__metrics pillar-card__metrics--education">
-              <div class="pillar-metric">
-                <p class="pillar-metric__value">977</p>
-                <p class="pillar-metric__label">
-                  children and youth in school this year
-                </p>
-              </div>
+        <div class="pillar-cards">
+          <article class="pillar-card" aria-labelledby="education-title">
+            <div class="pillar-card__number" aria-hidden="true">
+              <span>1</span>
             </div>
-            <p class="pillar-card__description">
-              In the Solomon Islands, families pay school fees. Without help,
-              many children simply can’t attend.
-            </p>
-          </div>
-        </article>
-
-        <article class="pillar-card" aria-labelledby="water-title">
-          <div class="pillar-card__number" aria-hidden="true">
-            <span>2</span>
-          </div>
-          <div class="pillar-card__content">
-            <h3 id="water-title">Clean Water &amp; Shelter</h3>
-            <div class="pillar-card__metrics">
-              <div class="pillar-metric">
-                <p class="pillar-metric__value">105</p>
-                <p class="pillar-metric__label">WASH stations built</p>
+            <div class="pillar-card__content">
+              <h3 id="education-title">Education</h3>
+              <div class="pillar-card__metrics pillar-card__metrics--education">
+                <div class="pillar-metric">
+                  <p class="pillar-metric__value">977</p>
+                  <p class="pillar-metric__label">
+                    children and youth in school this year
+                  </p>
+                </div>
               </div>
-              <div class="pillar-metric">
-                <p class="pillar-metric__value">450+</p>
-                <p class="pillar-metric__label">
-                  people served with safe water and sanitation
-                </p>
-              </div>
-              <div class="pillar-metric">
-                <p class="pillar-metric__value">65</p>
-                <p class="pillar-metric__label">
-                  widows and single mothers receiving food
-                </p>
-              </div>
+              <p class="pillar-card__description">
+                In the Solomon Islands, families pay school fees. Without help,
+                many children simply can’t attend.
+              </p>
             </div>
-            <p class="pillar-card__description">
-              We provide clean water access, safer sanitation, stronger homes,
-              and basic food support for vulnerable families.
-            </p>
-          </div>
-        </article>
+          </article>
 
-        <article class="pillar-card" aria-labelledby="jobs-title">
-          <div class="pillar-card__number" aria-hidden="true">
-            <span>3</span>
-          </div>
-          <div class="pillar-card__content">
-            <h3 id="jobs-title">Job Creation</h3>
-            <div class="pillar-card__metrics pillar-card__metrics--jobs">
-              <div class="pillar-metric">
-                <p class="pillar-metric__value">110</p>
-                <p class="pillar-metric__label">local employees</p>
-              </div>
-              <div class="pillar-metric pillar-metric--context">
-                <p class="pillar-metric__value">~9,000</p>
-                <p class="pillar-metric__label">
-                  young Solomon Islanders enter the job market each year, but
-                  only
-                  <strong>~2,100</strong> formal jobs are created
-                </p>
-              </div>
+          <article class="pillar-card" aria-labelledby="water-title">
+            <div class="pillar-card__number" aria-hidden="true">
+              <span>2</span>
             </div>
-            <p class="pillar-card__description">
-              We create meaningful work opportunities that strengthen families,
-              support local leaders, and build long-term self-reliance.
-            </p>
-          </div>
-        </article>
-      </div>
+            <div class="pillar-card__content">
+              <h3 id="water-title">Clean Water &amp; Shelter</h3>
+              <div class="pillar-card__metrics">
+                <div class="pillar-metric">
+                  <p class="pillar-metric__value">105</p>
+                  <p class="pillar-metric__label">WASH stations built</p>
+                </div>
+                <div class="pillar-metric">
+                  <p class="pillar-metric__value">450+</p>
+                  <p class="pillar-metric__label">
+                    people served with safe water and sanitation
+                  </p>
+                </div>
+                <div class="pillar-metric">
+                  <p class="pillar-metric__value">65</p>
+                  <p class="pillar-metric__label">
+                    widows and single mothers receiving food
+                  </p>
+                </div>
+              </div>
+              <p class="pillar-card__description">
+                We provide clean water access, safer sanitation, stronger homes,
+                and basic food support for vulnerable families.
+              </p>
+            </div>
+          </article>
 
-      <a class="button button--primary page-cta" routerLink="/about">
-        Learn More
-        <svg aria-hidden="true" viewBox="0 0 24 24">
-          <path d="M5 12h14m-6-6 6 6-6 6" />
-        </svg>
-      </a>
-    </section>
-  </div>
+          <article class="pillar-card" aria-labelledby="jobs-title">
+            <div class="pillar-card__number" aria-hidden="true">
+              <span>3</span>
+            </div>
+            <div class="pillar-card__content">
+              <h3 id="jobs-title">Job Creation</h3>
+              <div class="pillar-card__metrics pillar-card__metrics--jobs">
+                <div class="pillar-metric">
+                  <p class="pillar-metric__value">110</p>
+                  <p class="pillar-metric__label">local employees</p>
+                </div>
+                <div class="pillar-metric pillar-metric--context">
+                  <p class="pillar-metric__value">~9,000</p>
+                  <p class="pillar-metric__label">
+                    young Solomon Islanders enter the job market each year, but
+                    only
+                    <strong>~2,100</strong> formal jobs are created
+                  </p>
+                </div>
+              </div>
+              <p class="pillar-card__description">
+                We create meaningful work opportunities that strengthen
+                families, support local leaders, and build long-term
+                self-reliance.
+              </p>
+            </div>
+          </article>
+        </div>
+
+        <a class="button button--primary page-cta" routerLink="/about">
+          Learn More
+          <svg aria-hidden="true" viewBox="0 0 24 24">
+            <path d="M5 12h14m-6-6 6 6-6 6" />
+          </svg>
+        </a>
+      </section>
+    </div>
+  } @else if (homeContent.isLoading()) {
+    <p role="status">Loading homepage content…</p>
+  } @else {
+    <p role="status">Homepage content is unavailable.</p>
+  }
 }

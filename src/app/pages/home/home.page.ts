@@ -7,11 +7,11 @@ import { trpcResource } from '../../signals/trpcResource/trpcResource';
 import { TRPC_CLIENT } from '../../utils/trpc.client';
 
 import {
-  DEFAULT_HOME_PAGE_CONTENT,
   HOME_PAGE_CONTENT_ORDER,
   HOME_PAGE_ROUTE,
   homePageContentSchema,
   parseHomePageContent,
+  type HomePageContent,
 } from '../../../shared/home-page';
 import { AuthService } from '../../services/auth/auth.service';
 import { fetchResult } from '../../services/fetchResult/fetchResult';
@@ -52,24 +52,27 @@ export class HomePage {
   protected readonly saving = signal(false);
   protected readonly uploading = signal(false);
   protected readonly error = signal('');
-  protected readonly draft = signal(DEFAULT_HOME_PAGE_CONTENT);
+  protected readonly draft = signal<HomePageContent>({
+    quote: '',
+    attribution: '',
+    photoKey: '',
+    photoAlt: '',
+    missionTitle: '',
+    mission: '',
+  });
   protected readonly homeForm = form(this.draft);
   protected readonly content = computed(() => {
     if (this.editing() && this.preview() && this.canEdit()) return this.draft();
     const row = this.homeContent
       .value()
       ?.find(row => row.order === HOME_PAGE_CONTENT_ORDER);
-    return (row && parseHomePageContent(row.text)) ?? DEFAULT_HOME_PAGE_CONTENT;
-  });
-  protected readonly photoUrl = computed(() => {
-    const key = this.content().photoKey;
-    return key
-      ? '/api/files/' + encodeURIComponent(key)
-      : '/system/SolomonProject.png';
+    return row ? parseHomePageContent(row.text) : undefined;
   });
 
   protected startEditing() {
-    this.draft.set(this.content());
+    const content = this.content();
+    if (!content) return;
+    this.draft.set(content);
     this.error.set('');
     this.preview.set(false);
     this.editing.set(true);

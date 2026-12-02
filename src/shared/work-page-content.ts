@@ -21,14 +21,24 @@ export const pillarPageRoutes: Record<
 
 const title = z.string().trim().min(1).max(200);
 const paragraph = z.string().trim().min(1).max(5000);
-const altText = z.string().trim().min(1).max(250);
+const altText = z.string().trim().max(250);
 
-const pillarOverviewSchema = z.object({
-  name: title,
-  goal: paragraph,
-  photoKey: z.union([z.literal(''), z.uuid()]),
-  photoAlt: altText,
-});
+const pillarOverviewSchema = z
+  .object({
+    name: title,
+    goal: paragraph,
+    photoKey: z.union([z.literal(''), z.uuid()]),
+    photoAlt: altText,
+  })
+  .superRefine((content, context) => {
+    if (content.photoKey && !content.photoAlt) {
+      context.addIssue({
+        code: 'custom',
+        path: ['photoAlt'],
+        message: 'Add an image description for the uploaded photo.',
+      });
+    }
+  });
 
 export const workOverviewSchema = z.object({
   title,

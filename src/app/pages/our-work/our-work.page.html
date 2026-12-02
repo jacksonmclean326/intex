@@ -4,8 +4,11 @@
       pageName="Our Work"
       [editing]="editor.editing()"
       [(preview)]="editor.preview"
-      [ready]="!!editor.resource.value()"
-      [loadFailed]="!!editor.resource.error()"
+      [ready]="!!content() && !editor.resource.isLoading()"
+      [loadFailed]="
+        !!editor.resource.error() ||
+        (!editor.resource.isLoading() && !content())
+      "
       [busy]="editor.busy()"
       [saving]="editor.saving()"
       (edit)="startEditing()"
@@ -47,7 +50,7 @@
             @for (pillar of pillars; track pillar.pillar) {
               @let fields = workForm.pillars[pillar.pillar];
               <fieldset>
-                <legend>{{ pillar.name }}</legend>
+                <legend>{{ draft().pillars[pillar.pillar].name }}</legend>
                 <label [for]="pillar.slug + '-name-edit'">Pillar name</label>
                 <input
                   [id]="pillar.slug + '-name-edit'"
@@ -67,7 +70,13 @@
                   [id]="pillar.slug + '-alt-edit'"
                   class="editor-input"
                   [formField]="fields.photoAlt" />
-                <label [for]="pillar.slug + '-photo-edit'">Replace image</label>
+                <label [for]="pillar.slug + '-photo-edit'">
+                  {{
+                    draft().pillars[pillar.pillar].photoKey
+                      ? 'Replace image'
+                      : 'Upload image'
+                  }}
+                </label>
                 <input
                   [id]="pillar.slug + '-photo-edit'"
                   type="file"
@@ -83,79 +92,72 @@
 }
 
 @if (!editor.showEditor()) {
-  @let page = content();
-  <div class="impact-banner">
-    <div class="impact-background" aria-hidden="true">
-      <video
-        #background
-        src="/system/impact-map-background.mp4"
-        poster="/system/impact-map-background.jpg"
-        loop
-        muted
-        playsinline
-        preload="none"
-        (play)="backgroundPlaying.set(true)"
-        (pause)="backgroundPlaying.set(false)"
-        (error)="backgroundPlaying.set(false)"></video>
-    </div>
-    <header class="work-page work-intro">
-      <h1 #heading tabindex="-1">{{ page.title }}</h1>
-      <p>{{ page.intro }}</p>
-    </header>
-    <div class="work-page work-section impact-header">
-      <h2 id="impact-heading">{{ page.mapHeading }}</h2>
-      <button matButton type="button" (click)="toggleBackground()">
-        {{ backgroundPlaying() ? 'Pause background' : 'Play background' }}
-      </button>
-    </div>
-  </div>
-
-  <section class="work-page impact-content" aria-labelledby="impact-heading">
-    @if (impact.error()) {
-      <div class="work-status" role="status">
-        <button matButton type="button" (click)="impact.refresh()">
-          Retry loading locations
-        </button>
+  @if (content(); as page) {
+    <div class="impact-banner">
+      <header class="work-page work-intro">
+        <h1 #heading tabindex="-1">{{ page.title }}</h1>
+        <p>{{ page.intro }}</p>
+      </header>
+      <div class="work-page work-section impact-header">
+        <h2 id="impact-heading">{{ page.mapHeading }}</h2>
       </div>
-    }
-    <app-impact-map
-      [points]="impact.value() ?? []"
-      [loading]="impact.isLoading()"
-      [unavailable]="!!impact.error()" />
-  </section>
-
-  <section
-    class="work-section pillar-section"
-    aria-labelledby="pillars-heading">
-    <div class="work-page pillar-intro">
-      <h2 id="pillars-heading">{{ page.pillarsHeading }}</h2>
     </div>
-    @for (pillar of pillars; track pillar.pillar) {
-      @let details = page.pillars[pillar.pillar];
-      <section
-        class="pillar-feature"
-        [attr.aria-labelledby]="pillar.slug + '-heading'">
-        <img
-          class="pillar-backdrop pillar-reveal"
-          [src]="
-            details.photoKey ? pageImageUrl(details.photoKey) : pillar.photo.src
-          "
-          [alt]="details.photoAlt"
-          [width]="pillar.photo.width"
-          [height]="pillar.photo.height"
-          loading="lazy"
-          decoding="async" />
-        <div class="work-page pillar-content">
-          <h3 [id]="pillar.slug + '-heading'">{{ details.name }}</h3>
-          <p class="pillar-reveal">{{ details.goal }}</p>
-          <a
-            class="pillar-project-link"
-            [routerLink]="['/', pillar.slug]"
-            [attr.aria-label]="'See projects for ' + details.name">
-            <span class="pillar-reveal">See projects</span>
-          </a>
+
+    <section class="work-page impact-content" aria-labelledby="impact-heading">
+      @if (impact.error()) {
+        <div class="work-status" role="status">
+          <button matButton type="button" (click)="impact.refresh()">
+            Retry loading locations
+          </button>
         </div>
-      </section>
-    }
-  </section>
+      }
+      <app-impact-map
+        [points]="impact.value() ?? []"
+        [loading]="impact.isLoading()"
+        [unavailable]="!!impact.error()" />
+    </section>
+
+    <section
+      class="work-section pillar-section"
+      aria-labelledby="pillars-heading">
+      <div class="work-page pillar-intro">
+        <h2 id="pillars-heading">{{ page.pillarsHeading }}</h2>
+      </div>
+      @for (pillar of pillars; track pillar.pillar) {
+        @let details = page.pillars[pillar.pillar];
+        <section
+          class="pillar-feature"
+          [class.pillar-feature--has-image]="!!details.photoKey"
+          [attr.aria-labelledby]="pillar.slug + '-heading'">
+          @if (details.photoKey) {
+            <img
+              class="pillar-backdrop pillar-reveal"
+              [src]="pageImageUrl(details.photoKey)"
+              [alt]="details.photoAlt"
+              loading="lazy"
+              decoding="async" />
+          }
+          <div class="work-page pillar-content">
+            <h3 [id]="pillar.slug + '-heading'">{{ details.name }}</h3>
+            <p class="pillar-reveal">{{ details.goal }}</p>
+            <a
+              class="pillar-project-link"
+              [routerLink]="['/', pillar.slug]"
+              [attr.aria-label]="'See projects for ' + details.name">
+              <span class="pillar-reveal">See projects</span>
+            </a>
+          </div>
+        </section>
+      }
+    </section>
+  } @else if (editor.resource.isLoading()) {
+    <p class="work-page work-status" role="status">Loading Our Work content…</p>
+  } @else {
+    <p class="work-page work-status" role="status">
+      Our Work content is unavailable.
+    </p>
+    <button matButton type="button" (click)="editor.resource.refresh()">
+      Retry loading content
+    </button>
+  }
 }

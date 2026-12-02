@@ -65,7 +65,7 @@ export class PillarPage {
     () => this.pillar()?.pillar,
     { autoRefresh: true }
   );
-  private readonly overview = trpcResource(
+  protected readonly overview = trpcResource(
     this.trpc.public.getPageInfo.mutate,
     () => ({ route: WORK_OVERVIEW_ROUTE }),
     { autoRefresh: true }
@@ -76,7 +76,7 @@ export class PillarPage {
       this.overview.value(),
       workOverviewSchema
     );
-    return pillar && (overview?.pillars[pillar.pillar] ?? pillar);
+    return pillar && overview?.pillars[pillar.pillar];
   });
   private readonly editorRoute = computed(() => {
     const pillar = this.pillar();
@@ -85,21 +85,19 @@ export class PillarPage {
   protected readonly editor = createWorkPageEditor(this.editorRoute);
   protected readonly draft = signal(EMPTY_PILLAR_DETAILS);
   protected readonly detailForm = form(this.draft);
-  private readonly savedDetails = computed(
-    () =>
-      (this.editor.resource.isLoading()
-        ? undefined
-        : readWorkPageContent(
-            this.editor.resource.value(),
-            pillarDetailsSchema
-          )) ?? EMPTY_PILLAR_DETAILS
+  private readonly savedDetails = computed(() =>
+    this.editor.resource.isLoading()
+      ? undefined
+      : readWorkPageContent(this.editor.resource.value(), pillarDetailsSchema)
   );
   protected readonly details = computed(() =>
     this.editor.showDraft() ? this.draft() : this.savedDetails()
   );
   protected readonly visibleStories = computed(() => {
+    const details = this.details();
+    if (!details) return [];
     const overrides = new Map(
-      this.details().storyEdits.map(story => [story.id, story.text])
+      details.storyEdits.map(story => [story.id, story.text])
     );
     return (this.work.value()?.stories ?? []).map(story => ({
       ...story,
@@ -125,6 +123,7 @@ export class PillarPage {
 
   protected startEditing() {
     const saved = this.savedDetails();
+    if (!saved) return;
     this.draft.set({
       ...saved,
       storyEdits: this.visibleStories().map(({ id, text }) => ({ id, text })),
@@ -157,7 +156,7 @@ export class PillarPage {
   }
 
   protected displayGallery(projectId: string) {
-    return this.details().galleries.find(
+    return this.details()?.galleries.find(
       gallery => gallery.projectId === projectId
     );
   }

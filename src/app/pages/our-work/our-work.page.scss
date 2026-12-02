@@ -1,32 +1,7 @@
-@use '@angular/material' as mat;
 @use '../../styles/colors';
 
 .work-intro {
   padding-block-end: clamp(1rem, 2vw, 1.5rem);
-}
-
-.impact-banner {
-  position: relative;
-  isolation: isolate;
-}
-
-.impact-background {
-  position: absolute;
-  inset: 0;
-  z-index: -1;
-  overflow: hidden;
-  opacity: 0.55;
-  mask-image: linear-gradient(rgb(0 0 0 / 0.55) 0% 54%, black 76%, transparent);
-  pointer-events: none;
-
-  video {
-    display: block;
-    inline-size: 100%;
-    block-size: 100%;
-    object-fit: cover;
-    transform: scale(1.14);
-    transform-origin: left center;
-  }
 }
 
 .impact-header,
@@ -43,28 +18,8 @@
 }
 
 .impact-header {
-  display: flex;
-  flex-wrap: wrap;
-  align-items: center;
-  justify-content: space-between;
-  gap: 0.5rem 1rem;
   min-block-size: clamp(7rem, 12vw, 10rem);
   padding-block: clamp(1.75rem, 4vw, 3rem);
-
-  h2 {
-    margin-block-end: 0;
-  }
-
-  button {
-    @include mat.button-overrides(
-      (
-        text-label-text-color: colors.$accent-color,
-        text-state-layer-color: colors.$accent-color,
-      )
-    );
-    padding-inline: 0.875rem;
-    text-shadow: 0 1px 3px colors.$primary-color;
-  }
 }
 
 .pillar-intro {
@@ -90,7 +45,7 @@
   }
 
   @media (hover: hover) and (pointer: fine) {
-    &:not(:hover, :focus-within) .pillar-reveal {
+    &--has-image:not(:hover, :focus-within) .pillar-reveal {
       opacity: 0;
     }
 
