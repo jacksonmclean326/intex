@@ -217,24 +217,14 @@
                   <h3>{{ project.name }}</h3>
                   <p class="project-location">{{ project.location }}</p>
                   <p>{{ project.description }}</p>
-                  @if (displayGallery(project.id); as gallery) {
-                    @if (gallery.photos.length) {
-                      <div class="work-photos">
-                        @for (photo of gallery.photos; track photo.fileKey) {
-                          <img
-                            [src]="pageImageUrl(photo.fileKey)"
-                            [alt]="photo.altText"
-                            loading="lazy" />
-                        }
-                      </div>
-                    }
-                  } @else if (project.photos.length) {
-                    <div class="work-photos">
-                      @for (photo of project.photos; track photo.fileKey) {
-                        <app-work-photo [photo]="photo" />
-                      }
-                    </div>
+                  @if (project.thumbnail; as thumbnail) {
+                    <app-work-photo [photo]="thumbnail" />
                   }
+                  <a
+                    matButton="outlined"
+                    [routerLink]="['/project', project.id]">
+                    Read more
+                  </a>
                 </article>
               } @empty {
                 <p>Projects will appear here as they are added.</p>

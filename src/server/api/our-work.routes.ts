@@ -6,7 +6,6 @@ import { pillarEnum } from '../../db/schema/enum';
 import {
   fieldEntryPhotoTable,
   fieldEntryTable,
-  projectPhotoTable,
   projectTable,
 } from '../../db/schema/project';
 import type { ImpactPoint, WorkPhoto } from '../../utils/our-work.types';
@@ -31,22 +30,22 @@ async function getProjectPhotos(projectIds: string[]) {
   return photosByOwner(
     await db
       .select({
-        ownerId: projectPhotoTable.projectId,
+        ownerId: projectTable.id,
         fileKey: photoTable.fileKey,
         altText: photoTable.altText,
       })
-      .from(projectPhotoTable)
+      .from(projectTable)
       .innerJoin(
         photoTable,
-        eq(projectPhotoTable.photoFileKey, photoTable.fileKey)
+        eq(projectTable.thumbnailFileKey, photoTable.fileKey)
       )
       .where(
         and(
-          inArray(projectPhotoTable.projectId, projectIds),
+          inArray(projectTable.id, projectIds),
           eq(photoTable.consentGiven, true)
         )
       )
-      .orderBy(asc(photoTable.createdAt), asc(photoTable.fileKey))
+      .orderBy(asc(projectTable.id))
   );
 }
 
@@ -93,36 +92,53 @@ function uniquePhotos(photos: WorkPhoto[]) {
 
 export const ourWorkRouter = router({
   impactMap: publicProcedure.input(z.object({})).query(async () => {
-    const entries = await db
-      .select({
-        entryId: fieldEntryTable.id,
-        entryType: fieldEntryTable.entryType,
-        projectId: projectTable.id,
-        name: projectTable.name,
-        pillar: projectTable.pillar,
-        description: projectTable.description,
-        locationId: locationTable.id,
-        locationName: locationTable.name,
-        address: locationTable.address,
-        latitude: locationTable.latitude,
-        longitude: locationTable.longitude,
-      })
-      .from(fieldEntryTable)
-      .innerJoin(projectTable, eq(fieldEntryTable.projectId, projectTable.id))
-      .innerJoin(
-        locationTable,
-        eq(fieldEntryTable.locationId, locationTable.id)
-      )
-      .where(eq(fieldEntryTable.review_status, 'approved'))
-      .orderBy(
-        asc(projectTable.name),
-        desc(fieldEntryTable.createdAt),
-        asc(fieldEntryTable.id)
-      );
+    const [projects, entries] = await Promise.all([
+      db
+        .select({
+          projectId: projectTable.id,
+          name: projectTable.name,
+          pillar: projectTable.pillar,
+          description: projectTable.description,
+          locationId: locationTable.id,
+          locationName: locationTable.name,
+          address: locationTable.address,
+          latitude: locationTable.latitude,
+          longitude: locationTable.longitude,
+        })
+        .from(projectTable)
+        .innerJoin(locationTable, eq(projectTable.locationId, locationTable.id))
+        .orderBy(asc(projectTable.name), asc(projectTable.id)),
+      db
+        .select({
+          entryId: fieldEntryTable.id,
+          entryType: fieldEntryTable.entryType,
+          projectId: projectTable.id,
+          name: projectTable.name,
+          pillar: projectTable.pillar,
+          description: projectTable.description,
+          locationId: locationTable.id,
+          locationName: locationTable.name,
+          address: locationTable.address,
+          latitude: locationTable.latitude,
+          longitude: locationTable.longitude,
+        })
+        .from(fieldEntryTable)
+        .innerJoin(projectTable, eq(fieldEntryTable.projectId, projectTable.id))
+        .innerJoin(
+          locationTable,
+          eq(fieldEntryTable.locationId, locationTable.id)
+        )
+        .where(eq(fieldEntryTable.review_status, 'approved'))
+        .orderBy(
+          asc(projectTable.name),
+          desc(fieldEntryTable.createdAt),
+          asc(fieldEntryTable.id)
+        ),
+    ]);
 
     const [entryPhotos, projectPhotos] = await Promise.all([
       getApprovedEntryPhotos(entries.map(entry => entry.entryId)),
-      getProjectPhotos([...new Set(entries.map(entry => entry.projectId))]),
+      getProjectPhotos(projects.map(project => project.projectId)),
     ]);
     const points = new Map<string, ImpactPoint>();
 
@@ -165,6 +181,40 @@ export const ourWorkRouter = router({
       });
     }
 
+    for (const project of projects) {
+      const hasProjectPoint = [...points.values()].some(
+        point => point.projectId === project.projectId
+      );
+      if (hasProjectPoint) continue;
+
+      const latitude = Number(project.latitude);
+      const longitude = Number(project.longitude);
+      if (
+        !project.latitude.trim() ||
+        !project.longitude.trim() ||
+        !Number.isFinite(latitude) ||
+        !Number.isFinite(longitude) ||
+        Math.abs(latitude) > 90 ||
+        Math.abs(longitude) > 180
+      ) {
+        continue;
+      }
+
+      const id = `${project.projectId}:${project.locationId}:project`;
+      points.set(id, {
+        id,
+        projectId: project.projectId,
+        name: project.name,
+        pillar: project.pillar,
+        description: project.description,
+        kind: 'project',
+        locationName: project.locationName,
+        address: project.address,
+        latitude,
+        longitude,
+      });
+    }
+
     return [...points.values()].map(point => ({
       ...point,
       photo: point.photo ?? projectPhotos.get(point.projectId)?.[0],
@@ -187,7 +237,15 @@ export const ourWorkRouter = router({
     if (!project) return null;
 
     const entries = await db
-      .select({ id: fieldEntryTable.id })
+      .select({
+        id: fieldEntryTable.id,
+        type: fieldEntryTable.entryType,
+        date: fieldEntryTable.dateOfEntry,
+        peopleServed: fieldEntryTable.peopleServed,
+        hours: fieldEntryTable.hours,
+        monthlyRevenue: fieldEntryTable.monthly_revenue,
+        note: fieldEntryTable.note,
+      })
       .from(fieldEntryTable)
       .where(
         and(
@@ -203,10 +261,18 @@ export const ourWorkRouter = router({
 
     return {
       ...project,
-      photos: uniquePhotos([
-        ...(projectPhotos.get(project.id) ?? []),
-        ...entries.flatMap(entry => entryPhotos.get(entry.id) ?? []),
-      ]),
+      thumbnail: projectPhotos.get(project.id)?.[0],
+      totals: {
+        peopleServed: reportedTotal(entries.map(entry => entry.peopleServed)),
+        hours: reportedTotal(entries.map(entry => entry.hours)),
+        monthlyRevenue: reportedTotal(
+          entries.map(entry => entry.monthlyRevenue)
+        ),
+      },
+      entries: entries.map(entry => ({
+        ...entry,
+        photos: entryPhotos.get(entry.id) ?? [],
+      })),
     };
   }),
 
@@ -270,6 +336,7 @@ export const ourWorkRouter = router({
         pillar: input,
         projects: projects.map(project => ({
           ...project,
+          thumbnail: projectPhotos.get(project.id)?.[0],
           photos: uniquePhotos([
             ...(projectPhotos.get(project.id) ?? []),
             ...(fieldPhotosByProject.get(project.id) ?? []),

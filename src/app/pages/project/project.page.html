@@ -22,20 +22,100 @@
       Retry loading project
     </button>
   } @else if (project(); as current) {
-    <section class="work-section" aria-labelledby="project-about-heading">
-      <h2 id="project-about-heading">About This Project</h2>
-      <p class="project-description">{{ current.description }}</p>
-    </section>
-    @if (current.photos.length) {
-      <section class="work-section" aria-labelledby="project-photos-heading">
-        <h2 id="project-photos-heading">Photos</h2>
-        <div class="project-photos">
-          @for (photo of current.photos; track photo.fileKey) {
-            <app-work-photo [photo]="photo" />
+    <section
+      class="work-section project-overview"
+      aria-labelledby="project-about-heading">
+      <div>
+        <h2 id="project-about-heading">Project Overview</h2>
+        <p class="project-description">{{ current.description }}</p>
+        <dl class="project-totals">
+          @if (current.totals.peopleServed !== null) {
+            <div>
+              <dt>People served</dt>
+              <dd>{{ current.totals.peopleServed | number }}</dd>
+            </div>
           }
-        </div>
-      </section>
-    }
+          @if (current.totals.hours !== null) {
+            <div>
+              <dt>Volunteer and work hours</dt>
+              <dd>{{ current.totals.hours | number }}</dd>
+            </div>
+          }
+          @if (current.totals.monthlyRevenue !== null) {
+            <div>
+              <dt>Reported revenue</dt>
+              <dd>{{ current.totals.monthlyRevenue | number }}</dd>
+            </div>
+          }
+        </dl>
+        @if (
+          current.totals.peopleServed === null &&
+          current.totals.hours === null &&
+          current.totals.monthlyRevenue === null
+        ) {
+          <p class="project-location">
+            No approved results have been reported yet.
+          </p>
+        }
+      </div>
+      @if (current.thumbnail; as thumbnail) {
+        <app-work-photo [photo]="thumbnail" />
+      }
+    </section>
+
+    <section class="work-section" aria-labelledby="project-entries-heading">
+      <h2 id="project-entries-heading">Approved Field Entries</h2>
+      <div class="project-entries">
+        @for (entry of current.entries; track entry.id) {
+          <article class="project-entry">
+            <header>
+              <h3>{{ entryTypeLabel(entry.type) }}</h3>
+              @if (entry.date; as date) {
+                <p class="project-location">
+                  {{ date | date: 'mediumDate' : 'UTC' }}
+                </p>
+              }
+            </header>
+            @if (entry.note) {
+              <p class="project-description">{{ entry.note }}</p>
+            }
+            @if (
+              entry.peopleServed !== null ||
+              entry.hours !== null ||
+              entry.monthlyRevenue !== null
+            ) {
+              <dl class="entry-metrics">
+                @if (entry.peopleServed !== null) {
+                  <div>
+                    <dt>People served</dt>
+                    <dd>{{ entry.peopleServed | number }}</dd>
+                  </div>
+                }
+                @if (entry.hours !== null) {
+                  <div>
+                    <dt>Hours</dt>
+                    <dd>{{ entry.hours | number }}</dd>
+                  </div>
+                }
+                @if (entry.monthlyRevenue !== null) {
+                  <div>
+                    <dt>Monthly revenue</dt>
+                    <dd>{{ entry.monthlyRevenue | number }}</dd>
+                  </div>
+                }
+              </dl>
+            }
+            @if (entry.photos.length) {
+              <app-work-photo-slideshow [photos]="entry.photos" />
+            }
+          </article>
+        } @empty {
+          <p class="project-location">
+            There are no approved field entries yet.
+          </p>
+        }
+      </div>
+    </section>
   } @else if (work.value() === null && !work.isLoading()) {
     <p class="work-section work-status">This project could not be found.</p>
   } @else {

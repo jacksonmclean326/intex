@@ -9,10 +9,12 @@ import {
   input,
   viewChild,
 } from '@angular/core';
+import { DatePipe, DecimalPipe } from '@angular/common';
 import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { z } from 'zod';
 import { WorkPhotoComponent } from '../../components/work-photo/work-photo.component';
+import { WorkPhotoSlideshowComponent } from '../../components/work-photo-slideshow/work-photo-slideshow.component';
 import { trpcResource } from '../../signals/trpcResource/trpcResource';
 import { TRPC_CLIENT } from '../../utils/trpc.client';
 import { pillars } from '../our-work/pillars';
@@ -21,7 +23,14 @@ const projectIdSchema = z.uuid();
 
 @Component({
   selector: 'app-project',
-  imports: [MatButton, RouterLink, WorkPhotoComponent],
+  imports: [
+    DatePipe,
+    DecimalPipe,
+    MatButton,
+    RouterLink,
+    WorkPhotoComponent,
+    WorkPhotoSlideshowComponent,
+  ],
   templateUrl: './project.page.html',
   styleUrls: ['../our-work/work-page.scss', './project.page.scss'],
 })
@@ -32,6 +41,13 @@ export class ProjectPage {
   private readonly injector = inject(Injector);
 
   protected readonly pillars = pillars;
+  protected readonly entryTypeLabel = (type: string) =>
+    ({
+      business_metrics: 'Business metrics',
+      people_served: 'People served',
+      story: 'Field story',
+      visit: 'Project visit',
+    })[type] ?? type;
   protected readonly validId = computed(() => {
     const result = projectIdSchema.safeParse(this.projectId());
     return result.success ? result.data.toLowerCase() : undefined;

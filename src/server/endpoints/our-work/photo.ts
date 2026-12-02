@@ -7,7 +7,7 @@ import { photoTable } from '../../../db/schema/core';
 import {
   fieldEntryPhotoTable,
   fieldEntryTable,
-  projectPhotoTable,
+  projectTable,
 } from '../../../db/schema/project';
 import { getFile } from '../../services/system/file/file';
 
@@ -36,9 +36,9 @@ export async function workPhotoHandler(
         or(
           exists(
             db
-              .select({ id: projectPhotoTable.projectId })
-              .from(projectPhotoTable)
-              .where(eq(projectPhotoTable.photoFileKey, photoTable.fileKey))
+              .select({ id: projectTable.id })
+              .from(projectTable)
+              .where(eq(projectTable.thumbnailFileKey, photoTable.fileKey))
           ),
           exists(
             db
