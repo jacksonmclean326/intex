@@ -1,3 +1,5 @@
+@use 'colors';
+
 .admin-page {
   display: grid;
   gap: 1.25rem;
@@ -40,6 +42,42 @@
     padding: 1.5rem;
     text-align: center;
   }
+}
+
+.admin-status-group {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.25rem;
+}
+
+.admin-status {
+  display: inline-block;
+  padding: 0.2rem 0.625rem;
+  border-radius: 999px;
+  background: var(--mat-sys-surface-container);
+  color: var(--mat-sys-on-surface);
+  font-size: 0.8125rem;
+  font-weight: 600;
+  white-space: nowrap;
+}
+
+.admin-status[data-status='pending'] {
+  background: color-mix(in srgb, colors.$warning 32%, var(--mat-sys-surface));
+}
+
+.admin-status[data-status='contacted'],
+.admin-status[data-status='approved'] {
+  background: color-mix(in srgb, colors.$success 18%, var(--mat-sys-surface));
+}
+
+.admin-status[data-status='spam-no-contact'],
+.admin-status[data-status='rejected'] {
+  background: color-mix(in srgb, colors.$error 16%, var(--mat-sys-surface));
+}
+
+.admin-status[data-status='overdue'] {
+  background: var(--mat-sys-error-container);
+  color: var(--mat-sys-on-error-container);
 }
 
 .admin-page .error,

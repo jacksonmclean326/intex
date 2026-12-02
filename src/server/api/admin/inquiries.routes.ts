@@ -1,4 +1,4 @@
-import { desc, eq } from 'drizzle-orm';
+import { asc, desc, eq, getColumns, lt, sql } from 'drizzle-orm';
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 import db from '../../../db';
@@ -10,21 +10,40 @@ const admin = authorizedProcedure.meta({
   requiredPermissions: ['manage_inquiries'],
 });
 
+const overdueAfterMs = 5 * 24 * 60 * 60 * 1000;
+
 export const inquiriesAdminRouter = router({
-  list: admin
-    .input(z.object({}))
-    .query(() =>
-      db
-        .select()
-        .from(inquiryTable)
-        .orderBy(desc(inquiryTable.createdAt), desc(inquiryTable.id))
-    ),
-  updateStatus: admin
-    .input(z.object({ id: z.uuid(), status: z.enum(statusEnum.enumValues) }))
+  list: admin.input(z.object({})).query(() => {
+    const cutoff = new Date(Date.now() - overdueAfterMs);
+    const overdue = sql<boolean>`${eq(inquiryTable.status, 'pending')} and ${lt(inquiryTable.createdAt, cutoff)}`;
+    return db
+      .select({ ...getColumns(inquiryTable), overdue })
+      .from(inquiryTable)
+      .orderBy(
+        desc(sql`(${overdue})`),
+        asc(inquiryTable.status),
+        asc(sql`case when ${overdue} then ${inquiryTable.createdAt} end`),
+        desc(inquiryTable.createdAt),
+        desc(inquiryTable.id)
+      );
+  }),
+  update: admin
+    .input(
+      z
+        .object({
+          id: z.uuid(),
+          status: z.enum(statusEnum.enumValues).optional(),
+          note: z.string().trim().nullable().optional(),
+        })
+        .refine(input => input.status !== undefined || input.note !== undefined)
+    )
     .mutation(async ({ input }) => {
       const [updated] = await db
         .update(inquiryTable)
-        .set({ status: input.status })
+        .set({
+          status: input.status,
+          note: input.note === '' ? null : input.note,
+        })
         .where(eq(inquiryTable.id, input.id))
         .returning({ id: inquiryTable.id });
       if (!updated)

@@ -53,6 +53,7 @@ export const fieldReportsAdminRouter = router({
         projectName: projectTable.name,
         fieldOperatorId: fieldEntryTable.fieldOperatorId,
         fieldOperatorName: sql<string>`concat_ws(' ', ${userTable.firstName}, ${userTable.lastName})`,
+        fieldOperatorEmail: userTable.email,
         pillar: fieldEntryTable.pillar,
         entryType: fieldEntryTable.entryType,
         dateOfEntry: fieldEntryTable.dateOfEntry,

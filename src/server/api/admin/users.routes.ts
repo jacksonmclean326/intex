@@ -5,7 +5,7 @@ import {
   CognitoIdentityProviderClient,
 } from '@aws-sdk/client-cognito-identity-provider';
 import { randomUUID } from 'node:crypto';
-import { and, eq, ne } from 'drizzle-orm';
+import { and, eq, ne, sql } from 'drizzle-orm';
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 import db from '../../../db';
@@ -60,7 +60,17 @@ export const usersAdminRouter = router({
         lastLogin: userTable.lastLogin,
         createdAt: userTable.createdAt,
       })
-      .from(userTable);
+      .from(userTable)
+      .orderBy(
+        sql`case
+          when 'admin' = any(${userTable.roles}) then 0
+          when 'field_operator' = any(${userTable.roles}) then 1
+          else 2
+        end`,
+        sql`lower(${userTable.lastName})`,
+        sql`lower(${userTable.firstName})`,
+        userTable.id
+      );
   }),
   create: admin.input(userInput).mutation(async ({ input }) => {
     const [emailInUse] = await db

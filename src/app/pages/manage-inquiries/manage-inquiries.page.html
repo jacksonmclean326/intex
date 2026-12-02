@@ -27,7 +27,16 @@
         <td mat-cell *matCellDef="let row">{{ row.name }}</td>
       </ng-container>
       <ng-container matColumnDef="email">
-        <th mat-header-cell *matHeaderCellDef>Email</th>
+        <th mat-header-cell *matHeaderCellDef>
+          Email
+          <mat-form-field
+            class="admin-filter"
+            appearance="outline"
+            subscriptSizing="dynamic">
+            <mat-label>Filter by email</mat-label>
+            <input matInput type="search" [formField]="filterForm.email" />
+          </mat-form-field>
+        </th>
         <td mat-cell *matCellDef="let row">{{ row.email }}</td>
       </ng-container>
       <ng-container matColumnDef="type">
@@ -66,7 +75,16 @@
             </mat-select>
           </mat-form-field>
         </th>
-        <td mat-cell *matCellDef="let row">{{ row.status | enumLabel }}</td>
+        <td mat-cell *matCellDef="let row">
+          <div class="admin-status-group">
+            <span class="admin-status" [attr.data-status]="row.status">{{
+              row.status | enumLabel
+            }}</span>
+            @if (row.overdue) {
+              <span class="admin-status" data-status="overdue">Overdue</span>
+            }
+          </div>
+        </td>
       </ng-container>
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef>Actions</th>
@@ -150,10 +168,6 @@
         <dd>{{ row.consent_to_contact ? 'Yes' : 'No' }}</dd>
         <dt>Newsletter</dt>
         <dd>{{ row.newsletter_opt_in ? 'Yes' : 'No' }}</dd>
-        @if (row.note) {
-          <dt>Internal note</dt>
-          <dd>{{ row.note }}</dd>
-        }
         <dt>Source page</dt>
         <dd>{{ row.sourcePage }}</dd>
       </dl>
@@ -161,11 +175,15 @@
       <p class="admin-message">{{ row.message }}</p>
       <mat-form-field appearance="outline">
         <mat-label>Status</mat-label>
-        <mat-select [formField]="statusForm.status">
+        <mat-select [formField]="detailsForm.status">
           @for (status of statuses; track status) {
             <mat-option [value]="status">{{ status | enumLabel }}</mat-option>
           }
         </mat-select>
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>Internal notes</mat-label>
+        <textarea matInput rows="3" [formField]="detailsForm.note"></textarea>
       </mat-form-field>
       @if (saveError()) {
         <p class="error" role="alert">{{ saveError() }}</p>
@@ -179,9 +197,9 @@
       <button
         mat-flat-button
         type="button"
-        [disabled]="saving() || statusForm.status().value() === row.status"
-        (click)="saveStatus()">
-        Save status
+        [disabled]="saving() || !hasChanges()"
+        (click)="save()">
+        Save changes
       </button>
     </mat-dialog-actions>
   }

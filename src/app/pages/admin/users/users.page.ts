@@ -87,10 +87,15 @@ export class UsersAdminPage {
     'lastLogin',
     'actions',
   ];
-  protected readonly filters = signal({ search: '', role: '', login: '' });
+  protected readonly filters = signal({
+    search: '',
+    email: '',
+    role: '',
+    login: '',
+  });
   protected readonly filterForm = form(this.filters);
   protected readonly rows = computed(() => {
-    const { search, role, login } = this.filters();
+    const { search, email, role, login } = this.filters();
     return (this.resource.value() ?? []).filter(
       user =>
         (!role || user.roles.some(value => value === role)) &&
@@ -98,6 +103,7 @@ export class UsersAdminPage {
           (login === 'never'
             ? user.lastLogin === null
             : user.lastLogin !== null)) &&
+        matchesSearch(email, user.email) &&
         matchesSearch(search, user.firstName, user.lastName, user.email)
     );
   });

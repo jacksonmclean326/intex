@@ -136,6 +136,7 @@ export class FieldReportsAdminPage {
         matchesSearch(
           filters.search,
           row.fieldOperatorName,
+          row.fieldOperatorEmail,
           row.projectName,
           row.locationName,
           row.note

@@ -18,9 +18,10 @@ import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
+import type { inferRouterOutputs } from '@trpc/server';
 import { firstValueFrom } from 'rxjs';
-import type { inquiryTable } from '../../../db/schema/core';
 import { inquiryTypeEnum, statusEnum } from '../../../db/schema/enum';
+import type { AppRouter } from '../../../server';
 import { ConfirmationDialog } from '../../components/system/confirmation/confirmation.dialog';
 import { EnumPipe } from '../../pipes/enum.pipe';
 import { trpcResult } from '../../services/trpcResult/trpcResult';
@@ -28,7 +29,9 @@ import { trpcResource } from '../../signals/trpcResource/trpcResource';
 import { TRPC_CLIENT } from '../../utils/trpc.client';
 import { matchesSearch } from '../admin/admin-search';
 
-type InquiryRecord = typeof inquiryTable.$inferSelect;
+type InquiryRecord =
+  inferRouterOutputs<AppRouter>['admin']['inquiries']['list'][number];
+type InquiryDraft = { status: InquiryRecord['status']; note: string };
 
 @Component({
   selector: 'app-manage-inquiries',
@@ -68,14 +71,20 @@ export class ManageInquiriesPage {
     'status',
     'actions',
   ];
-  protected readonly filters = signal({ search: '', type: '', status: '' });
+  protected readonly filters = signal({
+    search: '',
+    email: '',
+    type: '',
+    status: '',
+  });
   protected readonly filterForm = form(this.filters);
   protected readonly rows = computed(() => {
-    const { search, type, status } = this.filters();
+    const { search, email, type, status } = this.filters();
     return (this.resource.value() ?? []).filter(
       row =>
         (!type || row.type === type) &&
         (!status || row.status === status) &&
+        matchesSearch(email, row.email) &&
         matchesSearch(
           search,
           row.name,
@@ -86,17 +95,35 @@ export class ManageInquiriesPage {
     );
   });
   protected readonly selected = signal<InquiryRecord | undefined>(undefined);
-  private readonly draft = signal<Pick<InquiryRecord, 'status'>>({
+  private readonly draft = signal<InquiryDraft>({
     status: 'pending',
+    note: '',
   });
-  protected readonly statusForm = form(this.draft);
+  protected readonly detailsForm = form(this.draft);
+  private readonly changes = computed(() => {
+    const row = this.selected();
+    if (!row) return undefined;
+    const { status, note } = this.draft();
+    return {
+      id: row.id,
+      status: status === row.status ? undefined : status,
+      note: note === (row.note ?? '') ? undefined : note,
+    };
+  });
+  protected readonly hasChanges = computed(() => {
+    const changes = this.changes();
+    return (
+      changes !== undefined &&
+      (changes.status !== undefined || changes.note !== undefined)
+    );
+  });
   protected readonly saving = signal(false);
   protected readonly error = signal('');
   protected readonly saveError = signal('');
 
   protected open(row: InquiryRecord): void {
     this.selected.set(row);
-    this.draft.set({ status: row.status });
+    this.draft.set({ status: row.status, note: row.note ?? '' });
     this.saveError.set('');
     this.detailsRef = this.dialog.open(this.details(), { width: '40rem' });
   }
@@ -105,20 +132,20 @@ export class ManageInquiriesPage {
     return 'mailto:' + encodeURIComponent(email).replaceAll('%40', '@');
   }
 
-  protected async saveStatus(): Promise<void> {
-    const row = this.selected();
-    if (!row || this.saving()) return;
+  protected async save(): Promise<void> {
+    const changes = this.changes();
+    if (!changes || !this.hasChanges() || this.saving()) return;
     this.saving.set(true);
     if (this.detailsRef) this.detailsRef.disableClose = true;
     this.saveError.set('');
     const result = await trpcResult(
-      this.trpc.admin.inquiries.updateStatus.mutate,
-      { id: row.id, status: this.draft().status }
+      this.trpc.admin.inquiries.update.mutate,
+      changes
     );
     this.saving.set(false);
     if (this.detailsRef) this.detailsRef.disableClose = false;
     if (!result.ok) {
-      this.saveError.set('Could not update the inquiry status.');
+      this.saveError.set('Could not save the inquiry changes.');
       return;
     }
     this.detailsRef?.close();

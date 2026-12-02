@@ -92,7 +92,7 @@
             class="admin-filter"
             appearance="outline"
             subscriptSizing="dynamic">
-            <mat-label>Search reports</mat-label>
+            <mat-label>Search reports or operator email</mat-label>
             <input matInput type="search" [formField]="filterForm.search" />
           </mat-form-field>
         </th>
@@ -119,7 +119,9 @@
           </mat-form-field>
         </th>
         <td mat-cell *matCellDef="let row">
-          {{ row.reviewStatus | enumLabel }}
+          <span class="admin-status" [attr.data-status]="row.reviewStatus">
+            {{ row.reviewStatus | enumLabel }}
+          </span>
         </td>
       </ng-container>
       <ng-container matColumnDef="actions">
