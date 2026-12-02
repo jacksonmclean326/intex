@@ -12,6 +12,7 @@
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:pull": "drizzle-kit pull",
+    "db:generate": "drizzle-kit generate",
     "start": "ng serve",
     "start:prod": "node dist/server/server.mjs"
   },
