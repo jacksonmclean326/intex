@@ -10,5 +10,5 @@
       }
     }
   ],
-  "navigationUrls": ["/field", "/field/**"]
+  "navigationUrls": ["/**"]
 }
