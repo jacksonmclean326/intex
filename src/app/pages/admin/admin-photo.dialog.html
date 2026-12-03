@@ -44,6 +44,9 @@
       ><input matInput [formField]="fields.guardianLastName"
     /></mat-form-field>
     <mat-checkbox [formField]="fields.consentGiven">Consent given</mat-checkbox>
+    @if (data.kind === 'thumbnail') {
+      <p>A thumbnail appears publicly only when consent is recorded.</p>
+    }
     @if (fields.consentGiven().value()) {
       <mat-form-field appearance="outline">
         <mat-label>Consent date</mat-label>
@@ -73,7 +76,12 @@
   <button
     mat-flat-button
     type="button"
-    [disabled]="uploading() || fields().invalid() || (!original && !file())"
+    [disabled]="
+      uploading() ||
+      fields().invalid() ||
+      !canUsePhoto() ||
+      (!original && !file())
+    "
     (click)="save()">
     {{ uploading() ? 'Uploading…' : 'Use ' + data.kind }}
   </button>

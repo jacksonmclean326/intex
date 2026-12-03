@@ -14,11 +14,45 @@
   white-space: pre-line;
 }
 
+.business-progress {
+  margin-block-start: 2rem;
+
+  h3 {
+    margin-block-end: 0.75rem;
+  }
+
+  p {
+    line-height: 1.65;
+    white-space: pre-line;
+  }
+}
+
 .project-overview {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(min(100%, 20rem), 1fr));
   align-items: start;
   gap: 1.5rem;
+}
+
+.project-overview--business > div {
+  display: grid;
+  align-content: start;
+  gap: 1rem;
+}
+
+.project-overview--business .project-description {
+  max-width: 60ch;
+}
+
+.project-overview--business .project-totals {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 9rem), 1fr));
+  gap: 1.5rem 2rem;
+  margin-block-start: 0.75rem;
+}
+
+.project-overview--business .project-totals > div {
+  gap: 0.5rem;
 }
 
 .project-totals,

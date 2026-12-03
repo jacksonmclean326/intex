@@ -69,6 +69,11 @@ export const routes: Routes = [
           import('./pages/contact/contact.page').then(m => m.ContactPage),
       },
       {
+        path: 'inquiries',
+        pathMatch: 'full',
+        redirectTo: '/admin/inquiries',
+      },
+      {
         path: 'privacy-notice',
         loadComponent: () =>
           import('./pages/privacy/privacy.page').then(m => m.PrivacyPage),

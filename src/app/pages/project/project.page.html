@@ -24,11 +24,34 @@
   } @else if (project(); as current) {
     <section
       class="work-section project-overview"
+      [class.project-overview--business]="current.pillar === 'job_creation'"
       aria-labelledby="project-about-heading">
       <div>
-        <h2 id="project-about-heading">Project Overview</h2>
+        <h2 id="project-about-heading">
+          {{
+            current.pillar === 'job_creation'
+              ? 'Business Overview'
+              : 'Project Overview'
+          }}
+        </h2>
         <p class="project-description">{{ current.description }}</p>
         <dl class="project-totals">
+          @if (current.pillar === 'job_creation') {
+            <div>
+              <dt>People employed</dt>
+              <dd>{{ current.jobsCreated | number }}</dd>
+            </div>
+            <div>
+              <dt>Jobs created</dt>
+              <dd>{{ current.jobsCreated | number }}</dd>
+            </div>
+            @if (current.businessStartDate; as startDate) {
+              <div>
+                <dt>Start date</dt>
+                <dd>{{ startDate | date: 'mediumDate' : 'UTC' }}</dd>
+              </div>
+            }
+          }
           @if (current.totals.peopleServed !== null) {
             <div>
               <dt>People served</dt>
@@ -49,13 +72,12 @@
           }
         </dl>
         @if (
-          current.totals.peopleServed === null &&
-          current.totals.hours === null &&
-          current.totals.monthlyRevenue === null
+          current.pillar === 'job_creation' && current.selfSustainingProgress
         ) {
-          <p class="project-location">
-            No approved results have been reported yet.
-          </p>
+          <section class="business-progress">
+            <h3>Progress toward self-sustaining</h3>
+            <p>{{ current.selfSustainingProgress }}</p>
+          </section>
         }
         <div class="project-donate">
           @if (current.raisedCents > 0) {
@@ -78,7 +100,7 @@
     </section>
 
     <section class="work-section" aria-labelledby="project-entries-heading">
-      <h2 id="project-entries-heading">Approved Field Entries</h2>
+      <h2 id="project-entries-heading">Field Updates</h2>
       <div class="project-entries">
         @for (entry of current.entries; track entry.id) {
           <article class="project-entry">

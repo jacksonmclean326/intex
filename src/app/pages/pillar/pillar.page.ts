@@ -27,10 +27,7 @@ import { WorkPhotoComponent } from '../../components/work-photo/work-photo.compo
 import { trpcResource } from '../../signals/trpcResource/trpcResource';
 import { TRPC_CLIENT } from '../../utils/trpc.client';
 import { pillars } from '../our-work/pillars';
-import {
-  createWorkPageEditor,
-  pageImageUrl,
-} from '../our-work/work-page-editor';
+import { createWorkPageEditor } from '../our-work/work-page-editor';
 
 @Component({
   selector: 'app-pillar',
@@ -104,8 +101,6 @@ export class PillarPage {
       text: overrides.get(story.id) ?? story.text,
     }));
   });
-  protected readonly pageImageUrl = pageImageUrl;
-
   constructor() {
     effect(() => {
       if (!this.pillarSlug()) return;
@@ -147,64 +142,6 @@ export class PillarPage {
         ),
       },
     });
-  }
-
-  protected galleryIndex(projectId: string) {
-    return this.draft().galleries.findIndex(
-      gallery => gallery.projectId === projectId
-    );
-  }
-
-  protected displayGallery(projectId: string) {
-    return this.details()?.galleries.find(
-      gallery => gallery.projectId === projectId
-    );
-  }
-
-  protected uploadProjectPhoto(
-    projectId: string,
-    altText: string,
-    event: Event
-  ) {
-    return this.editor.upload(event, fileKey => {
-      this.draft.update(content => {
-        const photo = { fileKey, altText };
-        const existing = content.galleries.find(
-          gallery => gallery.projectId === projectId
-        );
-        const galleries = existing
-          ? content.galleries.map(gallery =>
-              gallery === existing
-                ? { ...gallery, photos: [...gallery.photos, photo] }
-                : gallery
-            )
-          : [...content.galleries, { projectId, photos: [photo] }];
-        return { ...content, galleries };
-      });
-    });
-  }
-
-  protected removeProjectPhoto(projectId: string, fileKey: string) {
-    this.draft.update(content => ({
-      ...content,
-      galleries: content.galleries.map(gallery =>
-        gallery.projectId === projectId
-          ? {
-              ...gallery,
-              photos: gallery.photos.filter(photo => photo.fileKey !== fileKey),
-            }
-          : gallery
-      ),
-    }));
-  }
-
-  protected restoreProjectPhotos(projectId: string) {
-    this.draft.update(content => ({
-      ...content,
-      galleries: content.galleries.filter(
-        gallery => gallery.projectId !== projectId
-      ),
-    }));
   }
 
   protected storyTitle(id: string) {

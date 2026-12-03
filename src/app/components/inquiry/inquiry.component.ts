@@ -153,7 +153,7 @@ export class InquiryFormComponent implements OnInit {
     fields => {
       required(fields.type, { message: 'Select an inquiry type.' });
       required(fields.email, { message: 'Enter your email address.' });
-      email(fields.email, { message: 'Enter a valid email address.' });
+      email(fields.email, { message: 'Please enter a valid email.' });
       required(fields.country, { message: 'Select your country.' });
       required(fields.consentToContact, {
         message: 'Please give consent so we can respond to your inquiry.',

@@ -277,9 +277,11 @@ header {
 
         .signin {
           display: flex;
-          align-self: stretch;
-          justify-content: flex-end;
+          align-self: center;
+          width: calc(100% - 24px);
+          justify-content: center;
           padding: 9px 16px;
+          margin: 6px 12px;
           color: colors.$secondary-color;
         }
 

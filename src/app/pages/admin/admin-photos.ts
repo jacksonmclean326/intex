@@ -111,6 +111,9 @@ export class AdminPhotoDialog {
     maxLength(path.guardianFirstName, 100);
     maxLength(path.guardianLastName, 100);
   });
+  protected readonly canUsePhoto = computed(
+    () => this.data.kind !== 'thumbnail' || this.fields.consentGiven().value()
+  );
   protected readonly error = signal('');
   protected readonly uploading = signal(false);
   protected readonly accept = imageUploadAccept;
@@ -160,6 +163,10 @@ export class AdminPhotoDialog {
       guardianFirstName,
       guardianLastName,
     } = this.draft();
+    if (this.data.kind === 'thumbnail' && !consentGiven) {
+      this.error.set('Confirm consent before using this public thumbnail.');
+      return;
+    }
     if (
       this.uploading() ||
       this.fields().invalid() ||

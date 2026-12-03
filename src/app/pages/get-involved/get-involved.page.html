@@ -84,37 +84,36 @@
               rows="3"
               [formField]="fields.description"></textarea>
             <p>Upload a JPG, PNG, or WebP photo (up to 10 MB).</p>
+            <input
+              #optionPhoto
+              [id]="option.type + '-photo'"
+              type="file"
+              hidden
+              accept="image/jpeg,image/png,image/webp"
+              [attr.aria-label]="'Upload photo for ' + optionDraft.label"
+              (change)="uploadOptionPhoto(option.type, $event)" />
+            <div class="photo-picker">
+              <button matButton type="button" (click)="optionPhoto.click()">
+                {{ optionDraft.photoKey ? 'Replace photo' : 'Choose photo' }}
+              </button>
+              <span role="status">{{
+                optionDraft.photoKey
+                  ? photoLabel(optionDraft.photoKey)
+                  : 'No photo displayed'
+              }}</span>
+            </div>
             @if (optionDraft.photoKey) {
               <img
                 class="option-photo-preview"
                 [src]="imageUrl(optionDraft.photoKey)"
-                [alt]="'Background photo for ' + optionDraft.label" />
+                [alt]="'Photo for ' + optionDraft.label" />
               <button
                 matButton
                 type="button"
                 (click)="removeOptionPhoto(option.type)">
-                Use default photo
+                Remove photo
               </button>
             }
-            <div class="photo-picker">
-              <input
-                #optionPhoto
-                [id]="option.type + '-photo'"
-                type="file"
-                hidden
-                accept="image/jpeg,image/png,image/webp"
-                (change)="uploadOptionPhoto(option.type, $event)" />
-              <button matButton type="button" (click)="optionPhoto.click()">
-                {{ optionDraft.photoKey ? 'Replace photo' : 'Choose photo' }}
-              </button>
-              <span role="status">
-                {{
-                  optionDraft.photoKey
-                    ? photoLabel(optionDraft.photoKey)
-                    : 'Using default photo'
-                }}
-              </span>
-            </div>
           </fieldset>
         }
       </fieldset>

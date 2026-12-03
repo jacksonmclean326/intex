@@ -8,7 +8,7 @@ import {
   TemplateRef,
   viewChild,
 } from '@angular/core';
-import { FormField, form } from '@angular/forms/signals';
+import { FormField, form, maxLength } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import {
   MatDialog,
@@ -17,6 +17,8 @@ import {
 } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
+import { MatDatepickerModule } from '@angular/material/datepicker';
+import { provideNativeDateAdapter } from '@angular/material/core';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { firstValueFrom } from 'rxjs';
@@ -43,6 +45,8 @@ type ProjectDraft = {
   name: string;
   pillar: (typeof pillarEnum.enumValues)[number];
   description: string;
+  businessStartDate: Date | null;
+  selfSustainingProgress: string;
   locationId: string;
   employeeIds: string[];
 };
@@ -51,9 +55,27 @@ const emptyDraft = (): ProjectDraft => ({
   name: '',
   pillar: 'education',
   description: '',
+  businessStartDate: null,
+  selfSustainingProgress: '',
   locationId: '',
   employeeIds: [],
 });
+
+function parseBusinessDate(value: string | null): Date | null {
+  if (!value) return null;
+  const [year, month, day] = value.split('-').map(Number);
+  if (year === undefined || month === undefined || day === undefined) {
+    return null;
+  }
+  return new Date(year, month - 1, day);
+}
+
+function serializeBusinessDate(value: Date | null): string | null {
+  if (!value) return null;
+  const month = String(value.getMonth() + 1).padStart(2, '0');
+  const day = String(value.getDate()).padStart(2, '0');
+  return `${value.getFullYear()}-${month}-${day}`;
+}
 
 @Component({
   selector: 'app-admin-projects',
@@ -64,11 +86,13 @@ const emptyDraft = (): ProjectDraft => ({
     MatButtonModule,
     MatFormFieldModule,
     MatInputModule,
+    MatDatepickerModule,
     MatSelectModule,
     MatTableModule,
   ],
   templateUrl: './projects.page.html',
   styleUrl: './projects.page.scss',
+  providers: [provideNativeDateAdapter()],
 })
 export class ProjectsAdminPage {
   private readonly trpc = inject(TRPC_CLIENT);
@@ -97,6 +121,9 @@ export class ProjectsAdminPage {
   ];
   protected readonly filters = signal({ search: '', pillar: '', location: '' });
   protected readonly filterForm = form(this.filters);
+  protected readonly pageTitle = computed(() =>
+    this.filters().pillar === 'job_creation' ? 'Our Businesses' : 'Projects'
+  );
   protected readonly rows = computed(() => {
     const { search, pillar, location } = this.filters();
     return (this.resource.value() ?? []).filter(
@@ -114,7 +141,9 @@ export class ProjectsAdminPage {
   });
   protected readonly pillars = pillarEnum.enumValues;
   protected readonly draft = signal<ProjectDraft>(emptyDraft());
-  protected readonly projectForm = form(this.draft);
+  protected readonly projectForm = form(this.draft, path => {
+    maxLength(path.selfSustainingProgress, 2000);
+  });
   protected readonly editingId = signal<string | undefined>(undefined);
   protected readonly saving = signal(false);
   protected readonly error = signal<string | undefined>(undefined);
@@ -131,7 +160,11 @@ export class ProjectsAdminPage {
 
   protected create(): void {
     this.editingId.set(undefined);
-    this.draft.set(emptyDraft());
+    const filteredPillar = this.filters().pillar;
+    this.draft.set({
+      ...emptyDraft(),
+      ...(filteredPillar === 'job_creation' ? { pillar: filteredPillar } : {}),
+    });
     this.thumbnail.set(null);
     this.openEditor();
   }
@@ -142,6 +175,8 @@ export class ProjectsAdminPage {
       name: project.name,
       pillar: project.pillar,
       description: project.description,
+      businessStartDate: parseBusinessDate(project.businessStartDate),
+      selfSustainingProgress: project.selfSustainingProgress ?? '',
       locationId: project.locationId,
       employeeIds: project.employees.map(employee => employee.employeeId),
     });
@@ -193,7 +228,17 @@ export class ProjectsAdminPage {
 
   protected async save(): Promise<void> {
     if (this.saving()) return;
+    if (this.projectForm().invalid()) {
+      this.saveError.set(
+        'The sustainability progress update must be 2,000 characters or fewer.'
+      );
+      return;
+    }
     const draft = this.draft();
+    if (draft.pillar === 'job_creation' && !draft.businessStartDate) {
+      this.saveError.set('Enter the business start date.');
+      return;
+    }
     if (!draft.locationId) {
       this.saveError.set('Choose a project location.');
       return;
@@ -205,6 +250,8 @@ export class ProjectsAdminPage {
     }
     const data = {
       ...draft,
+      businessStartDate: serializeBusinessDate(draft.businessStartDate),
+      selfSustainingProgress: draft.selfSustainingProgress.trim() || null,
       thumbnailFileKey: thumbnail.photo.fileKey,
       thumbnailChange: thumbnail.changed ? thumbnail.photo : undefined,
     };

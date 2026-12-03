@@ -17,7 +17,7 @@ import { fetchResult } from '../../services/fetchResult/fetchResult';
     img {
       inline-size: 100%;
       aspect-ratio: 3 / 2;
-      object-fit: cover;
+      object-fit: contain;
       border-radius: 0.625rem;
     }
   `,

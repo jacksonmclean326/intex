@@ -76,7 +76,7 @@
             type="button"
             [disabled]="uploading() !== undefined"
             (click)="teamPhoto.click()">
-            Choose background photo
+            {{ draft().teamImageKey ? 'Replace photo' : 'Choose photo' }}
           </button>
           <span role="status">{{
             photoFileLabel('team', draft().teamImageKey)
@@ -98,7 +98,7 @@
             type="button"
             [disabled]="uploading() !== undefined"
             (click)="clearImage('team')">
-            Use default background photo
+            Remove background photo
           </button>
         }
         <label for="team-photo-caption">Background photo caption</label>

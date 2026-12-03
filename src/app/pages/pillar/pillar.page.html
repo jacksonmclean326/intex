@@ -37,91 +37,6 @@
         <form (submit)="$event.preventDefault(); save()">
           <fieldset class="editor-fields" [disabled]="editor.busy()">
             <fieldset>
-              <legend>Project images</legend>
-              @for (project of work.value()?.projects ?? []; track project.id) {
-                <fieldset>
-                  <legend>{{ project.name }}</legend>
-                  @let index = galleryIndex(project.id);
-                  @if (detailForm.galleries[index]; as galleryFields) {
-                    <div class="work-photos">
-                      @for (
-                        photo of draft().galleries[index]?.photos ?? [];
-                        track photo.fileKey;
-                        let photoIndex = $index
-                      ) {
-                        <div class="editor-photo">
-                          <img
-                            [src]="pageImageUrl(photo.fileKey)"
-                            [alt]="photo.altText" />
-                          <span role="status">
-                            {{
-                              editor.uploadedFileNames()[photo.fileKey] ||
-                                'Current photo'
-                            }}
-                          </span>
-                          @if (
-                            galleryFields.photos[photoIndex];
-                            as photoFields
-                          ) {
-                            <label [for]="'alt-' + photo.fileKey"
-                              >Image description</label
-                            >
-                            <input
-                              [id]="'alt-' + photo.fileKey"
-                              class="editor-input"
-                              [formField]="photoFields.altText" />
-                          }
-                          <button
-                            matButton
-                            type="button"
-                            (click)="
-                              removeProjectPhoto(project.id, photo.fileKey)
-                            ">
-                            Remove image
-                          </button>
-                        </div>
-                      }
-                    </div>
-                    <button
-                      matButton
-                      type="button"
-                      (click)="restoreProjectPhotos(project.id)">
-                      Use original photos
-                    </button>
-                  } @else if (project.photos.length) {
-                    <div class="work-photos">
-                      @for (photo of project.photos; track photo.fileKey) {
-                        <app-work-photo [photo]="photo" />
-                      }
-                    </div>
-                  }
-                  <div class="photo-picker">
-                    <input
-                      #projectPhoto
-                      [id]="'project-upload-' + project.id"
-                      type="file"
-                      hidden
-                      accept="image/jpeg,image/png,image/webp"
-                      (change)="
-                        uploadProjectPhoto(project.id, project.name, $event)
-                      " />
-                    <button
-                      matButton
-                      type="button"
-                      (click)="projectPhoto.click()">
-                      {{
-                        index === -1 && project.photos.length
-                          ? 'Upload replacement gallery image'
-                          : 'Add gallery image'
-                      }}
-                    </button>
-                  </div>
-                </fieldset>
-              } @empty {
-                <p>Project photos can be edited once projects are added.</p>
-              }
-            </fieldset>
-            <fieldset>
               <legend>Success Stories</legend>
               @for (
                 story of draft().storyEdits;
@@ -210,12 +125,24 @@
           as savedDetails
         ) {
           <section class="work-section" aria-labelledby="projects-heading">
-            <h2 id="projects-heading">Projects</h2>
+            <h2 id="projects-heading">
+              {{
+                currentPillar.pillar === 'job_creation'
+                  ? 'Our Businesses'
+                  : 'Projects'
+              }}
+            </h2>
             <div class="project-list">
               @for (project of data.projects; track project.id) {
                 <article class="project-summary">
                   <h3>{{ project.name }}</h3>
                   <p class="project-location">{{ project.location }}</p>
+                  @if (currentPillar.pillar === 'job_creation') {
+                    <p>
+                      {{ project.jobsCreated }}
+                      {{ project.jobsCreated === 1 ? 'job' : 'jobs' }} created
+                    </p>
+                  }
                   <p>{{ project.description }}</p>
                   @if (project.thumbnail; as thumbnail) {
                     <app-work-photo [photo]="thumbnail" />
@@ -227,7 +154,13 @@
                   </a>
                 </article>
               } @empty {
-                <p>Projects will appear here as they are added.</p>
+                <p>
+                  {{
+                    currentPillar.pillar === 'job_creation'
+                      ? 'Businesses will appear here as they are added.'
+                      : 'Projects will appear here as they are added.'
+                  }}
+                </p>
               }
             </div>
           </section>

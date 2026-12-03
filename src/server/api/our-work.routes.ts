@@ -1,6 +1,7 @@
 import {
   and,
   asc,
+  count,
   countDistinct,
   desc,
   eq,
@@ -17,6 +18,7 @@ import {
   fieldEntryPhotoTable,
   fieldEntryTable,
   fieldEntryParticipantTable,
+  projectEmployeeTable,
   projectTable,
 } from '../../db/schema/project';
 import type { ImpactPoint, WorkPhoto } from '../../utils/our-work.types';
@@ -63,6 +65,18 @@ async function getProjectPhotos(projectIds: string[]) {
       )
       .orderBy(asc(projectTable.id))
   );
+}
+
+async function getProjectJobCounts(projectIds: string[]) {
+  if (projectIds.length === 0) return new Map<string, number>();
+
+  const rows = await db
+    .select({ projectId: projectEmployeeTable.projectId, jobsCreated: count() })
+    .from(projectEmployeeTable)
+    .where(inArray(projectEmployeeTable.projectId, projectIds))
+    .groupBy(projectEmployeeTable.projectId);
+
+  return new Map(rows.map(row => [row.projectId, row.jobsCreated]));
 }
 
 async function getApprovedEntryPhotos(entryIds: string[]) {
@@ -183,8 +197,10 @@ export const ourWorkRouter = router({
 
       const kind =
         entry.entryType === 'business_metrics' ? 'business' : 'project';
-      const id = entry.projectId;
-      const photo = entryPhotos.get(entry.entryId)?.[0];
+      const id = `${entry.projectId}:${entry.locationId}:${kind}`;
+      const photo =
+        projectPhotos.get(entry.projectId)?.[0] ??
+        entryPhotos.get(entry.entryId)?.[0];
       const existing = points.get(id);
       if (existing) {
         existing.photo ??= photo;
@@ -254,6 +270,8 @@ export const ourWorkRouter = router({
         name: projectTable.name,
         pillar: projectTable.pillar,
         description: projectTable.description,
+        businessStartDate: projectTable.businessStartDate,
+        selfSustainingProgress: projectTable.selfSustainingProgress,
         location: locationTable.address,
       })
       .from(projectTable)
@@ -291,22 +309,27 @@ export const ourWorkRouter = router({
         monthlyRevenue: revenueCents === null ? null : revenueCents / 100,
       })
     );
-    const [projectPhotos, entryPhotos, [donations]] = await Promise.all([
-      getProjectPhotos([project.id]),
-      getApprovedEntryPhotos(entries.map(entry => entry.id)),
-      db
-        .select({
-          raisedCents:
-            sql`coalesce(${sum(donationTable.amountCents)}, 0)`.mapWith(Number),
-        })
-        .from(donationTable)
-        .where(eq(donationTable.projectId, project.id)),
-    ]);
+    const [projectPhotos, entryPhotos, [donations], jobCounts] =
+      await Promise.all([
+        getProjectPhotos([project.id]),
+        getApprovedEntryPhotos(entries.map(entry => entry.id)),
+        db
+          .select({
+            raisedCents:
+              sql`coalesce(${sum(donationTable.amountCents)}, 0)`.mapWith(
+                Number
+              ),
+          })
+          .from(donationTable)
+          .where(eq(donationTable.projectId, project.id)),
+        getProjectJobCounts([project.id]),
+      ]);
 
     return {
       ...project,
       // Online gifts made for this project, in cents.
       raisedCents: donations?.raisedCents ?? 0,
+      jobsCreated: jobCounts.get(project.id) ?? 0,
       thumbnail: projectPhotos.get(project.id)?.[0],
       totals: {
         peopleServed: reportedTotal(entries.map(entry => entry.peopleServed)),
@@ -331,6 +354,8 @@ export const ourWorkRouter = router({
             id: projectTable.id,
             name: projectTable.name,
             description: projectTable.description,
+            businessStartDate: projectTable.businessStartDate,
+            selfSustainingProgress: projectTable.selfSustainingProgress,
             location: locationTable.address,
           })
           .from(projectTable)
@@ -367,9 +392,10 @@ export const ourWorkRouter = router({
           .orderBy(desc(fieldEntryTable.createdAt), asc(fieldEntryTable.id)),
       ]);
 
-      const [projectPhotos, entryPhotos] = await Promise.all([
+      const [projectPhotos, entryPhotos, jobCounts] = await Promise.all([
         getProjectPhotos(projects.map(project => project.id)),
         getApprovedEntryPhotos(entries.map(entry => entry.id)),
+        getProjectJobCounts(projects.map(project => project.id)),
       ]);
       const fieldPhotosByProject = photosByOwner(
         entries.flatMap(entry =>
@@ -404,6 +430,7 @@ export const ourWorkRouter = router({
         pillar: input,
         projects: projects.map(project => ({
           ...project,
+          jobsCreated: jobCounts.get(project.id) ?? 0,
           thumbnail: projectPhotos.get(project.id)?.[0],
           photos: uniquePhotos([
             ...(projectPhotos.get(project.id) ?? []),

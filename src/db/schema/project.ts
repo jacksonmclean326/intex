@@ -28,6 +28,8 @@ export const projectTable = snakeCase.table('project', {
   name: text().notNull(),
   pillar: pillarEnum().notNull(),
   description: text().notNull(),
+  businessStartDate: date({ mode: 'string' }),
+  selfSustainingProgress: text(),
   thumbnailFileKey: uuid()
     .notNull()
     .references(() => photoTable.fileKey, {

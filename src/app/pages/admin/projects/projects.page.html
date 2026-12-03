@@ -1,10 +1,10 @@
 <section class="admin-page">
   <header class="page-header">
     <div>
-      <h1>Projects</h1>
+      <h1>{{ pageTitle() }}</h1>
     </div>
     <button mat-flat-button type="button" (click)="create()">
-      New project
+      {{ filters().pillar === 'job_creation' ? 'New business' : 'New project' }}
     </button>
   </header>
   @if (error() || resource.error()) {
@@ -13,7 +13,7 @@
     </p>
   }
   <div class="table-wrap">
-    <table mat-table [dataSource]="rows()" aria-label="Projects">
+    <table mat-table [dataSource]="rows()" [attr.aria-label]="pageTitle()">
       <ng-container matColumnDef="name">
         <th mat-header-cell *matHeaderCellDef>
           Name
@@ -21,7 +21,13 @@
             class="admin-filter"
             appearance="outline"
             subscriptSizing="dynamic">
-            <mat-label>Search projects</mat-label>
+            <mat-label>
+              {{
+                filters().pillar === 'job_creation'
+                  ? 'Search businesses'
+                  : 'Search projects'
+              }}
+            </mat-label>
             <input matInput type="search" [formField]="filterForm.search" />
           </mat-form-field>
         </th>
@@ -75,7 +81,11 @@
         </td>
       </ng-container>
       <ng-container matColumnDef="employees">
-        <th mat-header-cell *matHeaderCellDef>Employees</th>
+        <th mat-header-cell *matHeaderCellDef>
+          {{
+            filters().pillar === 'job_creation' ? 'Jobs created' : 'Employees'
+          }}
+        </th>
         <td mat-cell *matCellDef="let row">
           {{ row.employees.length }}
         </td>
@@ -167,12 +177,38 @@
         </button>
       </div>
       <mat-form-field class="wide" appearance="outline">
-        <mat-label>Description</mat-label>
+        <mat-label>
+          {{
+            draft().pillar === 'job_creation'
+              ? 'What this business does'
+              : 'Description'
+          }}
+        </mat-label>
         <textarea
           matInput
           rows="5"
           [formField]="projectForm.description"></textarea>
       </mat-form-field>
+      @if (draft().pillar === 'job_creation') {
+        <mat-form-field appearance="outline">
+          <mat-label>Business start date</mat-label>
+          <input
+            matInput
+            [matDatepicker]="businessStartDatePicker"
+            [formField]="projectForm.businessStartDate" />
+          <mat-datepicker-toggle
+            matIconSuffix
+            [for]="businessStartDatePicker" />
+          <mat-datepicker #businessStartDatePicker />
+        </mat-form-field>
+        <mat-form-field class="wide" appearance="outline">
+          <mat-label>Progress toward self-sustaining</mat-label>
+          <textarea
+            matInput
+            rows="4"
+            [formField]="projectForm.selfSustainingProgress"></textarea>
+        </mat-form-field>
+      }
     </div>
     <section aria-labelledby="project-thumbnail-heading">
       <div class="admin-photo-heading">
@@ -204,7 +240,12 @@
       type="button"
       [disabled]="saving()"
       (click)="save()">
-      {{ saving() ? 'Saving…' : 'Save project' }}
+      {{
+        saving()
+          ? 'Saving…'
+          : 'Save ' +
+            (draft().pillar === 'job_creation' ? 'business' : 'project')
+      }}
     </button>
     <button mat-button type="button" [disabled]="saving()" (click)="cancel()">
       Cancel

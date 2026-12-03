@@ -44,8 +44,10 @@
 .option-photo-preview {
   display: block;
   inline-size: min(100%, 32rem);
-  max-block-size: 16rem;
+  aspect-ratio: 3 / 2;
   object-fit: cover;
+  border-radius: 0.625rem;
+  margin-block: 1rem;
 }
 
 .photo-picker {

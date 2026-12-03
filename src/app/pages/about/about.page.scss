@@ -379,6 +379,34 @@
 }
 
 @media (max-width: 42rem) {
+  .about-hero {
+    gap: 1rem;
+    padding-inline: 1rem;
+    text-align: center;
+  }
+
+  .intro {
+    text-align: center;
+  }
+
+  .intro h1 {
+    max-inline-size: 100%;
+    font-size: clamp(1.6rem, 7vw, 2.1rem);
+  }
+
+  .intro__copy,
+  .who-we-are p {
+    font-size: clamp(0.95rem, 3.8vw, 1.1rem);
+    line-height: 1.45;
+    text-align: center;
+  }
+
+  .who-we-are h2 {
+    margin-bottom: 0.4rem;
+    font-size: clamp(1.45rem, 6vw, 1.9rem);
+    text-align: center;
+  }
+
   .founder-story,
   .founder-story--reverse,
   .about-details,

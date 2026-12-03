@@ -13,15 +13,33 @@ import {
 } from '../../../db/schema/project';
 import { authorizedProcedure, router } from '../trpc';
 
-const projectInput = z.object({
-  name: z.string().trim().min(1).max(200),
-  pillar: z.enum(pillarEnum.enumValues),
-  description: z.string().trim().min(1),
-  locationId: z.uuid(),
-  employeeIds: z.array(z.uuid()),
-  thumbnailFileKey: z.uuid(),
-  thumbnailChange: adminPhotoSchema.optional(),
-});
+const projectInput = z
+  .object({
+    name: z.string().trim().min(1).max(200),
+    pillar: z.enum(pillarEnum.enumValues),
+    description: z.string().trim().min(1),
+    businessStartDate: z.iso.date().nullable(),
+    selfSustainingProgress: z.string().trim().max(2000).nullable(),
+    locationId: z.uuid(),
+    employeeIds: z.array(z.uuid()),
+    thumbnailFileKey: z.uuid(),
+    thumbnailChange: adminPhotoSchema.optional(),
+  })
+  .refine(
+    input =>
+      input.pillar !== 'job_creation' || input.businessStartDate !== null,
+    {
+      path: ['businessStartDate'],
+      message: 'A business start date is required.',
+    }
+  )
+  .refine(
+    input => !input.thumbnailChange || input.thumbnailChange.consentGiven,
+    {
+      path: ['thumbnailChange'],
+      message: 'Consent is required before a thumbnail can be displayed.',
+    }
+  );
 
 const admin = authorizedProcedure.meta({
   requiredPermissions: ['approve_field_changes'],
@@ -36,6 +54,8 @@ export const projectsAdminRouter = router({
           name: projectTable.name,
           pillar: projectTable.pillar,
           description: projectTable.description,
+          businessStartDate: projectTable.businessStartDate,
+          selfSustainingProgress: projectTable.selfSustainingProgress,
           locationId: locationTable.id,
           locationName: locationTable.name,
           address: locationTable.address,
@@ -92,6 +112,8 @@ export const projectsAdminRouter = router({
           name: input.name,
           pillar: input.pillar,
           description: input.description,
+          businessStartDate: input.businessStartDate,
+          selfSustainingProgress: input.selfSustainingProgress,
           locationId: input.locationId,
           thumbnailFileKey,
         })
@@ -144,6 +166,8 @@ export const projectsAdminRouter = router({
             name: input.data.name,
             pillar: input.data.pillar,
             description: input.data.description,
+            businessStartDate: input.data.businessStartDate,
+            selfSustainingProgress: input.data.selfSustainingProgress,
             locationId: input.data.locationId,
             thumbnailFileKey,
           })

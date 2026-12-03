@@ -2,10 +2,12 @@
 
 .admin-page {
   display: grid;
+  min-width: 0;
   gap: 1.25rem;
 
   .page-header {
     display: flex;
+    flex-wrap: wrap;
     align-items: center;
     justify-content: space-between;
     gap: 1rem;
@@ -16,7 +18,10 @@
   }
 
   .table-wrap {
+    min-width: 0;
+    max-width: 100%;
     overflow: auto;
+    overscroll-behavior-inline: contain;
     border: 1px solid var(--mat-sys-outline-variant);
     border-radius: 0.75rem;
   }
@@ -41,6 +46,12 @@
   .empty {
     padding: 1.5rem;
     text-align: center;
+  }
+
+  @media (max-width: 36rem) {
+    .page-header button {
+      white-space: nowrap;
+    }
   }
 }
 
