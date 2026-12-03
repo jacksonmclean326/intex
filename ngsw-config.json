@@ -1,0 +1,14 @@
+{
+  "$schema": "./node_modules/@angular/service-worker/config/schema.json",
+  "index": "/index.csr.html",
+  "assetGroups": [
+    {
+      "name": "field-app",
+      "installMode": "prefetch",
+      "resources": {
+        "files": ["/index.csr.html", "/*.css", "/*.js", "/field-assets/**"]
+      }
+    }
+  ],
+  "navigationUrls": ["/field", "/field/**"]
+}

@@ -9,7 +9,7 @@ import {
   TemplateRef,
   viewChild,
 } from '@angular/core';
-import { FormField, form, required } from '@angular/forms/signals';
+import { FormField, form, min, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import {
@@ -48,8 +48,9 @@ type FieldReportDraft = {
   entryTime: string;
   locationId: string;
   peopleServed: number | null;
-  hours: number | null;
-  monthlyRevenue: number | null;
+  // Shown in hours and dollars; stored as quarter-hour minutes and cents.
+  hoursWorked: number | null;
+  revenueDollars: number | null;
   note: string;
   reviewStatus: (typeof reviewstatusEnum.enumValues)[number];
   employeeIds: string[];
@@ -63,17 +64,42 @@ const emptyDraft = (): FieldReportDraft => ({
   entryTime: '',
   locationId: '',
   peopleServed: null,
-  hours: null,
-  monthlyRevenue: null,
+  hoursWorked: null,
+  revenueDollars: null,
   note: '',
   reviewStatus: 'pending',
   employeeIds: [],
 });
 
+function hoursFrom(report: FieldReportRecord): number | null {
+  // Older reports store whole hours; field app reports store minutes.
+  return report.workedMinutes === null
+    ? report.hours
+    : report.workedMinutes / 60;
+}
+
+function toQuarterMinutes(hours: number | null): number | null {
+  return hours === null ? null : Math.round(hours * 4) * 15;
+}
+
+function toCents(dollars: number | null): number | null {
+  return dollars === null ? null : Math.round(dollars * 100);
+}
+
+// Entry dates are stored as UTC (the field app saves the reported calendar
+// day at midnight UTC), so the editor shows and saves them in UTC rather
+// than the reviewer's time zone, matching the rest of the site.
+function entryCalendarDate(value: Date | null): Date | null {
+  if (!value) return null;
+  return new Date(
+    value.getUTCFullYear(),
+    value.getUTCMonth(),
+    value.getUTCDate()
+  );
+}
+
 function entryTimeInput(value: Date | null): string {
-  if (!value) return '';
-  const local = new Date(value.getTime() - value.getTimezoneOffset() * 60_000);
-  return local.toISOString().slice(11, 16);
+  return value ? value.toISOString().slice(11, 16) : '';
 }
 
 function entryTimestamp(
@@ -83,14 +109,20 @@ function entryTimestamp(
 ): Date | null {
   if (!date) return null;
   if (
-    date.toDateString() === original?.toDateString() &&
+    date.toDateString() === entryCalendarDate(original)?.toDateString() &&
     time === entryTimeInput(original)
   )
     return original;
 
-  const timestamp = new Date(date);
-  timestamp.setHours(Number(time.slice(0, 2)), Number(time.slice(3, 5)), 0, 0);
-  return timestamp;
+  return new Date(
+    Date.UTC(
+      date.getFullYear(),
+      date.getMonth(),
+      date.getDate(),
+      Number(time.slice(0, 2)),
+      Number(time.slice(3, 5))
+    )
+  );
 }
 
 @Component({
@@ -168,11 +200,19 @@ export class FieldReportsAdminPage {
   protected readonly entryTypes = entryTypeEnum.enumValues;
   protected readonly reviewStatuses = reviewstatusEnum.enumValues;
   protected readonly draft = signal<FieldReportDraft>(emptyDraft());
-  protected readonly reportForm = form(this.draft, fields => {
-    required(fields.entryTime, {
-      when: ({ valueOf }) => valueOf(fields.entryDate) !== null,
+  protected readonly reportForm = form(this.draft, path => {
+    required(path.entryTime, {
+      when: ({ valueOf }) => valueOf(path.entryDate) !== null,
     });
+    min(path.peopleServed, 0);
+    min(path.hoursWorked, 0);
+    min(path.revenueDollars, 0);
   });
+  protected readonly withdrawnConsents = computed(
+    () =>
+      this.selected()?.consents.filter(consent => consent.withdrawnAt !== null)
+        .length ?? 0
+  );
   protected readonly selected = signal<FieldReportRecord | undefined>(
     undefined
   );
@@ -200,12 +240,13 @@ export class FieldReportsAdminPage {
       projectId: report.projectId,
       pillar: report.pillar,
       entryType: report.entryType,
-      entryDate: report.dateOfEntry,
+      entryDate: entryCalendarDate(report.dateOfEntry),
       entryTime: entryTimeInput(report.dateOfEntry),
       locationId: report.locationId,
       peopleServed: report.peopleServed,
-      hours: report.hours,
-      monthlyRevenue: report.monthlyRevenue,
+      hoursWorked: hoursFrom(report),
+      revenueDollars:
+        report.monthlyRevenue === null ? null : report.monthlyRevenue / 100,
       note: report.note ?? '',
       reviewStatus: report.reviewStatus,
       employeeIds: report.employees.map(employee => employee.employeeId),
@@ -244,16 +285,23 @@ export class FieldReportsAdminPage {
   protected async save(): Promise<void> {
     const { entryDate, entryTime, ...draft } = this.draft();
     const report = this.selected();
-    if (!report || this.saving() || this.reportForm().invalid()) return;
+    if (!report || this.saving()) return;
     if (!draft.projectId || !draft.locationId) {
       this.saveError.set('Choose a project and location.');
+      return;
+    }
+    if (this.reportForm().invalid()) {
+      this.saveError.set('Fix the highlighted fields before saving.');
       return;
     }
     this.saving.set(true);
     this.saveError.set('');
     if (this.editorRef) this.editorRef.disableClose = true;
+    const { hoursWorked, revenueDollars, ...fields } = draft;
     const data = {
-      ...draft,
+      ...fields,
+      workedMinutes: toQuarterMinutes(hoursWorked),
+      monthlyRevenue: toCents(revenueDollars),
       dateOfEntry: entryTimestamp(entryDate, entryTime, report.dateOfEntry),
       reviewStatus:
         draft.reviewStatus === report.reviewStatus

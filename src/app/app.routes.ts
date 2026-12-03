@@ -1,15 +1,7 @@
 import { Routes } from '@angular/router';
-import { HomePage } from './pages/home/home.page';
-import { DefaultLayout } from './layouts/default/default.layout';
-import { SystemPage } from './pages/system/system.page';
-import { AboutPage } from './pages/about/about.page';
-import { AdminLayout } from './layouts/admin/admin.layout';
 import { permissionGuard } from './guards/system/permission/permission.guard';
-import { GetInvolvedPage } from './pages/get-involved/get-involved.page';
-import { ContactPage } from './pages/contact/contact.page';
+import { fieldGuard } from './guards/system/permission/field.guard';
 import { FieldPage } from './pages/field/field.page';
-import { PrivacyPage } from './pages/privacy/privacy.page';
-import { AccountabilityPage } from './pages/accountability/accountability.page';
 import { pillars } from './pages/our-work/pillars';
 
 const loadPillarPage = () =>
@@ -26,18 +18,55 @@ export const routes: Routes = [
   {
     path: 'field',
     component: FieldPage,
-    canActivate: [permissionGuard(['make_field_changes'])],
+    canActivate: [fieldGuard],
   },
   {
     path: '',
-    component: DefaultLayout,
+    loadComponent: () =>
+      import('./layouts/default/default.layout').then(m => m.DefaultLayout),
     children: [
-      { path: '', pathMatch: 'full', component: HomePage },
-      { path: 'about', component: AboutPage },
-      { path: 'get-involved', component: GetInvolvedPage },
-      { path: 'contact', component: ContactPage },
-      { path: 'privacy-notice', component: PrivacyPage },
-      { path: 'accountability-report', component: AccountabilityPage },
+      {
+        path: 'consent-withdrawal',
+        loadComponent: () =>
+          import('./pages/field/consent-withdrawal.page').then(
+            m => m.ConsentWithdrawalPage
+          ),
+      },
+      {
+        path: '',
+        pathMatch: 'full',
+        loadComponent: () =>
+          import('./pages/home/home.page').then(m => m.HomePage),
+      },
+      {
+        path: 'about',
+        loadComponent: () =>
+          import('./pages/about/about.page').then(m => m.AboutPage),
+      },
+      {
+        path: 'get-involved',
+        loadComponent: () =>
+          import('./pages/get-involved/get-involved.page').then(
+            m => m.GetInvolvedPage
+          ),
+      },
+      {
+        path: 'contact',
+        loadComponent: () =>
+          import('./pages/contact/contact.page').then(m => m.ContactPage),
+      },
+      {
+        path: 'privacy-notice',
+        loadComponent: () =>
+          import('./pages/privacy/privacy.page').then(m => m.PrivacyPage),
+      },
+      {
+        path: 'accountability-report',
+        loadComponent: () =>
+          import('./pages/accountability/accountability.page').then(
+            m => m.AccountabilityPage
+          ),
+      },
       ...pillarRoutes,
       {
         path: 'our-work',
@@ -71,7 +100,8 @@ export const routes: Routes = [
       },
       {
         path: 'admin',
-        component: AdminLayout,
+        loadComponent: () =>
+          import('./layouts/admin/admin.layout').then(m => m.AdminLayout),
         children: [
           {
             path: 'inquiries',
@@ -117,7 +147,11 @@ export const routes: Routes = [
           },
         ],
       },
-      { path: '**', component: SystemPage },
+      {
+        path: '**',
+        loadComponent: () =>
+          import('./pages/system/system.page').then(m => m.SystemPage),
+      },
     ],
   },
 ];

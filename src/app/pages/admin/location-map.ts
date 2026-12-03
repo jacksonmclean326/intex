@@ -60,7 +60,9 @@ export class LocationMap {
 
   constructor() {
     afterNextRender(() => {
-      void this.initialize().catch(() => this.unavailable.set(true));
+      void this.initialize().catch(() => {
+        this.unavailable.set(true);
+      });
     });
     effect(() => {
       const view = this.view();

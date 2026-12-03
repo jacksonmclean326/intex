@@ -6,6 +6,7 @@ import {
   writeResponseToNodeResponse,
 } from '@angular/ssr/node';
 import { dirname, resolve } from 'node:path';
+import { readdir } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import Fastify from 'fastify';
 import cookie from '@fastify/cookie';
@@ -57,8 +58,26 @@ if (isMainModule(import.meta.url)) {
     prefix: '/',
     wildcard: false,
     index: false,
+    preCompressed: true,
     maxAge: '1y',
   });
+  const browserFiles = await readdir(browserDistFolder);
+  const mainFile = browserFiles.find(
+    name => name.startsWith('main-') && name.endsWith('.js')
+  );
+  for (const path of ['/field', '/field/']) {
+    app.get(path, async (_request, reply) => {
+      if (mainFile)
+        reply.header(
+          'Link',
+          // Fetch auth mode alongside the bundle instead of after it boots.
+          `</${mainFile}>; rel=modulepreload; fetchpriority=high, </sys/auth-config>; rel=preload; as=fetch; crossorigin`
+        );
+      return reply
+        .header('Cache-Control', 'no-cache')
+        .sendFile('index.csr.html', { cacheControl: false });
+    });
+  }
 }
 
 /**

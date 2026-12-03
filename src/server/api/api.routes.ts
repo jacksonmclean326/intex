@@ -1,5 +1,8 @@
 import { recordOptionsAdminRouter } from './admin/record-options.routes';
 import { inquiryRouter } from './inquiry.routes';
+import { listFieldProjects } from './field/list-field-projects';
+import { findFieldParticipants } from './field/find-participants';
+import { registerFieldParticipant } from './field/register-participant';
 import { ourWorkRouter } from './our-work.routes';
 import { getHomeImpact } from './public/get-home-impact';
 import { getPageInfo } from './public/get-page-info';
@@ -12,12 +15,35 @@ import { projectsAdminRouter } from './admin/projects.routes';
 import { usersAdminRouter } from './admin/users.routes';
 import { saveGetInvolvedPage } from './admin/save-get-involved-page';
 import { router } from './trpc';
+import { submitFieldReport } from './field/submit-report';
+import { listFieldReports } from './field/list-reports';
+import { listFieldEmployees } from './field/list-employees';
+import { getFieldReport } from './field/get-report';
+import { fieldReportReceipt } from './field/report-receipt';
+import { fieldPublicResults } from './field/public-results';
+import {
+  requestConsentWithdrawal,
+  confirmConsentWithdrawal,
+} from './field/consent-withdrawal';
 
 export const appRouter = router({
+  field: {
+    getReport: getFieldReport,
+    reportReceipt: fieldReportReceipt,
+    submitReport: submitFieldReport,
+    listReports: listFieldReports,
+    listEmployees: listFieldEmployees,
+    listProjects: listFieldProjects,
+    findParticipants: findFieldParticipants,
+    registerParticipant: registerFieldParticipant,
+  },
   inquiry: inquiryRouter,
   ourWork: ourWorkRouter,
   public: {
     getHomeImpact,
+    requestConsentWithdrawal,
+    confirmConsentWithdrawal,
+    fieldResults: fieldPublicResults,
     getPageInfo,
   },
   admin: {

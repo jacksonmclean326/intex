@@ -1,0 +1,105 @@
+<h2 mat-dialog-title>Submitted report</h2>
+<mat-dialog-content>
+  @if (detail.isLoading()) {
+    <p role="status">Loading report…</p>
+  } @else if (detail.error()) {
+    <p role="status">This report could not be loaded. Connect and try again.</p>
+  } @else if (detail.value(); as item) {
+    <dl>
+      <dt>Type</dt>
+      <dd>{{ labels[item.report.entryType] }}</dd>
+      <dt>Reporting date</dt>
+      <dd>{{ item.report.dateOfEntry | date: 'mediumDate' : 'UTC' }}</dd>
+      <dt>Review</dt>
+      <dd>
+        {{
+          item.report.review_status === 'pending'
+            ? 'Awaiting administrator review'
+            : item.report.review_status === 'approved'
+              ? 'Approved'
+              : 'Returned for correction'
+        }}
+      </dd>
+      @if (item.location; as location) {
+        <dt>Latitude</dt>
+        <dd>{{ location.latitude }}</dd>
+        <dt>Longitude</dt>
+        <dd>{{ location.longitude }}</dd>
+      }
+      @if (item.report.workedMinutes !== null) {
+        <dt>Hours worked</dt>
+        <dd>{{ item.report.workedMinutes / 60 }}</dd>
+      }
+      @if (item.report.monthly_revenue !== null) {
+        <dt>Monthly revenue</dt>
+        <dd>USD {{ (item.report.monthly_revenue / 100).toFixed(2) }}</dd>
+      }
+    </dl>
+    @if (item.report.note) {
+      <h3>{{ item.report.entryType === 'story' ? 'Story' : 'Notes' }}</h3>
+      <p>{{ item.report.note }}</p>
+    }
+    @if (item.employees.length) {
+      <h3>Employees</h3>
+      <ul>
+        @for (employee of item.employees; track employee.id) {
+          <li>{{ employee.firstName }} {{ employee.lastName }}</li>
+        }
+      </ul>
+    }
+    @if (item.participants.length) {
+      <h3>Participant codes</h3>
+      <ul>
+        @for (participant of item.participants; track participant.code) {
+          <li>{{ participant.code }}</li>
+        }
+      </ul>
+    }
+    <h3>Consent records</h3>
+    <ul>
+      @for (consent of item.consents; track consent.id) {
+        <li>
+          {{ consent.subjectName }} · {{ consent.consentedOn }} ·
+          {{
+            consent.scope === 'report'
+              ? 'Group representative'
+              : consent.scope === 'photo'
+                ? 'Photo'
+                : 'Story'
+          }}
+          @if (consent.isMinor) {
+            · Guardian: {{ consent.guardianName }}
+          }
+          @if (consent.withdrawnAt) {
+            · Withdrawn
+          }
+        </li>
+      }
+    </ul>
+    @if (item.photos.length) {
+      <h3>Photos</h3>
+      @for (photo of item.photos; track photo.fileKey) {
+        @if (previews().get(photo.fileKey); as url) {
+          <img [src]="url" [alt]="photo.altText ?? 'Report photo'" />
+        } @else {
+          <button
+            matButton
+            type="button"
+            [disabled]="loadingPhotos().has(photo.fileKey)"
+            (click)="viewPhoto(photo.fileKey)">
+            {{
+              loadingPhotos().has(photo.fileKey)
+                ? 'Loading photo…'
+                : 'View photo'
+            }}
+          </button>
+        }
+        <p>{{ photo.altText }}</p>
+      }
+      <p role="status">{{ photoMessage() }}</p>
+    }
+  }
+</mat-dialog-content>
+<mat-dialog-actions
+  ><button matButton mat-dialog-close>Close</button></mat-dialog-actions
+>

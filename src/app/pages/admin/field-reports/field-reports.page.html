@@ -14,7 +14,11 @@
       <ng-container matColumnDef="date">
         <th mat-header-cell *matHeaderCellDef>Date</th>
         <td mat-cell *matCellDef="let row">
-          {{ row.dateOfEntry ? (row.dateOfEntry | date: 'mediumDate') : '—' }}
+          {{
+            row.dateOfEntry
+              ? (row.dateOfEntry | date: 'mediumDate' : 'UTC')
+              : '—'
+          }}
         </td>
       </ng-container>
       <ng-container matColumnDef="type">
@@ -209,7 +213,7 @@
         >
       </mat-form-field>
       <mat-form-field appearance="outline" floatLabel="always">
-        <mat-label>Time</mat-label>
+        <mat-label>Time (UTC)</mat-label>
         <input matInput type="time" [formField]="reportForm.entryTime" />
         <mat-error>Enter a time for the selected date.</mat-error>
       </mat-form-field>
@@ -218,12 +222,20 @@
         <input matInput type="number" [formField]="reportForm.peopleServed" />
       </mat-form-field>
       <mat-form-field appearance="outline">
-        <mat-label>Hours</mat-label>
-        <input matInput type="number" [formField]="reportForm.hours" />
+        <mat-label>Hours worked</mat-label>
+        <input
+          matInput
+          type="number"
+          step="0.25"
+          [formField]="reportForm.hoursWorked" />
       </mat-form-field>
       <mat-form-field appearance="outline">
-        <mat-label>Monthly revenue</mat-label>
-        <input matInput type="number" [formField]="reportForm.monthlyRevenue" />
+        <mat-label>Monthly revenue (USD)</mat-label>
+        <input
+          matInput
+          type="number"
+          step="0.01"
+          [formField]="reportForm.revenueDollars" />
       </mat-form-field>
       <mat-form-field appearance="outline">
         <mat-label>Review status</mat-label>
@@ -260,7 +272,48 @@
         <textarea matInput rows="4" [formField]="reportForm.note"></textarea>
       </mat-form-field>
     </div>
-    <app-admin-photos [(photos)]="photos" />
+    @if (selected(); as report) {
+      <section aria-labelledby="field-consent-heading">
+        <h3 id="field-consent-heading">Consent and participants</h3>
+        @if (report.replacesEntryId) {
+          <p>
+            This report corrects an earlier submission. Approving it replaces
+            the earlier report on the public site.
+          </p>
+        }
+        <p>Participant codes recorded: {{ report.participantCount }}</p>
+        @if (withdrawnConsents()) {
+          <p class="error" role="alert">
+            Consent was withdrawn for {{ withdrawnConsents() }} item(s). That
+            content stays off the public site.
+          </p>
+        }
+        @if (report.consents.length) {
+          <ul>
+            @for (consent of report.consents; track consent.id) {
+              <li>
+                {{ consent.scope | enumLabel }}: {{ consent.subjectName }},
+                given
+                {{ consent.consentedOn | date: 'mediumDate' : 'UTC' }}
+                @if (consent.isMinor) {
+                  (child; guardian {{ consent.guardianName }})
+                }
+                @if (consent.withdrawnAt) {
+                  — withdrawn
+                  {{ consent.withdrawnAt | date: 'mediumDate' }}
+                }
+              </li>
+            }
+          </ul>
+        } @else {
+          <p>
+            No consent was recorded in the field app. Check each photo's consent
+            before approving.
+          </p>
+        }
+      </section>
+    }
+    <app-admin-photos [(photos)]="photos" [entryId]="selected()?.id" />
     @if (saveError()) {
       <p class="error" role="alert">{{ saveError() }}</p>
     }

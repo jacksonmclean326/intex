@@ -19,6 +19,7 @@
     "vscode": {
       "extensions": [
         "angular.ng-template",
+        "anthropic.claude-code",
         "dbaeumer.vscode-eslint",
         "esbenp.prettier-vscode",
         "openai.chatgpt"

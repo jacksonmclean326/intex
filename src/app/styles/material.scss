@@ -14,3 +14,24 @@
   + .mat-mdc-dialog-content:has(.mat-mdc-form-field) {
   padding-block-start: 0.5rem;
 }
+
+:root.field-app {
+  @include mat.theme(
+    (
+      typography: (
+        plain-family: (
+          system-ui,
+          sans-serif,
+        ),
+        brand-family: (
+          system-ui,
+          sans-serif,
+        ),
+      ),
+    )
+  );
+
+  body {
+    font-family: system-ui, sans-serif;
+  }
+}

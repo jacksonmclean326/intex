@@ -50,17 +50,35 @@ function cognitoClient() {
   });
 }
 
-function cognitoCreateError(error: unknown): TRPCError {
-  const name = error instanceof Error ? error.name : 'UnknownError';
+/**
+ * Writes the AWS error to stdout (web.stdout.log on Elastic Beanstalk), since
+ * the client only receives a generic message.
+ */
+function logCognitoError(action: string, error: unknown) {
   const metadata =
     error instanceof CognitoIdentityProviderServiceException
       ? error.$metadata
       : undefined;
-  console.error('Cognito AdminCreateUser failed', {
-    name,
+  console.error(`Cognito ${action} failed`, {
+    name: error instanceof Error ? error.name : 'UnknownError',
+    message: error instanceof Error ? error.message : String(error),
     requestId: metadata?.requestId,
     status: metadata?.httpStatusCode,
   });
+  return metadata;
+}
+
+function cognitoError(action: string, error: unknown): TRPCError {
+  logCognitoError(action, error);
+  return new TRPCError({
+    code: 'INTERNAL_SERVER_ERROR',
+    message: `Cognito ${action} failed. Check the server logs for the AWS error.`,
+  });
+}
+
+function cognitoCreateError(error: unknown): TRPCError {
+  const name = error instanceof Error ? error.name : 'UnknownError';
+  const metadata = logCognitoError('AdminCreateUser', error);
 
   if (name === 'UsernameExistsException' || name === 'AliasExistsException') {
     return new TRPCError({
@@ -210,8 +228,9 @@ export const usersAdminRouter = router({
               Username: cognitoSub,
             })
           );
-        } catch {
-          // Preserve the database error if remote cleanup cannot complete.
+        } catch (cleanupError) {
+          // Preserve the database error; log the orphaned Cognito account.
+          logCognitoError('AdminDeleteUser (create cleanup)', cleanupError);
         }
       }
       throw error;
@@ -243,17 +262,21 @@ export const usersAdminRouter = router({
 
       if (getAuthMode() === 'cognito') {
         const { userPoolId } = cognitoConfig();
-        await cognitoClient().send(
-          new AdminUpdateUserAttributesCommand({
-            UserPoolId: userPoolId,
-            Username: existing.cognitoSub,
-            UserAttributes: [
-              { Name: 'email', Value: input.data.email },
-              { Name: 'given_name', Value: input.data.firstName },
-              { Name: 'family_name', Value: input.data.lastName },
-            ],
-          })
-        );
+        await cognitoClient()
+          .send(
+            new AdminUpdateUserAttributesCommand({
+              UserPoolId: userPoolId,
+              Username: existing.cognitoSub,
+              UserAttributes: [
+                { Name: 'email', Value: input.data.email },
+                { Name: 'given_name', Value: input.data.firstName },
+                { Name: 'family_name', Value: input.data.lastName },
+              ],
+            })
+          )
+          .catch((error: unknown) => {
+            throw cognitoError('AdminUpdateUserAttributes', error);
+          });
       }
 
       const [updated] = await db
@@ -297,12 +320,16 @@ export const usersAdminRouter = router({
 
       if (getAuthMode() === 'cognito') {
         const { userPoolId } = cognitoConfig();
-        await cognitoClient().send(
-          new AdminDeleteUserCommand({
-            UserPoolId: userPoolId,
-            Username: user.cognitoSub,
-          })
-        );
+        await cognitoClient()
+          .send(
+            new AdminDeleteUserCommand({
+              UserPoolId: userPoolId,
+              Username: user.cognitoSub,
+            })
+          )
+          .catch((error: unknown) => {
+            throw cognitoError('AdminDeleteUser', error);
+          });
       }
 
       await db.delete(userTable).where(eq(userTable.id, input.id));

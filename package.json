@@ -7,14 +7,15 @@
     "node": ">=26 <27"
   },
   "scripts": {
-    "build": "ng build --configuration=production",
+    "build": "ng build --configuration=production && node scripts/compress-browser.mjs",
     "db:seed": "tsx ./src/db/seed/main.ts",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",
     "db:pull": "drizzle-kit pull",
     "db:generate": "drizzle-kit generate",
     "start": "ng serve",
-    "start:prod": "node dist/server/server.mjs"
+    "start:prod": "node dist/server/server.mjs",
+    "test:field": "node --import tsx scripts/verify-field-workflow.mjs"
   },
   "dependencies": {
     "@angular/cdk": "^22.2.4",
@@ -27,6 +28,7 @@
     "@angular/platform-browser-dynamic": "^22.2.3",
     "@angular/platform-server": "^22.2.3",
     "@angular/router": "^22.2.3",
+    "@angular/service-worker": "22.3.0",
     "@angular/ssr": "^22.2.4",
     "@aws-sdk/client-cognito-identity-provider": "^3.1184.0",
     "@aws-sdk/client-s3": "^3.1156.0",
