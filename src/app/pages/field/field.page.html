@@ -200,9 +200,14 @@
           </p>
         }
         @if (projects().length) {
-          <mat-form-field appearance="outline">
+          <mat-form-field
+            appearance="outline"
+            [class.field-invalid]="validationError('projectId')">
             <mat-label>Project or business</mat-label>
-            <select matNativeControl [formField]="entry.projectId">
+            <select
+              matNativeControl
+              [formField]="entry.projectId"
+              (change)="clearValidationError('projectId')">
               <option value="" disabled>Select a project</option>
               @for (project of projects(); track project.id) {
                 <option [value]="project.id">
@@ -215,28 +220,42 @@
             }
           </mat-form-field>
         }
+        @if (validationError('projectId'); as error) {
+          <p class="field-error" role="alert">{{ error }}</p>
+        }
 
         <div class="fields">
-          <mat-form-field appearance="outline">
+          <mat-form-field
+            appearance="outline"
+            [class.field-invalid]="validationError('entryType')">
             <mat-label>Report type</mat-label>
-            <select matNativeControl [formField]="entry.entryType">
+            <select
+              matNativeControl
+              [formField]="entry.entryType"
+              (change)="clearValidationError('entryType')">
               <option value="" disabled>Select a type</option>
               @for (type of types; track type) {
                 <option [value]="type">{{ labels[type] }}</option>
               }
             </select>
           </mat-form-field>
-          <mat-form-field appearance="outline" floatLabel="always">
-            <mat-label>Reporting date</mat-label>
-            <input matInput type="date" [formField]="entry.date" />
-          </mat-form-field>
+          @if (validationError('entryType'); as error) {
+            <p class="field-error" role="alert">{{ error }}</p>
+          }
         </div>
 
-        <fieldset>
+        <fieldset [class.invalid-section]="validationError('location')">
           <legend>Location</legend>
-          <div class="actions">
+          <div class="actions location-actions">
             <button matButton type="button" (click)="useDeviceLocation()">
               Use current location
+            </button>
+            <button
+              matButton
+              type="button"
+              [disabled]="!projectCenter()"
+              (click)="useProjectLocation()">
+              Use project location
             </button>
             <button
               matButton
@@ -246,6 +265,22 @@
               {{ showMap() ? 'Hide map' : 'Choose on map' }}
             </button>
           </div>
+          @if (locationStatus()) {
+            <p
+              class="location-status"
+              [class.location-status-success]="
+                locationStatusType() === 'success'
+              "
+              [class.location-status-error]="locationStatusType() === 'error'"
+              [attr.role]="
+                locationStatusType() === 'error' ? 'alert' : 'status'
+              ">
+              {{ locationStatus() }}
+            </p>
+          }
+          @if (validationError('location'); as error) {
+            <p class="field-error" role="alert">{{ error }}</p>
+          }
           @if (showMap()) {
             @defer (on immediate) {
               <app-field-map
@@ -255,89 +290,69 @@
             } @loading (after 200ms) {
               <p role="status">Opening map…</p>
             } @error {
-              <p role="status">
-                The map could not be opened. Enter coordinates below.
+              <p class="location-status location-status-error" role="alert">
+                The map could not be opened. Try using your current location.
               </p>
             }
           }
-          @if (locationStatus()) {
-            <p role="status">{{ locationStatus() }}</p>
-          }
-          <div class="fields coordinates">
-            <mat-form-field appearance="outline">
-              <mat-label>Latitude</mat-label>
-              <input
-                matInput
-                type="number"
-                step="any"
-                (input)="cancelLocationRequest()"
-                [formField]="entry.latitude" />
-            </mat-form-field>
-            <mat-form-field appearance="outline">
-              <mat-label>Longitude</mat-label>
-              <input
-                matInput
-                type="number"
-                step="any"
-                (input)="cancelLocationRequest()"
-                [formField]="entry.longitude" />
-            </mat-form-field>
-          </div>
         </fieldset>
 
         @if (entry.entryType().value() === 'people_served') {
-          <mat-form-field appearance="outline">
-            <mat-label>Participant codes</mat-label>
-            <textarea
+          <mat-form-field
+            appearance="outline"
+            [class.field-invalid]="validationError('peopleServed')">
+            <mat-label>Number of people served</mat-label>
+            <input
               matInput
-              rows="3"
-              [formField]="entry.participantCodes"></textarea>
-            <mat-hint>{{
-              online()
-                ? 'Enter one code per line.'
-                : 'Enter known codes, one per line. New participants can be registered below.'
-            }}</mat-hint>
+              type="number"
+              step="1"
+              [formField]="entry.peopleServed"
+              (input)="clearValidationError('peopleServed')" />
           </mat-form-field>
-          @if (userId()) {
-            @defer (on immediate) {
-              <app-field-participants
-                [online]="online()"
-                (registered)="addOfflineParticipant($event)"
-                (codeSelected)="addParticipantCode($event)" />
-            } @loading (after 200ms) {
-              <p role="status">Opening participant tools…</p>
-            } @error {
-              <p role="status">
-                Participant lookup is unavailable. You can enter known codes
-                above.
-              </p>
-            }
+          @if (validationError('peopleServed'); as error) {
+            <p class="field-error" role="alert">{{ error }}</p>
           }
         }
         @if (entry.entryType().value() === 'business_metrics') {
           @defer (on immediate) {
             <app-field-employees
+              [class.invalid-section]="validationError('employees')"
               [projectId]="entry.projectId().value()"
               [employees]="entry.employees().value()"
-              (employeesChange)="entry.employees().value.set($event)" />
+              (employeesChange)="setEmployees($event)" />
+          }
+          @if (validationError('employees'); as error) {
+            <p class="field-error" role="alert">{{ error }}</p>
           }
           <div class="fields">
-            <mat-form-field appearance="outline">
+            <mat-form-field
+              appearance="outline"
+              [class.field-invalid]="validationError('hours')">
               <mat-label>Hours worked</mat-label>
               <input
                 matInput
                 type="number"
                 step="0.25"
-                [formField]="entry.hours" />
+                [formField]="entry.hours"
+                (input)="clearValidationError('hours')" />
             </mat-form-field>
-            <mat-form-field appearance="outline">
+            @if (validationError('hours'); as error) {
+              <p class="field-error" role="alert">{{ error }}</p>
+            }
+            <mat-form-field
+              appearance="outline"
+              [class.field-invalid]="validationError('revenue')">
               <mat-label>Monthly revenue (USD)</mat-label>
               <input
                 matInput
                 type="number"
                 step="0.01"
-                [formField]="entry.revenue" />
+                [formField]="entry.revenue"
+                (input)="clearValidationError('revenue')" />
             </mat-form-field>
+            @if (validationError('revenue'); as error) {
+              <p class="field-error" role="alert">{{ error }}</p>
+            }
           </div>
         }
 
@@ -354,11 +369,21 @@
             (change)="addPhotos($event)" />
           <div class="actions">
             <button
-              matButton="outlined"
+              class="photo-picker"
+              matIconButton
               type="button"
               [disabled]="addingPhotos()"
+              aria-label="Take a photo or choose photos from your library"
               (click)="photoInput.click()">
-              Add photos
+              <svg
+                aria-hidden="true"
+                viewBox="0 0 24 24"
+                width="24"
+                height="24"
+                fill="currentColor">
+                <path
+                  d="M9 3 7.4 5H4a2 2 0 0 0-2 2v11a2 2 0 0 0 2 2h16a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-3.4L15 3H9Zm3 14.5a4.5 4.5 0 1 1 0-9 4.5 4.5 0 0 1 0 9Zm0-2a2.5 2.5 0 1 0 0-5 2.5 2.5 0 0 0 0 5Z" />
+              </svg>
             </button>
           </div>
           @if (photoStatus()) {
@@ -371,21 +396,144 @@
                 <p>{{ photo.name }}</p>
                 <app-field-photo-description
                   [description]="photo.altText"
+                  [class.field-invalid]="validationError('photo:' + photo.id)"
                   (descriptionChange)="setPhotoDescription(photo.id, $event)" />
-                <div class="actions">
-                  <button
-                    matButton
-                    type="button"
-                    (click)="addConsent(photo.id)">
-                    Record photo consent
-                  </button>
-                  <button
-                    matButton
-                    type="button"
-                    (click)="removePhoto(photo.id)">
-                    Remove photo
-                  </button>
-                </div>
+                @if (validationError('photo:' + photo.id); as error) {
+                  <p class="field-error" role="alert">{{ error }}</p>
+                }
+                @if (photoConsent(photo.id); as consentGroup) {
+                  @if (
+                    entry.consents[consentGroupIndex(consentGroup.id)];
+                    as fields
+                  ) {
+                    <fieldset class="person-consent photo-consent">
+                      <legend>Consent for this photo</legend>
+                      @for (
+                        person of consentGroup.people;
+                        track person.id;
+                        let personIndex = $index
+                      ) {
+                        @if (fields.people[personIndex]; as personFields) {
+                          <div class="person-consent-fields">
+                            <mat-form-field
+                              appearance="outline"
+                              [class.field-invalid]="
+                                validationError(
+                                  'consent:' + person.id + ':name'
+                                )
+                              ">
+                              <mat-label>Person’s name</mat-label>
+                              <input
+                                matInput
+                                [formField]="personFields.name"
+                                (input)="
+                                  clearValidationError(
+                                    'consent:' + person.id + ':name'
+                                  )
+                                " />
+                            </mat-form-field>
+                            @if (
+                              validationError('consent:' + person.id + ':name');
+                              as error
+                            ) {
+                              <p class="field-error" role="alert">
+                                {{ error }}
+                              </p>
+                            }
+                            @defer (on immediate) {
+                              <mat-checkbox [formField]="personFields.isMinor"
+                                >This person is a child</mat-checkbox
+                              >
+                            }
+                            @if (personFields.isMinor().value()) {
+                              <mat-form-field
+                                appearance="outline"
+                                [class.field-invalid]="
+                                  validationError(
+                                    'consent:' + person.id + ':guardianName'
+                                  )
+                                ">
+                                <mat-label>Guardian’s name</mat-label>
+                                <input
+                                  matInput
+                                  [formField]="personFields.guardianName"
+                                  (input)="
+                                    clearValidationError(
+                                      'consent:' + person.id + ':guardianName'
+                                    )
+                                  " />
+                              </mat-form-field>
+                              @if (
+                                validationError(
+                                  'consent:' + person.id + ':guardianName'
+                                );
+                                as error
+                              ) {
+                                <p class="field-error" role="alert">
+                                  {{ error }}
+                                </p>
+                              }
+                            }
+                            <mat-form-field
+                              appearance="outline"
+                              [class.field-invalid]="
+                                validationError(
+                                  'consent:' + person.id + ':withdrawalEmail'
+                                )
+                              ">
+                              <mat-label>{{
+                                personFields.isMinor().value()
+                                  ? 'Guardian’s email (optional)'
+                                  : 'Person’s email (optional)'
+                              }}</mat-label>
+                              <input
+                                matInput
+                                type="email"
+                                [formField]="personFields.withdrawalEmail"
+                                (input)="
+                                  clearValidationError(
+                                    'consent:' + person.id + ':withdrawalEmail'
+                                  )
+                                " />
+                            </mat-form-field>
+                            @if (
+                              validationError(
+                                'consent:' + person.id + ':withdrawalEmail'
+                              );
+                              as error
+                            ) {
+                              <p class="field-error" role="alert">
+                                {{ error }}
+                              </p>
+                            }
+                            @if (consentGroup.people.length > 1) {
+                              <button
+                                matButton
+                                type="button"
+                                (click)="
+                                  removeConsentPerson(
+                                    consentGroup.id,
+                                    person.id
+                                  )
+                                ">
+                                Remove person
+                              </button>
+                            }
+                          </div>
+                        }
+                      }
+                      <button
+                        matButton
+                        type="button"
+                        (click)="addConsentPerson(consentGroup.id)">
+                        Add another person
+                      </button>
+                    </fieldset>
+                  }
+                }
+                <button matButton type="button" (click)="removePhoto(photo.id)">
+                  Remove photo
+                </button>
               </div>
             </div>
           }
@@ -406,99 +554,177 @@
             >. Record the person’s or guardian’s email to enable confirmation.
           </p>
           <div class="fields">
-            <mat-form-field appearance="outline">
+            <mat-form-field
+              appearance="outline"
+              [class.field-invalid]="validationError('representativeName')">
               <mat-label>Group representative’s name</mat-label>
-              <input matInput [formField]="entry.representativeName" />
+              <input
+                matInput
+                [formField]="entry.representativeName"
+                (input)="clearValidationError('representativeName')" />
             </mat-form-field>
-            <mat-form-field appearance="outline" floatLabel="always">
-              <mat-label>Date consent was given</mat-label>
-              <input matInput type="date" [formField]="entry.consentDate" />
-            </mat-form-field>
+            @if (validationError('representativeName'); as error) {
+              <p class="field-error" role="alert">{{ error }}</p>
+            }
           </div>
-          <mat-form-field appearance="outline">
+          <mat-form-field
+            appearance="outline"
+            [class.field-invalid]="validationError('representativeEmail')">
             <mat-label>Representative’s email (optional)</mat-label>
             <input
               matInput
               type="email"
-              [formField]="entry.representativeEmail" />
+              [formField]="entry.representativeEmail"
+              (input)="clearValidationError('representativeEmail')" />
             <mat-hint>For confirming a future consent withdrawal.</mat-hint>
           </mat-form-field>
-          @if (entry.entryType().value() === 'story') {
-            <button matButton type="button" (click)="addConsent('')">
-              Record story consent
-            </button>
+          @if (validationError('representativeEmail'); as error) {
+            <p class="field-error" role="alert">{{ error }}</p>
           }
-          @for (
-            consent of formValues().consents;
-            track consent.id;
-            let index = $index
-          ) {
-            @if (entry.consents[index]; as fields) {
-              <fieldset class="person-consent">
-                <legend>
-                  {{
-                    consent.photoId ? 'Consent for photo' : 'Consent for story'
-                  }}
-                </legend>
-                @if (consent.photoId) {
-                  @for (photo of photos(); track photo.id) {
-                    @if (photo.id === consent.photoId) {
-                      <p>{{ photo.name }}</p>
-                    }
+          @for (consentGroup of storyConsentGroups(); track consentGroup.id) {
+            @if (
+              entry.consents[consentGroupIndex(consentGroup.id)];
+              as fields
+            ) {
+              <fieldset
+                class="person-consent"
+                [class.invalid-section]="validationError('storyConsent')">
+                <legend>Consent for people in the story</legend>
+                @if (validationError('storyConsent'); as error) {
+                  <p class="field-error" role="alert">{{ error }}</p>
+                }
+                @for (
+                  person of consentGroup.people;
+                  track person.id;
+                  let personIndex = $index
+                ) {
+                  @if (fields.people[personIndex]; as personFields) {
+                    <div class="person-consent-fields">
+                      <mat-form-field
+                        appearance="outline"
+                        [class.field-invalid]="
+                          validationError('consent:' + person.id + ':name')
+                        ">
+                        <mat-label>Person’s name</mat-label>
+                        <input
+                          matInput
+                          [formField]="personFields.name"
+                          (input)="
+                            clearValidationError(
+                              'consent:' + person.id + ':name'
+                            );
+                            clearValidationError('storyConsent')
+                          " />
+                      </mat-form-field>
+                      @if (
+                        validationError('consent:' + person.id + ':name');
+                        as error
+                      ) {
+                        <p class="field-error" role="alert">{{ error }}</p>
+                      }
+                      @defer (on immediate) {
+                        <mat-checkbox [formField]="personFields.isMinor"
+                          >This person is a child</mat-checkbox
+                        >
+                      }
+                      @if (personFields.isMinor().value()) {
+                        <mat-form-field
+                          appearance="outline"
+                          [class.field-invalid]="
+                            validationError(
+                              'consent:' + person.id + ':guardianName'
+                            )
+                          ">
+                          <mat-label>Guardian’s name</mat-label>
+                          <input
+                            matInput
+                            [formField]="personFields.guardianName"
+                            (input)="
+                              clearValidationError(
+                                'consent:' + person.id + ':guardianName'
+                              )
+                            " />
+                        </mat-form-field>
+                        @if (
+                          validationError(
+                            'consent:' + person.id + ':guardianName'
+                          );
+                          as error
+                        ) {
+                          <p class="field-error" role="alert">
+                            {{ error }}
+                          </p>
+                        }
+                      }
+                      <mat-form-field
+                        appearance="outline"
+                        [class.field-invalid]="
+                          validationError(
+                            'consent:' + person.id + ':withdrawalEmail'
+                          )
+                        ">
+                        <mat-label>{{
+                          personFields.isMinor().value()
+                            ? 'Guardian’s email (optional)'
+                            : 'Person’s email (optional)'
+                        }}</mat-label>
+                        <input
+                          matInput
+                          type="email"
+                          [formField]="personFields.withdrawalEmail"
+                          (input)="
+                            clearValidationError(
+                              'consent:' + person.id + ':withdrawalEmail'
+                            )
+                          " />
+                      </mat-form-field>
+                      @if (
+                        validationError(
+                          'consent:' + person.id + ':withdrawalEmail'
+                        );
+                        as error
+                      ) {
+                        <p class="field-error" role="alert">{{ error }}</p>
+                      }
+                      @if (consentGroup.people.length > 1) {
+                        <button
+                          matButton
+                          type="button"
+                          (click)="
+                            removeConsentPerson(consentGroup.id, person.id)
+                          ">
+                          Remove person
+                        </button>
+                      }
+                    </div>
                   }
                 }
-                <div class="fields">
-                  <mat-form-field appearance="outline">
-                    <mat-label>Person’s name</mat-label>
-                    <input matInput [formField]="fields.name" />
-                  </mat-form-field>
-                  <mat-form-field appearance="outline" floatLabel="always">
-                    <mat-label>Date consent was given</mat-label>
-                    <input
-                      matInput
-                      type="date"
-                      [formField]="fields.consentDate" />
-                  </mat-form-field>
-                </div>
-                @defer (on immediate) {
-                  <mat-checkbox [formField]="fields.isMinor"
-                    >This person is a child</mat-checkbox
-                  >
-                }
-                @if (fields.isMinor().value()) {
-                  <mat-form-field appearance="outline">
-                    <mat-label>Guardian’s name</mat-label>
-                    <input matInput [formField]="fields.guardianName" />
-                  </mat-form-field>
-                }
-                <mat-form-field appearance="outline">
-                  <mat-label>{{
-                    fields.isMinor().value()
-                      ? 'Guardian’s email (optional)'
-                      : 'Person’s email (optional)'
-                  }}</mat-label>
-                  <input
-                    matInput
-                    type="email"
-                    [formField]="fields.withdrawalEmail" />
-                </mat-form-field>
                 <button
                   matButton
                   type="button"
-                  (click)="removeConsent(consent.id)">
-                  Remove consent record
+                  (click)="addConsentPerson(consentGroup.id)">
+                  Add another person
                 </button>
               </fieldset>
             }
           }
         </fieldset>
 
-        <mat-form-field appearance="outline">
+        <mat-form-field
+          appearance="outline"
+          [class.field-invalid]="validationError('note')">
           <mat-label>{{
             entry.entryType().value() === 'story' ? 'Story' : 'Notes'
           }}</mat-label>
-          <textarea matInput rows="4" [formField]="entry.note"></textarea>
+          <textarea
+            matInput
+            rows="4"
+            [formField]="entry.note"
+            (input)="clearValidationError('note')"></textarea>
         </mat-form-field>
+        @if (validationError('note'); as error) {
+          <p class="field-error" role="alert">{{ error }}</p>
+        }
         <div class="actions save-actions">
           <button
             matButton="filled"
@@ -524,11 +750,14 @@
               Save a copy
             </button>
           }
+          @if (validationError('submit'); as error) {
+            <p class="field-error" role="alert">{{ error }}</p>
+          }
           <p role="status">{{ saveMessage() }}</p>
         </div>
         @if (submissionErrors().length) {
           <div role="alert">
-            <p>Complete these details before submitting.</p>
+            <p>This report could not be submitted.</p>
             <ul>
               @for (message of submissionErrors(); track message) {
                 <li>{{ message }}</li>

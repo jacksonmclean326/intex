@@ -78,7 +78,11 @@ export class FieldSync {
               const code = submitted.error.data.code;
               if (code === 'BAD_REQUEST' || code === 'CONFLICT')
                 await this.store.returnToDraft(draft);
-              throw new Error(submitted.error.message);
+              throw new Error(
+                code === 'INTERNAL_SERVER_ERROR'
+                  ? 'The server could not save this report yet. It remains on this device and will retry automatically.'
+                  : submitted.error.message
+              );
             }
           }
           await this.store.markSubmitted(draft);

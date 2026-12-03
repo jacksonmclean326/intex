@@ -406,22 +406,6 @@ export const ourWorkRouter = router({
         )
       );
 
-      const [participants] = await db
-        .select({
-          total: countDistinct(fieldEntryParticipantTable.participantCode),
-        })
-        .from(fieldEntryParticipantTable)
-        .innerJoin(
-          fieldEntryTable,
-          eq(fieldEntryTable.id, fieldEntryParticipantTable.fieldEntryId)
-        )
-        .where(
-          and(
-            eq(fieldEntryTable.pillar, input),
-            eq(fieldEntryTable.review_status, 'approved'),
-            publishableFieldEntry()
-          )
-        );
       const dates = entries.flatMap(entry =>
         entry.date ? [entry.date.getTime()] : []
       );
@@ -453,7 +437,7 @@ export const ourWorkRouter = router({
             : [];
         }),
         results: {
-          peopleServed: entries.length ? (participants?.total ?? 0) : null,
+          peopleServed: reportedTotal(entries.map(entry => entry.peopleServed)),
           hours: reportedTotal(
             entries.map(entry =>
               entry.workedMinutes === null

@@ -40,7 +40,7 @@ export function newFieldDraft(): FieldDraftValues {
     date,
     latitude: null,
     longitude: null,
-    participantCodes: '',
+    peopleServed: null,
     hours: null,
     revenue: null,
     representativeName: '',
@@ -48,7 +48,6 @@ export function newFieldDraft(): FieldDraftValues {
     consentDate: date,
     note: '',
     employees: [],
-    participants: [],
     consents: [],
   };
 }

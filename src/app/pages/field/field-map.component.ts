@@ -34,7 +34,7 @@ type FieldMapView = {
       aria-label="Map of the Solomon Islands"></div>
     @if (unavailable()) {
       <p role="status">
-        The map is unavailable. You can enter coordinates below.
+        The map is unavailable. Use your current location instead.
       </p>
     } @else if (view()) {
       <button matButton type="button" (click)="useCenter()">

@@ -38,7 +38,11 @@ type Employee = z.infer<typeof fieldEmployeeSchema>;
       }
       <details>
         <summary>Add an employee for review</summary>
-        <mat-form-field appearance="outline"
+        <mat-form-field
+          appearance="outline"
+          [class.required-field-invalid]="
+            message() === 'Required field: Please fill out this box.'
+          "
           ><mat-label>First name</mat-label
           ><input matInput [formField]="fields.firstName"
         /></mat-form-field>
@@ -77,6 +81,11 @@ type Employee = z.infer<typeof fieldEmployeeSchema>;
     }
     mat-form-field {
       display: block;
+    }
+    mat-form-field.required-field-invalid {
+      border-radius: 0.375rem;
+      outline: 2px solid #e61744;
+      outline-offset: -1px;
     }
   `,
 })
@@ -147,7 +156,11 @@ export class FieldEmployeesComponent {
       ...this.names(),
     });
     if (!parsed.success) {
-      this.message.set('Enter the employee’s first name.');
+      this.message.set(
+        this.names().firstName.trim()
+          ? 'Check the employee details and try again.'
+          : 'Required field: Please fill out this box.'
+      );
       return;
     }
     this.toggle(parsed.data, true);

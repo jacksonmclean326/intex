@@ -1,8 +1,6 @@
 import { recordOptionsAdminRouter } from './admin/record-options.routes';
 import { inquiryRouter } from './inquiry.routes';
 import { listFieldProjects } from './field/list-field-projects';
-import { findFieldParticipants } from './field/find-participants';
-import { registerFieldParticipant } from './field/register-participant';
 import { ourWorkRouter } from './our-work.routes';
 import { getHomeImpact } from './public/get-home-impact';
 import { createDonationCheckout } from './public/create-donation-checkout';
@@ -37,8 +35,6 @@ export const appRouter = router({
     listReports: listFieldReports,
     listEmployees: listFieldEmployees,
     listProjects: listFieldProjects,
-    findParticipants: findFieldParticipants,
-    registerParticipant: registerFieldParticipant,
   },
   inquiry: inquiryRouter,
   ourWork: ourWorkRouter,

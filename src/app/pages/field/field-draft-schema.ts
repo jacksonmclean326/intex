@@ -2,9 +2,51 @@ import { z } from 'zod';
 import {
   fieldReportSchema,
   fieldEmployeeSchema,
-  fieldNewParticipantSchema,
   fieldReportTypeSchema,
 } from '../../../shared/field-report';
+
+const consentPersonSchema = z.object({
+  id: z.uuid(),
+  name: z.string(),
+  consentDate: z.string(),
+  isMinor: z.boolean(),
+  guardianName: z.string(),
+  withdrawalEmail: z.string().default(''),
+});
+const consentGroupSchema = z.object({
+  id: z.uuid(),
+  photoId: z.string(),
+  people: consentPersonSchema.array().default([]),
+});
+const legacyConsentSchema = consentPersonSchema.extend({
+  photoId: z.string(),
+});
+const legacyConsentListSchema = legacyConsentSchema.array();
+
+function normalizeLegacyConsents(
+  consents: z.infer<typeof legacyConsentListSchema>
+) {
+  const groups = new Map<string, z.infer<typeof consentGroupSchema>>();
+  for (const consent of consents) {
+    const group = groups.get(consent.photoId);
+    const person = {
+      id: consent.id,
+      name: consent.name,
+      consentDate: consent.consentDate,
+      isMinor: consent.isMinor,
+      guardianName: consent.guardianName,
+      withdrawalEmail: consent.withdrawalEmail,
+    };
+    if (group) group.people.push(person);
+    else
+      groups.set(consent.photoId, {
+        id: consent.id,
+        photoId: consent.photoId,
+        people: [person],
+      });
+  }
+  return [...groups.values()];
+}
 
 const fieldDraftValuesSchema = z.object({
   projectId: z.string(),
@@ -12,7 +54,7 @@ const fieldDraftValuesSchema = z.object({
   date: z.string(),
   latitude: z.number().nullable(),
   longitude: z.number().nullable(),
-  participantCodes: z.string(),
+  peopleServed: z.number().nullable().default(null),
   hours: z.number().nullable(),
   revenue: z.number().nullable(),
   representativeName: z.string(),
@@ -20,20 +62,10 @@ const fieldDraftValuesSchema = z.object({
   consentDate: z.string(),
   note: z.string(),
   employees: fieldEmployeeSchema.array().default([]),
-  participants: fieldNewParticipantSchema.array().default([]),
-  consents: z
-    .array(
-      z.object({
-        id: z.uuid(),
-        photoId: z.string(),
-        name: z.string(),
-        consentDate: z.string(),
-        isMinor: z.boolean(),
-        guardianName: z.string(),
-        withdrawalEmail: z.string().default(''),
-      })
-    )
-    .default([]),
+  consents: z.preprocess(values => {
+    const legacy = legacyConsentListSchema.safeParse(values);
+    return legacy.success ? normalizeLegacyConsents(legacy.data) : values;
+  }, consentGroupSchema.array().default([])),
 });
 
 export type FieldDraftValues = z.infer<typeof fieldDraftValuesSchema>;

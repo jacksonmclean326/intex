@@ -6,12 +6,6 @@ const optionalEmail = z
   .trim()
   .toLowerCase()
   .pipe(z.email().or(z.literal('')));
-export const fieldNewParticipantSchema = z.object({
-  code: z.string().regex(/^[2-9A-HJ-NP-Z]{12}$/),
-  displayName: name,
-  username: z.string().max(64).nullable(),
-  email: z.email().nullable(),
-});
 export const fieldReportTypeSchema = z.enum([
   'visit',
   'people_served',
@@ -53,15 +47,14 @@ export const fieldReportSchema = z
     entryType: fieldReportTypeSchema,
     date: z.iso.date(),
     latitude: z
-      .number({ error: 'Choose a location or enter its latitude.' })
+      .number({ error: 'Choose a location using the map or current location.' })
       .min(-90)
       .max(90),
     longitude: z
-      .number({ error: 'Choose a location or enter its longitude.' })
+      .number({ error: 'Choose a location using the map or current location.' })
       .min(-180)
       .max(180),
-    participantCodes: z.array(z.string().trim().min(1).max(64)).max(5000),
-    participants: fieldNewParticipantSchema.array().default([]),
+    peopleServed: z.number().int().min(0).max(10_000_000).nullable(),
     workedMinutes: z
       .number()
       .int()
@@ -84,8 +77,8 @@ export const fieldReportSchema = z
     const issue = (message: string) => {
       context.addIssue({ code: 'custom', message });
     };
-    if (report.entryType === 'people_served' && !report.participantCodes.length)
-      issue('Enter at least one participant code.');
+    if (report.entryType === 'people_served' && report.peopleServed === null)
+      issue('Enter the number of people served.');
     if (
       report.entryType === 'business_metrics' &&
       (report.workedMinutes === null ||

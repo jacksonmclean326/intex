@@ -197,54 +197,6 @@ export const fieldConsentWithdrawalTable = snakeCase.table(
   ]
 );
 
-export const fieldParticipantTable = snakeCase.table(
-  'field_participant',
-  {
-    code: text().primaryKey(),
-    // Existing reports may only have a code for this participant.
-    displayName: text(),
-    username: text(),
-    email: text(),
-  },
-  table => [
-    check(
-      'field_participant_code_nonblank',
-      sql`${table.code} = btrim(${table.code}) AND ${table.code} <> ''`
-    ),
-    uniqueIndex('field_participant_username_unique').on(
-      sql`lower(${table.username})`
-    ),
-    index('field_participant_email_index').on(sql`lower(${table.email})`),
-  ]
-);
-
-export const fieldEntryParticipantTable = snakeCase.table(
-  'field_entry_participant',
-  {
-    fieldEntryId: uuid()
-      .notNull()
-      .references(() => fieldEntryTable.id, {
-        onDelete: 'cascade',
-        onUpdate: 'cascade',
-      }),
-    participantCode: text().notNull(),
-  },
-  table => [
-    primaryKey({ columns: [table.fieldEntryId, table.participantCode] }),
-    foreignKey({
-      name: 'field_entry_participant_code_fkey',
-      columns: [table.participantCode],
-      foreignColumns: [fieldParticipantTable.code],
-    })
-      .onDelete('restrict')
-      .onUpdate('cascade'),
-    check(
-      'field_entry_participant_code_nonblank',
-      sql`${table.participantCode} = btrim(${table.participantCode}) AND ${table.participantCode} <> ''`
-    ),
-  ]
-);
-
 export const benefittedEmployeeTable = snakeCase.table('benefitted_employee', {
   ...tableDefault,
   firstName: text(),

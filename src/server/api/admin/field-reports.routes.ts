@@ -1,7 +1,7 @@
 import { alias } from 'drizzle-orm/pg-core';
 import { adminPhotoSchema } from '../../../shared/admin-photo';
 import { adminPhotoSelection, savePhotoChanges } from './photo-changes';
-import { and, asc, count, eq, notInArray, sql } from 'drizzle-orm';
+import { and, asc, eq, notInArray, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import { TRPCError } from '@trpc/server';
 import db from '../../../db';
@@ -15,7 +15,6 @@ import {
   benefittedEmployeeTable,
   fieldConsentTable,
   fieldEntryEmployeeTable,
-  fieldEntryParticipantTable,
   fieldEntryPhotoTable,
   fieldEntryTable,
   projectTable,
@@ -84,62 +83,51 @@ export const fieldReportsAdminRouter = router({
       )
       .orderBy(asc(fieldEntryTable.createdAt), asc(fieldEntryTable.id));
 
-    const [employeeLinks, photoLinks, consents, participants] =
-      await Promise.all([
-        db
-          .select({
-            fieldEntryId: fieldEntryEmployeeTable.fieldEntryId,
-            employeeId: benefittedEmployeeTable.id,
-            firstName: benefittedEmployeeTable.firstName,
-            lastName: benefittedEmployeeTable.lastName,
-          })
-          .from(fieldEntryEmployeeTable)
-          .innerJoin(
-            benefittedEmployeeTable,
-            eq(fieldEntryEmployeeTable.employeeId, benefittedEmployeeTable.id)
-          ),
-        db
-          .select({
-            fieldEntryId: fieldEntryPhotoTable.fieldEntryId,
-            ...adminPhotoSelection,
-          })
-          .from(fieldEntryPhotoTable)
-          .innerJoin(
-            photoTable,
-            eq(fieldEntryPhotoTable.photoFileKey, photoTable.fileKey)
-          ),
-        // Reviewers check recorded consent before approving photos or stories.
-        db
-          .select({
-            id: fieldConsentTable.id,
-            fieldEntryId: fieldConsentTable.fieldEntryId,
-            scope: fieldConsentTable.scope,
-            photoFileKey: fieldConsentTable.photoFileKey,
-            subjectName: fieldConsentTable.subjectName,
-            isMinor: fieldConsentTable.isMinor,
-            guardianName: fieldConsentTable.guardianName,
-            consentedOn: fieldConsentTable.consentedOn,
-            withdrawnAt: fieldConsentTable.withdrawnAt,
-          })
-          .from(fieldConsentTable)
-          .orderBy(asc(fieldConsentTable.createdAt)),
-        // Only counts leave the server; the participant directory stays private.
-        db
-          .select({
-            fieldEntryId: fieldEntryParticipantTable.fieldEntryId,
-            total: count(),
-          })
-          .from(fieldEntryParticipantTable)
-          .groupBy(fieldEntryParticipantTable.fieldEntryId),
-      ]);
+    const [employeeLinks, photoLinks, consents] = await Promise.all([
+      db
+        .select({
+          fieldEntryId: fieldEntryEmployeeTable.fieldEntryId,
+          employeeId: benefittedEmployeeTable.id,
+          firstName: benefittedEmployeeTable.firstName,
+          lastName: benefittedEmployeeTable.lastName,
+        })
+        .from(fieldEntryEmployeeTable)
+        .innerJoin(
+          benefittedEmployeeTable,
+          eq(fieldEntryEmployeeTable.employeeId, benefittedEmployeeTable.id)
+        ),
+      db
+        .select({
+          fieldEntryId: fieldEntryPhotoTable.fieldEntryId,
+          ...adminPhotoSelection,
+        })
+        .from(fieldEntryPhotoTable)
+        .innerJoin(
+          photoTable,
+          eq(fieldEntryPhotoTable.photoFileKey, photoTable.fileKey)
+        ),
+      // Reviewers check recorded consent before approving photos or stories.
+      db
+        .select({
+          id: fieldConsentTable.id,
+          fieldEntryId: fieldConsentTable.fieldEntryId,
+          scope: fieldConsentTable.scope,
+          photoFileKey: fieldConsentTable.photoFileKey,
+          subjectName: fieldConsentTable.subjectName,
+          isMinor: fieldConsentTable.isMinor,
+          guardianName: fieldConsentTable.guardianName,
+          consentedOn: fieldConsentTable.consentedOn,
+          withdrawnAt: fieldConsentTable.withdrawnAt,
+        })
+        .from(fieldConsentTable)
+        .orderBy(asc(fieldConsentTable.createdAt)),
+    ]);
 
     return rows.map(row => ({
       ...row,
       employees: employeeLinks.filter(link => link.fieldEntryId === row.id),
       photos: photoLinks.filter(link => link.fieldEntryId === row.id),
       consents: consents.filter(consent => consent.fieldEntryId === row.id),
-      participantCount:
-        participants.find(link => link.fieldEntryId === row.id)?.total ?? 0,
     }));
   }),
   options: admin.input(z.object({})).query(async () => {
