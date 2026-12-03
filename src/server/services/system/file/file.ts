@@ -127,7 +127,8 @@ export async function putFile(
  *          null if the object does not exist, or an error message if the operation fails.
  */
 export async function getFile(
-  key: string
+  key: string,
+  range?: string
 ): Promise<Result<GetObjectOutput | null, GetFileError>> {
   const { client, bucket } = FileClientProvider.provide();
   try {
@@ -135,6 +136,7 @@ export async function getFile(
       new GetObjectCommand({
         Bucket: bucket,
         Key: key,
+        Range: range,
       })
     );
 

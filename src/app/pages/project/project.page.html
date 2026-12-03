@@ -145,9 +145,10 @@
               <app-work-photo-slideshow [photos]="entry.photos" />
             }
           </article>
-        } @empty {
+        }
+        @if (!current.hasFieldEntries) {
           <p class="project-location">
-            There are no approved field entries yet.
+            There are no field entries for this project.
           </p>
         }
       </div>

@@ -165,71 +165,69 @@
             </div>
           </section>
 
-          <section class="work-section" aria-labelledby="stories-heading">
-            <h2 id="stories-heading">Success Stories</h2>
-            <div class="project-list">
-              @for (story of visibleStories(); track story.id) {
-                <article class="project-summary">
-                  <h3>{{ story.projectName }}</h3>
-                  @if (story.date; as date) {
-                    <p class="project-location">
-                      {{ date | date: 'mediumDate' : 'UTC' }}
-                    </p>
-                  }
-                  <p class="story-text">{{ story.text }}</p>
-                  @if (story.photos.length) {
-                    <div class="work-photos">
-                      @for (photo of story.photos; track photo.fileKey) {
-                        <app-work-photo [photo]="photo" />
-                      }
+          @if (visibleStories().length || savedDetails.stories.length) {
+            <section class="work-section" aria-labelledby="stories-heading">
+              <h2 id="stories-heading">Success Stories</h2>
+              <div class="project-list">
+                @for (story of visibleStories(); track story.id) {
+                  <article class="project-summary">
+                    <h3>{{ story.projectName }}</h3>
+                    @if (story.date; as date) {
+                      <p class="project-location">
+                        {{ date | date: 'mediumDate' : 'UTC' }}
+                      </p>
+                    }
+                    <p class="story-text">{{ story.text }}</p>
+                    @if (story.photos.length) {
+                      <div class="work-photos">
+                        @for (photo of story.photos; track photo.fileKey) {
+                          <app-work-photo [photo]="photo" />
+                        }
+                      </div>
+                    }
+                  </article>
+                }
+                @for (story of savedDetails.stories; track story.id) {
+                  <article class="project-summary">
+                    <h3>{{ story.title }}</h3>
+                    <p class="story-text">{{ story.text }}</p>
+                  </article>
+                }
+              </div>
+            </section>
+          }
+
+          @if (
+            savedDetails.resultsText.trim() ||
+            data.results.peopleServed !== null ||
+            data.results.hours !== null
+          ) {
+            <section class="work-section" aria-labelledby="results-heading">
+              <h2 id="results-heading">Results</h2>
+              @if (savedDetails.resultsText.trim()) {
+                <p class="story-text">{{ savedDetails.resultsText }}</p>
+              }
+              @if (
+                data.results.peopleServed !== null ||
+                data.results.hours !== null
+              ) {
+                <dl class="work-results">
+                  @if (data.results.peopleServed !== null) {
+                    <div>
+                      <dt>People served, as reported</dt>
+                      <dd>{{ data.results.peopleServed | number }}</dd>
                     </div>
                   }
-                </article>
+                  @if (data.results.hours !== null) {
+                    <div>
+                      <dt>Hours logged</dt>
+                      <dd>{{ data.results.hours | number }}</dd>
+                    </div>
+                  }
+                </dl>
               }
-              @for (story of savedDetails.stories; track story.id) {
-                <article class="project-summary">
-                  <h3>{{ story.title }}</h3>
-                  <p class="story-text">{{ story.text }}</p>
-                </article>
-              }
-              @if (!visibleStories().length && !savedDetails.stories.length) {
-                <p>
-                  Success stories will appear here as field entries are
-                  approved.
-                </p>
-              }
-            </div>
-          </section>
-
-          <section class="work-section" aria-labelledby="results-heading">
-            <h2 id="results-heading">Results</h2>
-            @if (savedDetails.resultsText) {
-              <p class="story-text">{{ savedDetails.resultsText }}</p>
-            }
-            @if (
-              data.results.peopleServed !== null || data.results.hours !== null
-            ) {
-              <dl class="work-results">
-                @if (data.results.peopleServed !== null) {
-                  <div>
-                    <dt>People served, as reported</dt>
-                    <dd>{{ data.results.peopleServed | number }}</dd>
-                  </div>
-                }
-                @if (data.results.hours !== null) {
-                  <div>
-                    <dt>Hours logged</dt>
-                    <dd>{{ data.results.hours | number }}</dd>
-                  </div>
-                }
-              </dl>
-            } @else if (!savedDetails.resultsText) {
-              <p>
-                Results will appear here when field reports with results are
-                approved.
-              </p>
-            }
-          </section>
+            </section>
+          }
         } @else {
           <p class="work-status" role="status">Loading pillar details…</p>
         }

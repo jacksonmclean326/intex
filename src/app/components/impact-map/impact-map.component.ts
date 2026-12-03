@@ -30,7 +30,8 @@ type MapLocation = {
   name: string;
   latitude: number;
   longitude: number;
-  isBusiness: boolean;
+  hasBusinesses: boolean;
+  hasProjects: boolean;
   projects: ImpactPoint[];
 };
 
@@ -82,13 +83,15 @@ export class ImpactMapComponent {
           name: point.locationName,
           latitude,
           longitude,
-          isBusiness: true,
+          hasBusinesses: false,
+          hasProjects: false,
           projects: new Map(),
         };
         groups.set(key, group);
       }
 
-      group.isBusiness &&= point.kind === 'business';
+      group.hasBusinesses ||= point.kind === 'business';
+      group.hasProjects ||= point.kind === 'project';
       const existing = group.projects.get(point.projectId);
       if (!existing || (!existing.photo && point.photo)) {
         group.projects.set(point.projectId, point);
@@ -249,10 +252,14 @@ export class ImpactMapComponent {
   ) {
     markers.clearLayers();
     for (const location of locations) {
-      const { latitude, longitude, projects, isBusiness } = location;
+      const { latitude, longitude, projects, hasBusinesses, hasProjects } =
+        location;
       const count = projects.length;
       const classNames = ['impact-map-pin'];
-      if (isBusiness) classNames.push('impact-map-pin--business');
+      if (hasBusinesses && !hasProjects)
+        classNames.push('impact-map-pin--business');
+      if (hasBusinesses && hasProjects)
+        classNames.push('impact-map-pin--mixed');
       if (count > 1) classNames.push('impact-map-pin--group');
       const icon = leaflet.divIcon({
         className: classNames.join(' '),
@@ -269,14 +276,22 @@ export class ImpactMapComponent {
       const selectLocation = () => {
         this.selectLocation(location);
       };
+      const openLocation = () => {
+        selectLocation();
+        popup.setLatLng([latitude, longitude]).openOn(map);
+      };
 
-      marker.on({ mouseover: selectLocation, click: selectLocation });
+      marker.on({ mouseover: selectLocation, click: openLocation });
       const element = marker.getElement();
+      const markerDescription =
+        count > 1
+          ? hasBusinesses && hasProjects
+            ? `${count} projects and businesses`
+            : `${count} ${hasBusinesses ? 'businesses' : 'projects'}`
+          : `${projects[0]?.name ?? location.name}${hasBusinesses ? ', business' : ''}`;
       element?.setAttribute(
         'aria-label',
-        count > 1
-          ? `${location.name}, ${count} projects`
-          : (projects[0]?.name ?? location.name)
+        `${location.name}, ${markerDescription}`
       );
       element?.addEventListener('focus', selectLocation);
       element?.addEventListener('keydown', event => {
