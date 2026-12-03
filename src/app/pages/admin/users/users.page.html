@@ -64,25 +64,6 @@
           }
         </td>
       </ng-container>
-      <ng-container matColumnDef="lastLogin">
-        <th mat-header-cell *matHeaderCellDef>
-          Last login
-          <mat-form-field
-            class="admin-filter"
-            appearance="outline"
-            subscriptSizing="dynamic">
-            <mat-label>Filter by last login</mat-label>
-            <mat-select [formField]="filterForm.login">
-              <mat-option value="">All</mat-option>
-              <mat-option value="signed-in">Has signed in</mat-option>
-              <mat-option value="never">Never signed in</mat-option>
-            </mat-select>
-          </mat-form-field>
-        </th>
-        <td mat-cell *matCellDef="let user">
-          {{ user.lastLogin ? (user.lastLogin | date: 'medium') : 'Never' }}
-        </td>
-      </ng-container>
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef>Actions</th>
         <td mat-cell *matCellDef="let user">

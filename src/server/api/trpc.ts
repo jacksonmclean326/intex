@@ -10,6 +10,7 @@ import { eq } from 'drizzle-orm';
 type Context = {
   userId: string | undefined;
   user: typeof userTable.$inferSelect | undefined;
+  ipAddress: string;
 };
 type Meta = {
   requiredPermissions?: Permission[];
@@ -29,7 +30,7 @@ export async function createContext({
     : [];
   const userId = user?.id;
 
-  return { userId, user };
+  return { userId, user, ipAddress: req.ip };
 }
 
 const t = initTRPC.context<Context>().meta<Meta>().create({

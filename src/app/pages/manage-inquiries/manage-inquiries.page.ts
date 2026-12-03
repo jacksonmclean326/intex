@@ -69,6 +69,17 @@ export class ManageInquiriesPage {
   );
   protected readonly types = inquiryTypeEnum.enumValues;
   protected readonly statuses = statusEnum.enumValues;
+  protected readonly years = computed(() => {
+    const currentYear = new Date().getFullYear();
+    return [
+      ...new Set([
+        currentYear,
+        ...(this.resource.value() ?? []).map(row =>
+          row.createdAt.getFullYear()
+        ),
+      ]),
+    ].sort((left, right) => right - left);
+  });
   protected readonly columns = [
     'createdAt',
     'name',
@@ -80,6 +91,7 @@ export class ManageInquiriesPage {
   protected readonly filters = signal<InquiryFilters>({
     search: '',
     email: '',
+    year: new Date().getFullYear(),
     type: '',
     status: '',
   });

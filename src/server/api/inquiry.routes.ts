@@ -1,3 +1,5 @@
+import { and, eq, gt, sql } from 'drizzle-orm';
+import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 import db from '../../db';
 import { inquiryTable } from '../../db/schema/core';
@@ -8,6 +10,7 @@ import {
   supportTypeEnum,
 } from '../../db/schema/enum';
 import { countryCodes } from '../../utils/country-codes';
+import { getEnv } from '../../env';
 import { publicProcedure, router } from './trpc';
 
 const requiredText = z.string().trim().min(1);
@@ -32,6 +35,7 @@ const inquiryInput = z
     newsletterOptIn: z.boolean(),
     consentToContact: z.literal(true),
     sourcePage: z.string().regex(/^\/(?!\/)[^?#]*$/),
+    turnstileToken: z.string().min(1),
   })
   .refine(
     input =>
@@ -52,35 +56,100 @@ const inquiryInput = z
   );
 
 export const inquiryRouter = router({
-  submit: publicProcedure.input(inquiryInput).mutation(async ({ input }) => {
-    const {
-      onBehalfOfOrganization,
-      organization,
-      role,
-      givingRange,
-      university,
-      program,
-      phone,
-      newsletterOptIn,
-      consentToContact,
-      ...inquiry
-    } = input;
+  captchaConfig: publicProcedure.input(z.object({})).query(() => ({
+    siteKey: getEnv().TURNSTILE_SITE_KEY ?? '',
+  })),
+  submit: publicProcedure
+    .input(inquiryInput)
+    .mutation(async ({ input, ctx }) => {
+      const { turnstileToken, ...inquiryInput } = input;
+      const env = getEnv();
+      if (!env.TURNSTILE_SECRET_KEY || !env.TURNSTILE_SITE_KEY) {
+        throw new TRPCError({
+          code: 'INTERNAL_SERVER_ERROR',
+          message: 'Inquiry protection is not configured.',
+        });
+      }
+      const captcha = await fetch(
+        'https://challenges.cloudflare.com/turnstile/v0/siteverify',
+        {
+          method: 'POST',
+          headers: { 'content-type': 'application/x-www-form-urlencoded' },
+          body: new URLSearchParams({
+            secret: env.TURNSTILE_SECRET_KEY,
+            response: turnstileToken,
+            remoteip: ctx.ipAddress,
+          }),
+        }
+      );
+      const captchaResult = z
+        .object({ success: z.boolean() })
+        .safeParse(await captcha.json());
+      if (!captchaResult.success || !captchaResult.data.success) {
+        throw new TRPCError({
+          code: 'BAD_REQUEST',
+          message: 'Please complete the verification and try again.',
+        });
+      }
+      const email = inquiryInput.email.trim().toLowerCase();
+      const existingSpam = await db
+        .select({ id: inquiryTable.id })
+        .from(inquiryTable)
+        .where(
+          and(
+            sql`lower(trim(${inquiryTable.email})) = ${email}`,
+            eq(inquiryTable.isSpam, true)
+          )
+        )
+        .limit(1);
+      if (existingSpam.length)
+        throw new TRPCError({
+          code: 'FORBIDDEN',
+          message: 'This inquiry cannot be submitted.',
+        });
+      const recent = await db
+        .select({ total: sql<number>`count(*)::int` })
+        .from(inquiryTable)
+        .where(
+          and(
+            sql`lower(trim(${inquiryTable.email})) = ${email}`,
+            gt(inquiryTable.createdAt, sql`now() - interval '1 hour'`)
+          )
+        );
+      if ((recent[0]?.total ?? 0) >= 3)
+        throw new TRPCError({
+          code: 'TOO_MANY_REQUESTS',
+          message: 'Please wait before sending another inquiry.',
+        });
+      const normalizedInput = { ...inquiryInput, email };
+      const {
+        onBehalfOfOrganization,
+        organization,
+        role,
+        givingRange,
+        university,
+        program,
+        phone,
+        newsletterOptIn,
+        consentToContact,
+        ...inquiry
+      } = normalizedInput;
 
-    const organizationInquiry =
-      onBehalfOfOrganization || inquiry.type === 'business';
-    await db.insert(inquiryTable).values({
-      ...inquiry,
-      phone: phone || null,
-      organization: organizationInquiry ? organization : null,
-      role: organizationInquiry ? role : null,
-      givingRange:
-        inquiry.type === 'donor' || inquiry.type === 'funder'
-          ? givingRange
-          : null,
-      university: inquiry.type === 'university' ? university : null,
-      program: inquiry.type === 'university' ? program : null,
-      newsletter_opt_in: newsletterOptIn,
-      consent_to_contact: consentToContact,
-    });
-  }),
+      const organizationInquiry =
+        onBehalfOfOrganization || inquiry.type === 'business';
+      await db.insert(inquiryTable).values({
+        ...inquiry,
+        phone: phone || null,
+        organization: organizationInquiry ? organization : null,
+        role: organizationInquiry ? role : null,
+        givingRange:
+          inquiry.type === 'donor' || inquiry.type === 'funder'
+            ? givingRange
+            : null,
+        university: inquiry.type === 'university' ? university : null,
+        program: inquiry.type === 'university' ? program : null,
+        newsletter_opt_in: newsletterOptIn,
+        consent_to_contact: consentToContact,
+      });
+    }),
 });

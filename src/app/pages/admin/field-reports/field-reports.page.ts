@@ -52,7 +52,6 @@ type FieldReportDraft = {
   hoursWorked: number | null;
   revenueDollars: number | null;
   note: string;
-  reviewStatus: (typeof reviewstatusEnum.enumValues)[number];
   employeeIds: string[];
 };
 
@@ -67,7 +66,6 @@ const emptyDraft = (): FieldReportDraft => ({
   hoursWorked: null,
   revenueDollars: null,
   note: '',
-  reviewStatus: 'pending',
   employeeIds: [],
 });
 
@@ -172,16 +170,29 @@ export class FieldReportsAdminPage {
   ];
   protected readonly filters = signal({
     search: '',
+    year: new Date().getFullYear(),
     type: '',
     project: '',
     location: '',
     status: '',
   });
   protected readonly filterForm = form(this.filters);
+  protected readonly years = computed(() => {
+    const currentYear = new Date().getFullYear();
+    return [
+      ...new Set([
+        currentYear,
+        ...(this.resource.value() ?? [])
+          .map(row => row.dateOfEntry?.getFullYear())
+          .filter((year): year is number => year !== undefined),
+      ]),
+    ].sort((left, right) => right - left);
+  });
   protected readonly rows = computed(() => {
     const filters = this.filters();
     return (this.resource.value() ?? []).filter(
       row =>
+        row.dateOfEntry?.getFullYear() === filters.year &&
         (!filters.type || row.entryType === filters.type) &&
         (!filters.project || row.projectId === filters.project) &&
         (!filters.location || row.locationId === filters.location) &&
@@ -216,12 +227,9 @@ export class FieldReportsAdminPage {
   protected readonly selected = signal<FieldReportRecord | undefined>(
     undefined
   );
-  protected readonly reviewer = computed(() => {
-    const report = this.selected();
-    return report && report.reviewStatus !== this.draft().reviewStatus
-      ? this.auth.preferredName()
-      : (report?.reviewerName ?? '—');
-  });
+  protected readonly reviewer = computed(
+    () => this.selected()?.reviewerName ?? '—'
+  );
   protected readonly saving = signal(false);
   protected readonly error = signal<string | undefined>(undefined);
   protected readonly saveError = signal('');
@@ -248,7 +256,6 @@ export class FieldReportsAdminPage {
       revenueDollars:
         report.monthlyRevenue === null ? null : report.monthlyRevenue / 100,
       note: report.note ?? '',
-      reviewStatus: report.reviewStatus,
       employeeIds: report.employees.map(employee => employee.employeeId),
     });
     this.photos.set(report.photos.map(photo => ({ photo, changed: false })));
@@ -303,10 +310,6 @@ export class FieldReportsAdminPage {
       workedMinutes: toQuarterMinutes(hoursWorked),
       monthlyRevenue: toCents(revenueDollars),
       dateOfEntry: entryTimestamp(entryDate, entryTime, report.dateOfEntry),
-      reviewStatus:
-        draft.reviewStatus === report.reviewStatus
-          ? undefined
-          : draft.reviewStatus,
       note: draft.note || null,
       ...photoPayload(this.photos()),
     };
@@ -343,6 +346,24 @@ export class FieldReportsAdminPage {
     );
     if (!result.ok) {
       this.error.set('Could not delete the field report. Please try again.');
+      return;
+    }
+    await this.resource.refresh();
+  }
+
+  protected async review(
+    report: FieldReportRecord,
+    status: 'approved' | 'rejected'
+  ): Promise<void> {
+    const result = await trpcResult(
+      this.trpc.admin.fieldReports.review.mutate,
+      {
+        id: report.id,
+        status,
+      }
+    );
+    if (!result.ok) {
+      this.error.set(`Could not ${status} the field report. Please try again.`);
       return;
     }
     await this.resource.refresh();
