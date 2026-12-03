@@ -53,6 +53,16 @@ app.register(multipart, {
 if (isMainModule(import.meta.url)) {
   const serverDistFolder = dirname(fileURLToPath(import.meta.url));
   const browserDistFolder = resolve(serverDistFolder, '../browser');
+  const fieldBrowserDistFolder = resolve(serverDistFolder, '../field/browser');
+  app.register(fastifyStatic, {
+    root: fieldBrowserDistFolder,
+    prefix: '/field/',
+    wildcard: false,
+    index: false,
+    decorateReply: false,
+    preCompressed: true,
+    maxAge: '1y',
+  });
   app.register(fastifyStatic, {
     root: browserDistFolder,
     prefix: '/',
@@ -61,21 +71,22 @@ if (isMainModule(import.meta.url)) {
     preCompressed: true,
     maxAge: '1y',
   });
-  const browserFiles = await readdir(browserDistFolder);
-  const mainFile = browserFiles.find(
+  const fieldBrowserFiles = await readdir(fieldBrowserDistFolder);
+  const fieldMainFile = fieldBrowserFiles.find(
     name => name.startsWith('main-') && name.endsWith('.js')
   );
   for (const path of ['/field', '/field/']) {
     app.get(path, async (_request, reply) => {
-      if (mainFile)
+      if (fieldMainFile)
         reply.header(
           'Link',
-          // Fetch auth mode alongside the bundle instead of after it boots.
-          `</${mainFile}>; rel=modulepreload; fetchpriority=high, </sys/auth-config>; rel=preload; as=fetch; crossorigin`
+          `</field/${fieldMainFile}>; rel=modulepreload; fetchpriority=high, </sys/auth-config>; rel=preload; as=fetch; crossorigin`
         );
       return reply
         .header('Cache-Control', 'no-cache')
-        .sendFile('index.csr.html', { cacheControl: false });
+        .sendFile('index.html', fieldBrowserDistFolder, {
+          cacheControl: false,
+        });
     });
   }
 }
