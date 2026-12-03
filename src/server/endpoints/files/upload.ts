@@ -8,7 +8,7 @@ export const uploadFileHandler: RouteHandlerMethod = async (req, res) => {
   let upload: { buffer: Buffer; mimetype: string };
   try {
     const file = await req.file();
-    if (!file) return res.code(400).send('No file was attached.');
+    if (!file) return await res.code(400).send('No file was attached.');
     upload = { buffer: await file.toBuffer(), mimetype: file.mimetype };
   } catch (error) {
     if (error instanceof RequestFileTooLargeError)
@@ -23,14 +23,16 @@ export const uploadFileHandler: RouteHandlerMethod = async (req, res) => {
 
   try {
     const result = await putFile(buffer, mimetype);
-    if (result.ok) return res.code(201).send(result.value);
+    if (result.ok) return await res.code(201).send(result.value);
     if (result.error === 'File too large')
-      return res.code(413).send('The file exceeds the storage upload limit.');
+      return await res
+        .code(413)
+        .send('The file exceeds the storage upload limit.');
 
     console.error('File upload failed:', result.error);
     if (result.error === 'Incorrectly configured')
-      return res.code(503).send('File storage is unavailable.');
-    return res.code(502).send('File storage could not save the upload.');
+      return await res.code(503).send('File storage is unavailable.');
+    return await res.code(502).send('File storage could not save the upload.');
   } catch (error) {
     if (!(error instanceof ZodError)) throw error;
     console.error('File upload failed: invalid storage configuration.');

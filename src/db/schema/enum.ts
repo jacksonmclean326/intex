@@ -55,3 +55,9 @@ export const reviewstatusEnum = pgEnum('review_status', [
   'rejected',
 ]);
 export type ReviewStatus = (typeof reviewstatusEnum.enumValues)[number];
+
+export const fieldConsentScopeEnum = pgEnum('field_consent_scope', [
+  'report',
+  'story',
+  'photo',
+]);

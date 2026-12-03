@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray, countDistinct } from 'drizzle-orm';
 import { z } from 'zod';
 import db from '../../db';
 import { locationTable, photoTable } from '../../db/schema/core';
@@ -6,10 +6,15 @@ import { pillarEnum } from '../../db/schema/enum';
 import {
   fieldEntryPhotoTable,
   fieldEntryTable,
+  fieldEntryParticipantTable,
   projectTable,
 } from '../../db/schema/project';
 import type { ImpactPoint, WorkPhoto } from '../../utils/our-work.types';
 import { publicProcedure, router } from './trpc';
+import {
+  publishableFieldEntry,
+  publishableFieldPhoto,
+} from './field/public-consent';
 
 type PhotoRow = WorkPhoto & { ownerId: string };
 
@@ -42,7 +47,8 @@ async function getProjectPhotos(projectIds: string[]) {
       .where(
         and(
           inArray(projectTable.id, projectIds),
-          eq(photoTable.consentGiven, true)
+          eq(photoTable.consentGiven, true),
+          publishableFieldPhoto()
         )
       )
       .orderBy(asc(projectTable.id))
@@ -72,7 +78,9 @@ async function getApprovedEntryPhotos(entryIds: string[]) {
         and(
           inArray(fieldEntryPhotoTable.fieldEntryId, entryIds),
           eq(fieldEntryTable.review_status, 'approved'),
-          eq(photoTable.consentGiven, true)
+          eq(photoTable.consentGiven, true),
+          publishableFieldPhoto(),
+          publishableFieldEntry()
         )
       )
       .orderBy(asc(photoTable.createdAt), asc(photoTable.fileKey))
@@ -128,9 +136,16 @@ export const ourWorkRouter = router({
           locationTable,
           eq(fieldEntryTable.locationId, locationTable.id)
         )
-        .where(eq(fieldEntryTable.review_status, 'approved'))
+        .where(
+          and(
+            eq(fieldEntryTable.review_status, 'approved'),
+            publishableFieldEntry()
+          )
+        )
+        // The newest reporting date sets the pin, even if uploaded earlier.
         .orderBy(
           asc(projectTable.name),
+          desc(fieldEntryTable.dateOfEntry),
           desc(fieldEntryTable.createdAt),
           asc(fieldEntryTable.id)
         ),
@@ -158,11 +173,12 @@ export const ourWorkRouter = router({
 
       const kind =
         entry.entryType === 'business_metrics' ? 'business' : 'project';
-      const id = `${entry.projectId}:${entry.locationId}:${kind}`;
+      const id = entry.projectId;
       const photo = entryPhotos.get(entry.entryId)?.[0];
       const existing = points.get(id);
       if (existing) {
         existing.photo ??= photo;
+        if (kind === 'business') existing.kind = 'business';
         continue;
       }
 
@@ -236,24 +252,35 @@ export const ourWorkRouter = router({
 
     if (!project) return null;
 
-    const entries = await db
+    const rows = await db
       .select({
         id: fieldEntryTable.id,
         type: fieldEntryTable.entryType,
         date: fieldEntryTable.dateOfEntry,
         peopleServed: fieldEntryTable.peopleServed,
-        hours: fieldEntryTable.hours,
-        monthlyRevenue: fieldEntryTable.monthly_revenue,
+        legacyHours: fieldEntryTable.hours,
+        workedMinutes: fieldEntryTable.workedMinutes,
+        revenueCents: fieldEntryTable.monthly_revenue,
         note: fieldEntryTable.note,
       })
       .from(fieldEntryTable)
       .where(
         and(
           eq(fieldEntryTable.projectId, project.id),
-          eq(fieldEntryTable.review_status, 'approved')
+          eq(fieldEntryTable.review_status, 'approved'),
+          publishableFieldEntry()
         )
       )
       .orderBy(desc(fieldEntryTable.createdAt), asc(fieldEntryTable.id));
+    // Revenue is stored in cents; work time in quarter-hour minutes, with
+    // older reports keeping whole hours.
+    const entries = rows.map(
+      ({ legacyHours, workedMinutes, revenueCents, ...entry }) => ({
+        ...entry,
+        hours: workedMinutes === null ? legacyHours : workedMinutes / 60,
+        monthlyRevenue: revenueCents === null ? null : revenueCents / 100,
+      })
+    );
     const [projectPhotos, entryPhotos] = await Promise.all([
       getProjectPhotos([project.id]),
       getApprovedEntryPhotos(entries.map(entry => entry.id)),
@@ -303,6 +330,7 @@ export const ourWorkRouter = router({
             date: fieldEntryTable.dateOfEntry,
             peopleServed: fieldEntryTable.peopleServed,
             hours: fieldEntryTable.hours,
+            workedMinutes: fieldEntryTable.workedMinutes,
             note: fieldEntryTable.note,
           })
           .from(fieldEntryTable)
@@ -313,7 +341,8 @@ export const ourWorkRouter = router({
           .where(
             and(
               eq(projectTable.pillar, input),
-              eq(fieldEntryTable.review_status, 'approved')
+              eq(fieldEntryTable.review_status, 'approved'),
+              publishableFieldEntry()
             )
           )
           .orderBy(desc(fieldEntryTable.createdAt), asc(fieldEntryTable.id)),
@@ -330,6 +359,26 @@ export const ourWorkRouter = router({
             ownerId: entry.projectId,
           }))
         )
+      );
+
+      const [participants] = await db
+        .select({
+          total: countDistinct(fieldEntryParticipantTable.participantCode),
+        })
+        .from(fieldEntryParticipantTable)
+        .innerJoin(
+          fieldEntryTable,
+          eq(fieldEntryTable.id, fieldEntryParticipantTable.fieldEntryId)
+        )
+        .where(
+          and(
+            eq(fieldEntryTable.pillar, input),
+            eq(fieldEntryTable.review_status, 'approved'),
+            publishableFieldEntry()
+          )
+        );
+      const dates = entries.flatMap(entry =>
+        entry.date ? [entry.date.getTime()] : []
       );
 
       return {
@@ -358,8 +407,15 @@ export const ourWorkRouter = router({
             : [];
         }),
         results: {
-          peopleServed: reportedTotal(entries.map(entry => entry.peopleServed)),
-          hours: reportedTotal(entries.map(entry => entry.hours)),
+          peopleServed: entries.length ? (participants?.total ?? 0) : null,
+          hours: reportedTotal(
+            entries.map(entry =>
+              entry.workedMinutes === null
+                ? entry.hours
+                : entry.workedMinutes / 60
+            )
+          ),
+          asOf: dates.length ? new Date(Math.max(...dates)) : null,
         },
       };
     }),

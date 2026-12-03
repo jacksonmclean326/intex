@@ -71,6 +71,7 @@ type ProjectSeed = {
     filename: string;
     altText: string;
   };
+  // monthly_revenue is stored in cents, matching reports from the field app.
   report?: Pick<
     typeof fieldEntryTable.$inferInsert,
     | 'dateOfEntry'
@@ -150,7 +151,7 @@ export const projects: ProjectSeed[] = [
       dateOfEntry: new Date('2026-11-24T02:00:00Z'),
       peopleServed: 8,
       hours: 12,
-      monthly_revenue: 4200,
+      monthly_revenue: 420_000,
       review_status: 'approved',
       note: 'The workshop recorded its first month of repair jobs and tracked apprentice hours.',
     },
@@ -227,7 +228,7 @@ export const projects: ProjectSeed[] = [
       id: 'e36fd14a-f6ba-4175-b537-f35550021ebc',
       entryType: 'business_metrics',
       dateOfEntry: new Date('2026-11-27T03:00:00Z'),
-      monthly_revenue: 1800,
+      monthly_revenue: 180_000,
       review_status: 'rejected',
       note: 'The submitted revenue total includes sales from the previous month. A corrected report was requested.',
     },

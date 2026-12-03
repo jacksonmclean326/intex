@@ -10,6 +10,10 @@ import {
   projectTable,
 } from '../../../db/schema/project';
 import { getFile } from '../../services/system/file/file';
+import {
+  publishableFieldEntry,
+  publishableFieldPhoto,
+} from '../../api/field/public-consent';
 
 const imageTypes = new Set([
   'image/jpeg',
@@ -20,11 +24,14 @@ const imageTypes = new Set([
 ]);
 
 export async function workPhotoHandler(
-  request: FastifyRequest<{ Params: { fileKey: string } }>,
+  request: FastifyRequest,
   reply: FastifyReply
 ) {
-  const key = z.uuid().safeParse(request.params.fileKey);
-  if (!key.success) return reply.code(404).send();
+  const params = z.object({ fileKey: z.uuid() }).safeParse(request.params);
+  const key = params.success
+    ? { success: true, data: params.data.fileKey }
+    : undefined;
+  if (!key) return reply.code(404).send();
 
   const [photo] = await db
     .select({ fileKey: photoTable.fileKey })
@@ -33,6 +40,7 @@ export async function workPhotoHandler(
       and(
         eq(photoTable.fileKey, key.data),
         eq(photoTable.consentGiven, true),
+        publishableFieldPhoto(),
         or(
           exists(
             db
@@ -51,7 +59,8 @@ export async function workPhotoHandler(
               .where(
                 and(
                   eq(fieldEntryPhotoTable.photoFileKey, photoTable.fileKey),
-                  eq(fieldEntryTable.review_status, 'approved')
+                  eq(fieldEntryTable.review_status, 'approved'),
+                  publishableFieldEntry()
                 )
               )
           )

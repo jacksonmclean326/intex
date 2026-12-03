@@ -1,10 +1,13 @@
 import {
   Component,
   computed,
+  DestroyRef,
   effect,
   inject,
+  input,
   model,
   signal,
+  untracked,
 } from '@angular/core';
 import { FormField, form, maxLength, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
@@ -21,6 +24,7 @@ import { MatInputModule } from '@angular/material/input';
 import { firstValueFrom } from 'rxjs';
 import type { AdminPhoto } from '../../../shared/admin-photo';
 import { AuthService } from '../../services/auth/auth.service';
+import { fetchResult } from '../../services/fetchResult/fetchResult';
 import {
   imageSelectionError,
   imageUploadAccept,
@@ -31,6 +35,8 @@ export type PhotoDraft = { photo: AdminPhoto; changed: boolean };
 export type AdminPhotoDialogData = {
   photo: AdminPhoto | null;
   kind: 'photo' | 'thumbnail';
+  // A private copy of the original, for photos the public URL cannot serve.
+  previewUrl?: string;
 };
 
 export function photoPayload(items: PhotoDraft[]) {
@@ -42,6 +48,11 @@ export function photoPayload(items: PhotoDraft[]) {
 
 export function photoUrl(key: string): string {
   return '/api/files/' + encodeURIComponent(key);
+}
+
+// New uploads have no saved version yet and are not attached to a report.
+function isAttached(photo: AdminPhoto): boolean {
+  return photo.updatedAt !== null;
 }
 
 function optionalText(value: string): string | null {
@@ -80,7 +91,8 @@ export class AdminPhotoDialog {
     const replacement = this.replacementUrl();
     if (replacement) return replacement;
     const original = this.original;
-    return original ? photoUrl(original.fileKey) : '';
+    if (!original) return '';
+    return this.data.previewUrl ?? photoUrl(original.fileKey);
   });
   private readonly draft = signal({
     altText: this.original?.altText ?? '',
@@ -212,10 +224,11 @@ export class AdminPhotoDialog {
         <ul class="admin-photo-list">
           @for (item of photos(); track item.photo.fileKey) {
             <li>
-              <img
-                [src]="photoUrl(item.photo.fileKey)"
-                [alt]="item.photo.altText"
-                loading="lazy" />
+              @if (imageUrl(item.photo); as src) {
+                <img [src]="src" [alt]="item.photo.altText" loading="lazy" />
+              } @else {
+                <p role="status">Loading photo…</p>
+              }
               <div>
                 <strong>{{ item.photo.altText || 'Photo' }}</strong>
                 <p>
@@ -246,8 +259,60 @@ export class AdminPhotoDialog {
 })
 export class AdminPhotos {
   private readonly dialog = inject(MatDialog);
+  private readonly auth = inject(AuthService);
   readonly photos = model.required<PhotoDraft[]>();
-  protected readonly photoUrl = photoUrl;
+  /**
+   * Set for field reports: photos already attached to the report stay private
+   * until approval, so they load with the reviewer's sign-in instead.
+   */
+  readonly entryId = input<string>();
+  private readonly privateUrls = signal(new Map<string, string>());
+
+  constructor() {
+    effect(onCleanup => {
+      const entryId = this.entryId();
+      const keys = this.photos()
+        .filter(item => isAttached(item.photo))
+        .map(item => item.photo.fileKey);
+      if (!entryId) return;
+      let cancelled = false;
+      onCleanup(() => {
+        cancelled = true;
+      });
+      const loaded = untracked(this.privateUrls);
+      void this.loadPrivate(
+        entryId,
+        keys.filter(key => !loaded.has(key)),
+        () => cancelled
+      );
+    });
+    inject(DestroyRef).onDestroy(() => {
+      for (const url of this.privateUrls().values()) URL.revokeObjectURL(url);
+    });
+  }
+
+  protected imageUrl(photo: AdminPhoto): string | undefined {
+    if (!this.entryId() || !isAttached(photo)) return photoUrl(photo.fileKey);
+    return this.privateUrls().get(photo.fileKey);
+  }
+
+  private async loadPrivate(
+    entryId: string,
+    keys: string[],
+    cancelled: () => boolean
+  ): Promise<void> {
+    const token = await this.auth.accessToken();
+    if (!token) return;
+    for (const key of keys) {
+      const result = await fetchResult(
+        `/api/field-photos/${encodeURIComponent(entryId)}/${encodeURIComponent(key)}`,
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      if (cancelled() || !result.ok) continue;
+      const url = URL.createObjectURL(await result.value.blob());
+      this.privateUrls.update(urls => new Map(urls).set(key, url));
+    }
+  }
 
   protected async edit(photo?: AdminPhoto): Promise<void> {
     const updated = await firstValueFrom(
@@ -255,7 +320,11 @@ export class AdminPhotos {
         .open<AdminPhotoDialog, AdminPhotoDialogData, AdminPhoto>(
           AdminPhotoDialog,
           {
-            data: { photo: photo ?? null, kind: 'photo' },
+            data: {
+              photo: photo ?? null,
+              kind: 'photo',
+              previewUrl: photo ? this.imageUrl(photo) : undefined,
+            },
             width: '42rem',
           }
         )

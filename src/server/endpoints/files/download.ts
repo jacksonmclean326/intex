@@ -1,6 +1,11 @@
 import { RouteHandlerMethod } from 'fastify';
 import { getFile } from '../../services/system/file/file';
 import z from 'zod';
+import { Readable } from 'node:stream';
+import db from '../../../db';
+import { fieldEntryPhotoTable } from '../../../db/schema/project';
+import { eq } from 'drizzle-orm';
+import { workPhotoHandler } from '../our-work/photo';
 
 export const downloadFileHandler: RouteHandlerMethod = async (req, res) => {
   const safeParams = z
@@ -19,6 +24,16 @@ export const downloadFileHandler: RouteHandlerMethod = async (req, res) => {
     return res.code(400).send('Bad Request');
   }
 
+  const uuid = z.uuid().safeParse(safeParams.data.fileKey);
+  if (uuid.success) {
+    const [fieldPhoto] = await db
+      .select({ id: fieldEntryPhotoTable.fieldEntryId })
+      .from(fieldEntryPhotoTable)
+      .where(eq(fieldEntryPhotoTable.photoFileKey, uuid.data))
+      .limit(1);
+    if (fieldPhoto) return workPhotoHandler(req, res);
+  }
+
   const result = await getFile(safeParams.data.fileKey);
   if (!result.ok) {
     return res.code(500).send('Internal Server Error');
@@ -26,6 +41,12 @@ export const downloadFileHandler: RouteHandlerMethod = async (req, res) => {
 
   const s3Object = result.value;
   if (!s3Object?.Body) {
+    return res.code(404).send('Not Found');
+  }
+
+  // Staged field photos become readable only through their report attachment.
+  if (s3Object.Metadata?.['field-entry-id']) {
+    if (s3Object.Body instanceof Readable) s3Object.Body.destroy();
     return res.code(404).send('Not Found');
   }
 
