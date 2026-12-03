@@ -61,3 +61,10 @@ export const fieldConsentScopeEnum = pgEnum('field_consent_scope', [
   'story',
   'photo',
 ]);
+
+export const donationFrequencyEnum = pgEnum('donation_frequency', [
+  'one_time',
+  'monthly',
+]);
+export type DonationFrequency =
+  (typeof donationFrequencyEnum.enumValues)[number];

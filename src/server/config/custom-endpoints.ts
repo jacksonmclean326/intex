@@ -9,6 +9,7 @@ import { fieldPhotoUpload } from '../endpoints/files/field-photo';
 import { fieldPhotoDownload } from '../endpoints/files/field-photo-download';
 import { workPhotoHandler } from '../endpoints/our-work/photo';
 import { exportInquiriesHandler } from '../endpoints/admin/export-inquiries';
+import { stripeWebhookHandler } from '../endpoints/stripe/webhook';
 
 export function customEndpoints(app: FastifyInstance): void {
   app.get(
@@ -51,4 +52,18 @@ export function customEndpoints(app: FastifyInstance): void {
     uploadFileHandler
   );
   app.get('/api/files/:fileKey', downloadFileHandler);
+
+  // Stripe signs the exact request bytes, so this route keeps the JSON body
+  // raw. Registered in its own scope so other routes still parse JSON.
+  void app.register(scoped => {
+    scoped.addContentTypeParser(
+      'application/json',
+      { parseAs: 'buffer', bodyLimit: 1_000_000 },
+      (_request, body, done) => {
+        done(null, body);
+      }
+    );
+    scoped.post('/api/stripe/webhook', stripeWebhookHandler);
+    return Promise.resolve();
+  });
 }

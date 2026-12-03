@@ -1,0 +1,94 @@
+import { DOCUMENT } from '@angular/common';
+import { Component, computed, inject, input, signal } from '@angular/core';
+import { form, FormField, max, min, required } from '@angular/forms/signals';
+import { MatButtonModule } from '@angular/material/button';
+import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatInputModule } from '@angular/material/input';
+import { RouterLink } from '@angular/router';
+import type { DonationFrequency } from '../../../db/schema/enum';
+import {
+  DONATION_MAX_CENTS,
+  DONATION_MIN_CENTS,
+  DONATION_PRESET_DOLLARS,
+} from '../../../shared/donation';
+import { trpcResult } from '../../services/trpcResult/trpcResult';
+import { TRPC_CLIENT } from '../../utils/trpc.client';
+
+type DonationDraft = {
+  frequency: DonationFrequency;
+  amount: number | null;
+};
+
+@Component({
+  selector: 'app-donate',
+  imports: [
+    FormField,
+    MatButtonModule,
+    MatButtonToggleModule,
+    MatFormFieldModule,
+    MatInputModule,
+    RouterLink,
+  ],
+  templateUrl: './donate.page.html',
+  styleUrl: './donate.page.scss',
+})
+export class DonatePage {
+  private readonly trpc = inject(TRPC_CLIENT);
+  private readonly document = inject(DOCUMENT);
+
+  /** Set by Stripe's return URLs: `success` or `canceled`. */
+  readonly status = input<string>();
+
+  protected readonly presets = DONATION_PRESET_DOLLARS;
+  protected readonly minDollars = DONATION_MIN_CENTS / 100;
+  protected readonly draft = signal<DonationDraft>({
+    frequency: 'one_time',
+    amount: 50,
+  });
+  protected readonly donationForm = form(this.draft, path => {
+    required(path.amount);
+    min(path.amount, DONATION_MIN_CENTS / 100);
+    max(path.amount, DONATION_MAX_CENTS / 100);
+  });
+  protected readonly submitting = signal(false);
+  protected readonly error = signal('');
+
+  protected readonly submitLabel = computed(() => {
+    const { amount, frequency } = this.draft();
+    if (amount === null || this.donationForm().invalid()) return 'Donate';
+    const formatted = amount.toLocaleString('en-US', {
+      style: 'currency',
+      currency: 'USD',
+      minimumFractionDigits: Number.isInteger(amount) ? 0 : 2,
+    });
+    return `Donate ${formatted}${frequency === 'monthly' ? ' monthly' : ''}`;
+  });
+
+  protected chooseAmount(amount: number): void {
+    this.draft.update(draft => ({ ...draft, amount }));
+  }
+
+  protected async donate(event: Event): Promise<void> {
+    event.preventDefault();
+    const { amount, frequency } = this.draft();
+    if (amount === null || this.donationForm().invalid() || this.submitting())
+      return;
+
+    this.submitting.set(true);
+    this.error.set('');
+    const result = await trpcResult(
+      this.trpc.public.createDonationCheckout.mutate,
+      { amountCents: Math.round(amount * 100), frequency }
+    );
+    if (!result.ok) {
+      this.error.set(
+        result.error.message ||
+          'Could not start the donation. Please try again.'
+      );
+      this.submitting.set(false);
+      return;
+    }
+    this.document.location.assign(result.value.url);
+  }
+}

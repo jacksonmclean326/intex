@@ -6,6 +6,7 @@ import {
   pageTable,
   photoTable,
 } from '../schema/core';
+import { donationTable } from '../schema/donation';
 import {
   benefittedEmployeeTable,
   fieldConsentTable,
@@ -28,6 +29,6 @@ export async function deleteAll(connection: Pick<typeof db, 'execute'>) {
       ${fieldEntryEmployeeTable}, ${fieldEntryPhotoTable}, ${fieldEntryTable},
       ${projectEmployeeTable}, ${projectTable},
       ${benefittedEmployeeTable}, ${inquiryTable}, ${locationTable},
-      ${pageTable}, ${photoTable}, ${userTable}
+      ${pageTable}, ${photoTable}, ${userTable}, ${donationTable}
   `);
 }

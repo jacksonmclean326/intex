@@ -74,6 +74,23 @@ Configure these application environment variables in the Elastic Beanstalk envir
 
 The app database `user` rows must be provisioned with each user's Cognito `sub`; the server uses that value to find app roles and permissions. A valid Cognito login without a matching app user will not authorize API access.
 
+## Online donations (Stripe)
+
+The Donate buttons open `/donate`, where a donor picks a one-time or monthly
+amount and finishes on Stripe's hosted checkout page. Stripe then calls
+`POST /api/stripe/webhook`, which records each successful payment in the
+`donation` table (`checkout.session.completed` and
+`checkout.session.async_payment_succeeded` for one-time gifts, `invoice.paid`
+for every monthly charge). Payments from outside this site are ignored. Admins
+with `manage_inquiries` see gifts at `/admin/donations`, and the home page
+Donors stat counts unique emails across donor inquiries and online gifts.
+
+Set `STRIPE_SECRET_KEY` and `STRIPE_WEBHOOK_SECRET`. Without them the site runs
+normally and `/donate` reports that online donations are unavailable. To test
+locally with test-mode keys, run
+`stripe listen --forward-to localhost:4000/api/stripe/webhook` and use the
+`whsec_...` secret it prints.
+
 ## Field app
 
 Open `/field` as a user with `make_field_changes`. Select a project and report

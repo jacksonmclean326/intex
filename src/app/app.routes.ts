@@ -33,6 +33,12 @@ export const routes: Routes = [
       import('./layouts/default/default.layout').then(m => m.DefaultLayout),
     children: [
       {
+        path: 'donate',
+        title: 'Donate',
+        loadComponent: () =>
+          import('./pages/donate/donate.page').then(m => m.DonatePage),
+      },
+      {
         path: 'consent-withdrawal',
         loadComponent: () =>
           import('./pages/field/consent-withdrawal.page').then(
@@ -115,6 +121,14 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./pages/manage-inquiries/manage-inquiries.page').then(
                 module => module.ManageInquiriesPage
+              ),
+            canActivate: [permissionGuard(['manage_inquiries'])],
+          },
+          {
+            path: 'donations',
+            loadComponent: () =>
+              import('./pages/admin/donations/donations.page').then(
+                module => module.DonationsAdminPage
               ),
             canActivate: [permissionGuard(['manage_inquiries'])],
           },

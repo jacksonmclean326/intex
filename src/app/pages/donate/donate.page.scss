@@ -1,0 +1,46 @@
+@use '../../styles/colors';
+
+.donate {
+  max-inline-size: 36rem;
+  margin: auto;
+  padding: 2rem 1rem 3rem;
+}
+
+h1 {
+  margin-block-end: 0.5rem;
+  color: colors.$srca-blue;
+  font-size: 2rem;
+  font-weight: 700;
+}
+
+p {
+  line-height: 1.5;
+}
+
+form {
+  display: grid;
+  gap: 1rem;
+  margin-block: 1.5rem;
+}
+
+mat-button-toggle-group {
+  display: flex;
+
+  mat-button-toggle {
+    flex: 1;
+  }
+}
+
+.notice {
+  color: colors.$muted-color;
+}
+
+.error {
+  color: colors.$error;
+}
+
+.fine-print {
+  margin: 0;
+  color: colors.$muted-color;
+  font-size: 0.875rem;
+}
