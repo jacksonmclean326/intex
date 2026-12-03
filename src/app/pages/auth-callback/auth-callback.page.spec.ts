@@ -43,7 +43,8 @@ describe('AuthCallbackPage', () => {
     expect(navigateByUrl).toHaveBeenCalledWith('/field?from=login');
   });
 
-  it('shows an error when the app cannot establish a session', async () => {
+  it('navigates to the system login error when the session is rejected', async () => {
+    const navigateByUrl = vi.fn().mockResolvedValue(true);
     await TestBed.configureTestingModule({
       imports: [AuthCallbackPage],
       providers: [
@@ -51,7 +52,7 @@ describe('AuthCallbackPage', () => {
           provide: AuthService,
           useValue: { ready: vi.fn().mockResolvedValue(null) },
         },
-        { provide: Router, useValue: { navigateByUrl: vi.fn() } },
+        { provide: Router, useValue: { navigateByUrl } },
         { provide: PLATFORM_ID, useValue: 'browser' },
       ],
     }).compileComponents();
@@ -59,10 +60,30 @@ describe('AuthCallbackPage', () => {
     const fixture = TestBed.createComponent(AuthCallbackPage);
     fixture.detectChanges();
     await fixture.whenStable();
-    fixture.detectChanges();
 
-    expect(fixture.nativeElement.textContent).toContain(
-      'Sign-in could not be completed'
-    );
+    expect(navigateByUrl).toHaveBeenCalledWith('/auth-error');
+  });
+
+  it('navigates to the system login error when callback processing fails', async () => {
+    const navigateByUrl = vi.fn().mockResolvedValue(true);
+    await TestBed.configureTestingModule({
+      imports: [AuthCallbackPage],
+      providers: [
+        {
+          provide: AuthService,
+          useValue: {
+            ready: vi.fn().mockRejectedValue(new Error('Invalid callback')),
+          },
+        },
+        { provide: Router, useValue: { navigateByUrl } },
+        { provide: PLATFORM_ID, useValue: 'browser' },
+      ],
+    }).compileComponents();
+
+    const fixture = TestBed.createComponent(AuthCallbackPage);
+    fixture.detectChanges();
+    await fixture.whenStable();
+
+    expect(navigateByUrl).toHaveBeenCalledWith('/auth-error');
   });
 });
