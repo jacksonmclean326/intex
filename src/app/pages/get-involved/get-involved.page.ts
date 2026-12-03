@@ -13,18 +13,7 @@ import {
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
 import { MatButton } from '@angular/material/button';
 import { ActivatedRoute } from '@angular/router';
-import {
-  catchError,
-  EMPTY,
-  from,
-  fromEvent,
-  map,
-  merge,
-  repeat,
-  startWith,
-  switchMap,
-  timer,
-} from 'rxjs';
+import { catchError, EMPTY, from, map, repeat, switchMap, timer } from 'rxjs';
 import { FormField, form } from '@angular/forms/signals';
 import {
   DEFAULT_GET_INVOLVED_PAGE_CONTENT,
@@ -249,29 +238,10 @@ export class GetInvolvedPage {
         if (donateOption) this.selectOption(donateOption);
       }
 
-      const activityEvents = [
-        'click',
-        'pointerdown',
-        'pointermove',
-        'keydown',
-        'scroll',
-        'focusin',
-        'focusout',
-        'visibilitychange',
-      ];
-      const rotation = timer(slideshowInterval).pipe(
-        switchMap(() => this.loadNextPhoto()),
-        repeat()
-      );
-
-      merge(
-        ...activityEvents.map(event =>
-          fromEvent(this.document, event, { capture: true, passive: true })
-        )
-      )
+      timer(slideshowInterval)
         .pipe(
-          startWith(undefined),
-          switchMap(() => rotation),
+          switchMap(() => this.loadNextPhoto()),
+          repeat(),
           takeUntilDestroyed(this.destroyRef)
         )
         .subscribe(option => {
