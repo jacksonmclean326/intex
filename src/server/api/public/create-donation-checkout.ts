@@ -80,12 +80,16 @@ export const createDonationCheckout = publicProcedure
         ...(monthly
           ? {
               mode: 'subscription',
-              subscription_data: { metadata },
+              // Copied onto the subscription so the Dashboard shows the project.
+              subscription_data: { description: productName, metadata },
             }
           : {
               mode: 'payment',
               submit_type: 'donate',
               customer_creation: 'always',
+              // Copied onto the payment so the Payments list shows the
+              // project and it can be searched by metadata.
+              payment_intent_data: { description: productName, metadata },
             }),
       })
       .catch((error: unknown) => {
