@@ -170,16 +170,29 @@ export class FieldReportsAdminPage {
   ];
   protected readonly filters = signal({
     search: '',
+    year: new Date().getFullYear(),
     type: '',
     project: '',
     location: '',
     status: '',
   });
   protected readonly filterForm = form(this.filters);
+  protected readonly years = computed(() => {
+    const currentYear = new Date().getFullYear();
+    return [
+      ...new Set([
+        currentYear,
+        ...(this.resource.value() ?? [])
+          .map(row => row.dateOfEntry?.getFullYear())
+          .filter((year): year is number => year !== undefined),
+      ]),
+    ].sort((left, right) => right - left);
+  });
   protected readonly rows = computed(() => {
     const filters = this.filters();
     return (this.resource.value() ?? []).filter(
       row =>
+        row.dateOfEntry?.getFullYear() === filters.year &&
         (!filters.type || row.entryType === filters.type) &&
         (!filters.project || row.projectId === filters.project) &&
         (!filters.location || row.locationId === filters.location) &&

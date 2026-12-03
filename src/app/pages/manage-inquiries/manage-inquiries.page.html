@@ -17,7 +17,20 @@
   <div class="table-wrap">
     <table mat-table [dataSource]="rows()" aria-label="Inquiries">
       <ng-container matColumnDef="createdAt">
-        <th mat-header-cell *matHeaderCellDef>Received</th>
+        <th mat-header-cell *matHeaderCellDef>
+          Received
+          <mat-form-field
+            class="admin-filter"
+            appearance="outline"
+            subscriptSizing="dynamic">
+            <mat-label>Filter by year</mat-label>
+            <mat-select [formField]="filterForm.year">
+              @for (year of years(); track year) {
+                <mat-option [value]="year">{{ year }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </th>
         <td mat-cell *matCellDef="let row">
           {{ row.createdAt | date: 'mediumDate' }}
         </td>
