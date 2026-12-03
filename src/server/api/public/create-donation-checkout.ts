@@ -6,15 +6,17 @@ import {
   DONATION_CURRENCY,
   DONATION_MAX_CENTS,
   DONATION_MIN_CENTS,
+  DONATION_PROJECT_KEY,
   DONATION_SOURCE,
 } from '../../../shared/donation';
 import {
   isStripeConfigured,
   StripeClientProvider,
 } from '../../clients/providers/stripe.pvdr';
+import { findDonatableProject } from '../../services/donation/donatable-project';
 import { publicProcedure } from '../trpc';
 
-const metadata = { source: DONATION_SOURCE };
+const ORGANIZATION = 'Solomon Rise and Care Association';
 
 export const createDonationCheckout = publicProcedure
   .input(
@@ -25,6 +27,7 @@ export const createDonationCheckout = publicProcedure
         .min(DONATION_MIN_CENTS)
         .max(DONATION_MAX_CENTS),
       frequency: z.enum(donationFrequencyEnum.enumValues),
+      projectId: z.uuid().nullable(),
     })
   )
   .output(z.object({ url: z.url() }))
@@ -37,10 +40,26 @@ export const createDonationCheckout = publicProcedure
     }
     const { stripe } = StripeClientProvider.provide();
     const selfUrl = getEnv().SELF_URL;
+    const project = input.projectId
+      ? await findDonatableProject(input.projectId)
+      : undefined;
+    if (input.projectId && !project) {
+      throw new TRPCError({
+        code: 'BAD_REQUEST',
+        message: 'This project is not accepting donations.',
+      });
+    }
     const monthly = input.frequency === 'monthly';
-    const productName = monthly
-      ? 'Monthly donation to Solomon Rise and Care Association'
-      : 'Donation to Solomon Rise and Care Association';
+    const recipient = project
+      ? `${project.name} (${ORGANIZATION})`
+      : ORGANIZATION;
+    const productName = `${monthly ? 'Monthly donation' : 'Donation'} to ${recipient}`;
+    const metadata = {
+      source: DONATION_SOURCE,
+      ...(project ? { [DONATION_PROJECT_KEY]: project.id } : {}),
+    };
+    const canceled = new URL('/donate?status=canceled', selfUrl);
+    if (project) canceled.searchParams.set('project', project.id);
 
     const session = await stripe.checkout.sessions
       .create({
@@ -57,7 +76,7 @@ export const createDonationCheckout = publicProcedure
         ],
         metadata,
         success_url: new URL('/donate?status=success', selfUrl).href,
-        cancel_url: new URL('/donate?status=canceled', selfUrl).href,
+        cancel_url: canceled.href,
         ...(monthly
           ? {
               mode: 'subscription',

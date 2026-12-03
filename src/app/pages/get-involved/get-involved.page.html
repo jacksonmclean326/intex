@@ -174,9 +174,6 @@
                 {{ optionContent(option).label }}
               </h2>
               <p>{{ optionContent(option).description }}</p>
-              @if (option.type === 'donor' && selection === option) {
-                <a matButton="filled" routerLink="/donate">Donate online</a>
-              }
             </div>
           }
         </section>

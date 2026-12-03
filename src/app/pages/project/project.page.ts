@@ -9,7 +9,7 @@ import {
   input,
   viewChild,
 } from '@angular/core';
-import { DatePipe, DecimalPipe } from '@angular/common';
+import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { z } from 'zod';
@@ -24,6 +24,7 @@ const projectIdSchema = z.uuid();
 @Component({
   selector: 'app-project',
   imports: [
+    CurrencyPipe,
     DatePipe,
     DecimalPipe,
     MatButton,

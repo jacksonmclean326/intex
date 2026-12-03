@@ -11,8 +11,8 @@ import {
   viewChild,
 } from '@angular/core';
 import { takeUntilDestroyed } from '@angular/core/rxjs-interop';
-import { MatAnchor, MatButton } from '@angular/material/button';
-import { ActivatedRoute, RouterLink } from '@angular/router';
+import { MatButton } from '@angular/material/button';
+import { ActivatedRoute } from '@angular/router';
 import {
   catchError,
   EMPTY,
@@ -56,7 +56,7 @@ type PhotoTarget = keyof GetInvolvedPageContent['options'];
 
 @Component({
   selector: 'app-get-involved',
-  imports: [FormField, MatAnchor, MatButton, InquiryFormComponent, RouterLink],
+  imports: [FormField, MatButton, InquiryFormComponent],
   templateUrl: './get-involved.page.html',
   styleUrl: './get-involved.page.scss',
 })

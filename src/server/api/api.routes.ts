@@ -6,6 +6,7 @@ import { registerFieldParticipant } from './field/register-participant';
 import { ourWorkRouter } from './our-work.routes';
 import { getHomeImpact } from './public/get-home-impact';
 import { createDonationCheckout } from './public/create-donation-checkout';
+import { getDonationProject } from './public/get-donation-project';
 import { donationsAdminRouter } from './admin/donations.routes';
 import { getPageInfo } from './public/get-page-info';
 import { saveAboutPage } from './admin/save-about-page';
@@ -44,6 +45,7 @@ export const appRouter = router({
   public: {
     getHomeImpact,
     createDonationCheckout,
+    getDonationProject,
     requestConsentWithdrawal,
     confirmConsentWithdrawal,
     fieldResults: fieldPublicResults,

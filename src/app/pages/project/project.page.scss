@@ -42,6 +42,19 @@
   }
 }
 
+.project-donate {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 0.75rem 1.5rem;
+  margin-block-start: 1.5rem;
+
+  strong {
+    color: colors.$secondary-color;
+    font-size: 1.5rem;
+  }
+}
+
 .project-entries {
   display: grid;
   gap: 1rem;

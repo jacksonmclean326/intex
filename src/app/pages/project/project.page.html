@@ -57,6 +57,20 @@
             No approved results have been reported yet.
           </p>
         }
+        <div class="project-donate">
+          @if (current.raisedCents > 0) {
+            <p>
+              <strong>{{ current.raisedCents / 100 | currency: 'USD' }}</strong>
+              raised online
+            </p>
+          }
+          <a
+            matButton="filled"
+            routerLink="/donate"
+            [queryParams]="{ project: current.id }">
+            Donate to this project
+          </a>
+        </div>
       </div>
       @if (current.thumbnail; as thumbnail) {
         <app-work-photo [photo]="thumbnail" />

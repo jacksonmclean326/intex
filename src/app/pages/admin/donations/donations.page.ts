@@ -17,5 +17,11 @@ export class DonationsAdminPage {
     () => ({}),
     { autoRefresh: true, defaultValue: [] }
   );
-  protected readonly columns = ['date', 'donor', 'frequency', 'amount'];
+  protected readonly columns = [
+    'date',
+    'donor',
+    'project',
+    'frequency',
+    'amount',
+  ];
 }

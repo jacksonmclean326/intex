@@ -6,9 +6,11 @@ import {
   snakeCase,
   text,
   timestamp,
+  uuid,
 } from 'drizzle-orm/pg-core';
 import { tableDefault } from './default';
 import { donationFrequencyEnum } from './enum';
+import { projectTable } from './project';
 
 /**
  * One row per successful Stripe payment, written by the Stripe webhook.
@@ -29,6 +31,12 @@ export const donationTable = snakeCase.table(
     donorName: text(),
     donorEmail: text(),
     paidAt: timestamp({ precision: 3, withTimezone: true }).notNull(),
+    // The project the donor chose; null for a general gift. Deleting a
+    // project keeps its gifts, which then count as general.
+    projectId: uuid().references(() => projectTable.id, {
+      onDelete: 'set null',
+      onUpdate: 'cascade',
+    }),
   },
   table => [
     check('donation_amount_positive', sql`${table.amountCents} > 0`),
@@ -37,5 +45,6 @@ export const donationTable = snakeCase.table(
       sql`(${table.frequency} = 'monthly') = (${table.stripeSubscriptionId} IS NOT NULL)`
     ),
     index('donation_paid_at_index').on(table.paidAt),
+    index('donation_project_id_index').on(table.projectId),
   ]
 );
