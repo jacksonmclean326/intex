@@ -27,7 +27,6 @@ import {
   pillarEnum,
   reviewstatusEnum,
 } from '../../../../db/schema/enum';
-import { AuthService } from '../../../services/auth/auth.service';
 import { ConfirmationDialog } from '../../../components/system/confirmation/confirmation.dialog';
 import { trpcResource } from '../../../signals/trpcResource/trpcResource';
 import { trpcResult } from '../../../services/trpcResult/trpcResult';
@@ -142,7 +141,6 @@ function entryTimestamp(
   styleUrl: './field-reports.page.scss',
 })
 export class FieldReportsAdminPage {
-  private readonly auth = inject(AuthService);
   private readonly trpc = inject(TRPC_CLIENT);
   private readonly dialog = inject(MatDialog);
   private readonly editorTemplate =

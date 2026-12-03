@@ -2,7 +2,6 @@ import {
   and,
   asc,
   count,
-  countDistinct,
   desc,
   eq,
   inArray,
@@ -17,7 +16,6 @@ import { pillarEnum } from '../../db/schema/enum';
 import {
   fieldEntryPhotoTable,
   fieldEntryTable,
-  fieldEntryParticipantTable,
   projectEmployeeTable,
   projectTable,
 } from '../../db/schema/project';
