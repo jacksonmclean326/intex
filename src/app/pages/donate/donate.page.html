@@ -11,6 +11,17 @@
       Your gift helps families and communities in the Solomon Islands through
       education, basic human needs, and job creation.
     </p>
+    @if (selectedProject(); as supported) {
+      <p class="supporting">
+        Your gift will support <strong>{{ supported.name }}</strong>.
+        <a routerLink="/donate">Give to all of our work instead</a>
+      </p>
+    } @else if (projectUnavailable()) {
+      <p class="notice" role="status">
+        That project isn't accepting online gifts. Your gift will support all of
+        our work.
+      </p>
+    }
     @if (status() === 'canceled') {
       <p class="notice" role="status">
         Your donation was canceled and no payment was made.
@@ -48,7 +59,9 @@
       <button
         matButton="filled"
         type="submit"
-        [disabled]="submitting() || donationForm().invalid()">
+        [disabled]="
+          submitting() || projectLookup.isLoading() || donationForm().invalid()
+        ">
         {{ submitting() ? 'Opening secure checkout…' : submitLabel() }}
       </button>
       @if (error()) {

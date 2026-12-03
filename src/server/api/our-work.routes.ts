@@ -1,7 +1,17 @@
-import { and, asc, desc, eq, inArray, countDistinct } from 'drizzle-orm';
+import {
+  and,
+  asc,
+  countDistinct,
+  desc,
+  eq,
+  inArray,
+  sql,
+  sum,
+} from 'drizzle-orm';
 import { z } from 'zod';
 import db from '../../db';
 import { locationTable, photoTable } from '../../db/schema/core';
+import { donationTable } from '../../db/schema/donation';
 import { pillarEnum } from '../../db/schema/enum';
 import {
   fieldEntryPhotoTable,
@@ -281,13 +291,22 @@ export const ourWorkRouter = router({
         monthlyRevenue: revenueCents === null ? null : revenueCents / 100,
       })
     );
-    const [projectPhotos, entryPhotos] = await Promise.all([
+    const [projectPhotos, entryPhotos, [donations]] = await Promise.all([
       getProjectPhotos([project.id]),
       getApprovedEntryPhotos(entries.map(entry => entry.id)),
+      db
+        .select({
+          raisedCents:
+            sql`coalesce(${sum(donationTable.amountCents)}, 0)`.mapWith(Number),
+        })
+        .from(donationTable)
+        .where(eq(donationTable.projectId, project.id)),
     ]);
 
     return {
       ...project,
+      // Online gifts made for this project, in cents.
+      raisedCents: donations?.raisedCents ?? 0,
       thumbnail: projectPhotos.get(project.id)?.[0],
       totals: {
         peopleServed: reportedTotal(entries.map(entry => entry.peopleServed)),

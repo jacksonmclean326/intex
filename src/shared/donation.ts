@@ -6,3 +6,5 @@ export const DONATION_MAX_CENTS = 99_999_999;
 // Marks Checkout Sessions and subscriptions created by this site, so the
 // webhook ignores unrelated payments in the same Stripe account.
 export const DONATION_SOURCE = 'srca-website-donation';
+// Stripe metadata key holding the chosen project's id.
+export const DONATION_PROJECT_KEY = 'project_id';

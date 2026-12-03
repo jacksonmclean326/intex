@@ -31,6 +31,15 @@ mat-button-toggle-group {
   }
 }
 
+.supporting {
+  margin-block-start: 1rem;
+
+  a {
+    display: block;
+    color: colors.$secondary-color;
+  }
+}
+
 .notice {
   color: colors.$muted-color;
 }

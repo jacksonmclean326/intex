@@ -6,6 +6,7 @@ import { MatButtonToggleModule } from '@angular/material/button-toggle';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
+import { z } from 'zod';
 import type { DonationFrequency } from '../../../db/schema/enum';
 import {
   DONATION_MAX_CENTS,
@@ -13,7 +14,10 @@ import {
   DONATION_PRESET_DOLLARS,
 } from '../../../shared/donation';
 import { trpcResult } from '../../services/trpcResult/trpcResult';
+import { trpcResource } from '../../signals/trpcResource/trpcResource';
 import { TRPC_CLIENT } from '../../utils/trpc.client';
+
+const projectIdSchema = z.uuid();
 
 type DonationDraft = {
   frequency: DonationFrequency;
@@ -39,6 +43,30 @@ export class DonatePage {
 
   /** Set by Stripe's return URLs: `success` or `canceled`. */
   readonly status = input<string>();
+  /** A project id from "Donate to this project" links. */
+  readonly project = input<string>();
+
+  private readonly projectId = computed(() => {
+    const result = projectIdSchema.safeParse(this.project());
+    return result.success ? result.data.toLowerCase() : undefined;
+  });
+  protected readonly projectLookup = trpcResource(
+    this.trpc.public.getDonationProject.query,
+    this.projectId,
+    { autoRefresh: true }
+  );
+  /** The project this gift supports, once confirmed by the server. */
+  protected readonly selectedProject = computed(() => {
+    const project = this.projectLookup.value();
+    return project && project.id === this.projectId() ? project : undefined;
+  });
+  /** A project link that is broken or names a project not taking gifts. */
+  protected readonly projectUnavailable = computed(
+    () =>
+      this.project() !== undefined &&
+      !this.projectLookup.isLoading() &&
+      !this.selectedProject()
+  );
 
   protected readonly presets = DONATION_PRESET_DOLLARS;
   protected readonly minDollars = DONATION_MIN_CENTS / 100;
@@ -72,14 +100,23 @@ export class DonatePage {
   protected async donate(event: Event): Promise<void> {
     event.preventDefault();
     const { amount, frequency } = this.draft();
-    if (amount === null || this.donationForm().invalid() || this.submitting())
+    if (
+      amount === null ||
+      this.donationForm().invalid() ||
+      this.submitting() ||
+      this.projectLookup.isLoading()
+    )
       return;
 
     this.submitting.set(true);
     this.error.set('');
     const result = await trpcResult(
       this.trpc.public.createDonationCheckout.mutate,
-      { amountCents: Math.round(amount * 100), frequency }
+      {
+        amountCents: Math.round(amount * 100),
+        frequency,
+        projectId: this.selectedProject()?.id ?? null,
+      }
     );
     if (!result.ok) {
       this.error.set(
