@@ -1,0 +1,70 @@
+<main class="donate">
+  @if (status() === 'success') {
+    <section aria-labelledby="donate-heading">
+      <h1 id="donate-heading">Thank you for your gift</h1>
+      <p>Your donation was received. Stripe will email your receipt shortly.</p>
+      <a matButton="filled" routerLink="/our-work">See our work</a>
+    </section>
+  } @else {
+    <h1 id="donate-heading">Donate</h1>
+    <p>
+      Your gift helps families and communities in the Solomon Islands through
+      education, basic human needs, and job creation.
+    </p>
+    @if (status() === 'canceled') {
+      <p class="notice" role="status">
+        Your donation was canceled and no payment was made.
+      </p>
+    }
+
+    <form aria-labelledby="donate-heading" (submit)="donate($event)">
+      <mat-button-toggle-group
+        aria-label="How often"
+        [formField]="donationForm.frequency">
+        <mat-button-toggle value="one_time">One-time</mat-button-toggle>
+        <mat-button-toggle value="monthly">Monthly</mat-button-toggle>
+      </mat-button-toggle-group>
+
+      <mat-button-toggle-group
+        aria-label="Suggested amounts"
+        [value]="draft().amount"
+        (change)="chooseAmount($event.value)">
+        @for (amount of presets; track amount) {
+          <mat-button-toggle [value]="amount">${{ amount }}</mat-button-toggle>
+        }
+      </mat-button-toggle-group>
+
+      <mat-form-field appearance="outline">
+        <mat-label>Amount (USD)</mat-label>
+        <span matTextPrefix>$&nbsp;</span>
+        <input
+          matInput
+          type="number"
+          step="1"
+          [formField]="donationForm.amount" />
+        <mat-error>Enter an amount of at least ${{ minDollars }}.</mat-error>
+      </mat-form-field>
+
+      <button
+        matButton="filled"
+        type="submit"
+        [disabled]="submitting() || donationForm().invalid()">
+        {{ submitting() ? 'Opening secure checkout…' : submitLabel() }}
+      </button>
+      @if (error()) {
+        <p class="error" role="alert">{{ error() }}</p>
+      }
+      <p class="fine-print">
+        You'll complete your gift on Stripe's secure checkout page. To change or
+        stop a monthly gift, contact us.
+      </p>
+    </form>
+
+    <p>
+      Planning a larger gift or a partnership?
+      <a routerLink="/get-involved" [queryParams]="{ option: 'donate' }"
+        >Talk with our team</a
+      >.
+    </p>
+  }
+</main>

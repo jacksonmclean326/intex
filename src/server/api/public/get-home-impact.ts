@@ -1,7 +1,9 @@
-import { and, count, countDistinct, eq, ne, sql } from 'drizzle-orm';
+import { and, count, countDistinct, eq, isNotNull, ne, sql } from 'drizzle-orm';
+import { type AnyPgColumn, union } from 'drizzle-orm/pg-core';
 import { z } from 'zod';
 import db from '../../../db';
 import { inquiryTable } from '../../../db/schema/core';
+import { donationTable } from '../../../db/schema/donation';
 import { projectEmployeeTable, projectTable } from '../../../db/schema/project';
 import { publicProcedure } from '../trpc';
 
@@ -11,17 +13,12 @@ export const getHomeImpact = publicProcedure
   .input(z.object({}))
   .output(z.object({ projects: total, jobs: total, donors: total }))
   .query(async () => {
-    const [[projects], [jobs], [donors]] = await Promise.all([
-      db.select({ total: count() }).from(projectTable),
+    // A donor counts once whether they sent a donor inquiry, gave online, or both.
+    const normalizedEmail = (column: AnyPgColumn) =>
+      sql<string>`nullif(lower(trim(${column})), '')`.as('email');
+    const donorEmails = union(
       db
-        .select({ total: countDistinct(projectEmployeeTable.employeeId) })
-        .from(projectEmployeeTable),
-      db
-        .select({
-          total: countDistinct(
-            sql`nullif(lower(trim(${inquiryTable.email})), '')`
-          ),
-        })
+        .select({ email: normalizedEmail(inquiryTable.email) })
         .from(inquiryTable)
         .where(
           and(
@@ -30,6 +27,18 @@ export const getHomeImpact = publicProcedure
             ne(inquiryTable.status, 'spam-no-contact')
           )
         ),
+      db
+        .select({ email: normalizedEmail(donationTable.donorEmail) })
+        .from(donationTable)
+        .where(isNotNull(donationTable.donorEmail))
+    ).as('donor_emails');
+
+    const [[projects], [jobs], [donors]] = await Promise.all([
+      db.select({ total: count() }).from(projectTable),
+      db
+        .select({ total: countDistinct(projectEmployeeTable.employeeId) })
+        .from(projectEmployeeTable),
+      db.select({ total: countDistinct(donorEmails.email) }).from(donorEmails),
     ]);
 
     return {

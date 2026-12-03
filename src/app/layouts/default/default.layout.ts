@@ -93,8 +93,7 @@ export class DefaultLayout {
     ],
     donate: {
       text: 'Donate',
-      path: '/get-involved',
-      queryParams: { option: 'donate' },
+      path: '/donate',
     },
   };
 }
