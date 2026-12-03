@@ -564,298 +564,6 @@
   }
 }
 
-.pillar-cards {
-  width: min(100%, 1040px);
-  margin: 42px auto 0;
-  display: grid;
-  gap: 24px;
-}
-
-.pillar-card {
-  display: grid;
-  grid-template-columns: 150px minmax(0, 1fr);
-  gap: 36px;
-  padding: 28px 32px;
-  border: 1px solid #bdd4e9;
-  border-radius: 18px;
-  background: #fff;
-  box-shadow: 0 8px 22px rgba(16, 45, 96, 0.045);
-}
-
-.pillar-card__number {
-  display: grid;
-  place-items: center;
-  border-right: 2px solid #c4d7e8;
-}
-
-.pillar-card__number span {
-  width: 72px;
-  height: 72px;
-  display: grid;
-  place-items: center;
-  border-radius: 14px;
-  background: #e7f3ff;
-  color: #102d60;
-  font-size: 2.4rem;
-  font-weight: 750;
-}
-
-.pillar-card__content {
-  min-width: 0;
-
-  h3 {
-    margin-bottom: 18px;
-    color: #102d60;
-    font-size: clamp(1.65rem, 2.6vw, 2.25rem);
-    font-weight: 750;
-    line-height: 1.1;
-  }
-}
-
-.pillar-card__metrics {
-  display: grid;
-  grid-template-columns: repeat(3, minmax(0, 1fr));
-  margin-bottom: 16px;
-}
-
-.pillar-card__metrics--education {
-  grid-template-columns: minmax(0, 1fr);
-
-  .pillar-metric {
-    display: flex;
-    align-items: center;
-    gap: 20px;
-  }
-
-  .pillar-metric__label {
-    margin: 0;
-    padding-left: 20px;
-    border-left: 1px solid #c4d7e8;
-  }
-}
-
-.pillar-card__metrics--jobs {
-  grid-template-columns: minmax(130px, 0.35fr) minmax(0, 1fr);
-
-  .pillar-metric {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-}
-
-.pillar-metric {
-  min-width: 0;
-  padding-inline: 18px;
-  border-left: 1px solid #c4d7e8;
-
-  &:first-child {
-    padding-left: 0;
-    border-left: 0;
-  }
-}
-
-.pillar-card .pillar-metric__value {
-  margin: 0;
-  color: #102d60;
-  font-size: clamp(2.25rem, 2.7vw, 2.3rem);
-  font-weight: 750;
-  line-height: 1;
-  letter-spacing: -0.045em;
-  font-variant-numeric: tabular-nums;
-}
-
-.pillar-metric__label,
-.pillar-card__description {
-  color: #303a4b;
-  font-size: clamp(0.98rem, 1.5vw, 1.15rem);
-  line-height: 1.4;
-}
-
-.pillar-metric__label {
-  margin: 4px 0 0;
-}
-
-.pillar-metric__label strong {
-  color: #102d60;
-  font-size: 1.08em;
-  font-weight: 700;
-  font-variant-numeric: tabular-nums;
-}
-
-.pillar-card__description {
-  margin: 16px 0 0;
-}
-
-@media (max-width: 800px) {
-  .pillar-card {
-    grid-template-columns: 112px minmax(0, 1fr);
-    gap: 24px;
-    padding: 24px;
-  }
-
-  .pillar-card__number span {
-    width: 64px;
-    height: 64px;
-  }
-
-  .pillar-card__metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-    row-gap: 16px;
-  }
-
-  .pillar-metric:nth-child(odd) {
-    padding-left: 0;
-    border-left: 0;
-  }
-
-  .pillar-metric:nth-child(n + 3) {
-    padding-top: 12px;
-    border-top: 1px solid #d7e3ef;
-  }
-
-  .pillar-card__metrics--education {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .pillar-card__metrics--jobs {
-    grid-template-columns: minmax(100px, 0.4fr) minmax(0, 1fr);
-  }
-}
-
-@media (max-width: 520px) {
-  .pillar-cards {
-    margin-top: 30px;
-    gap: 16px;
-  }
-
-  .pillar-card {
-    grid-template-columns: minmax(0, 1fr);
-    gap: 16px;
-    padding: 20px;
-    border-radius: 14px;
-  }
-
-  .pillar-card__number {
-    min-height: 0;
-    width: 52px;
-    height: 52px;
-    border-right: 0;
-    border-radius: 12px;
-    font-size: 1rem;
-  }
-
-  .pillar-card__number span {
-    width: 52px;
-    height: 52px;
-    border-radius: 12px;
-    font-size: 2.2rem;
-  }
-
-  .pillar-card__content h3 {
-    margin-bottom: 14px;
-  }
-
-  .pillar-card__metrics {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-
-  .pillar-card__metrics--jobs {
-    grid-template-columns: minmax(0, 1fr);
-
-    .pillar-metric {
-      display: grid;
-      grid-template-columns: auto minmax(0, 1fr);
-      gap: 14px;
-    }
-
-    .pillar-metric + .pillar-metric {
-      padding-top: 14px;
-      border-top: 1px solid #d7e3ef;
-      border-left: 0;
-    }
-  }
-
-  .pillar-metric {
-    padding-inline: 12px;
-  }
-
-  .pillar-card .pillar-metric__value {
-    font-size: 2rem;
-  }
-
-  .pillar-metric__label,
-  .pillar-card__description {
-    font-size: 0.95rem;
-  }
-}
-
-@media (max-width: 380px) {
-  .hero__actions {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .pillar-card {
-    padding: 16px;
-  }
-
-  .pillar-card__number,
-  .pillar-card__number span {
-    width: 48px;
-    height: 48px;
-  }
-
-  .pillar-card__number span {
-    font-size: 2rem;
-  }
-
-  .pillar-card .pillar-metric__value {
-    font-size: 1.9rem;
-  }
-
-  .pillar-card__metrics--education .pillar-metric {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    gap: 12px;
-  }
-
-  .pillar-card__metrics--education .pillar-metric__label {
-    padding-left: 0;
-    border-left: 0;
-  }
-
-  .pillar-card__metrics:not(.pillar-card__metrics--education):not(
-      .pillar-card__metrics--jobs
-    ) {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .pillar-card__metrics:not(.pillar-card__metrics--education):not(
-      .pillar-card__metrics--jobs
-    )
-    .pillar-metric {
-    display: grid;
-    grid-template-columns: auto minmax(0, 1fr);
-    align-items: center;
-    gap: 12px;
-    padding: 10px 0;
-    border-top: 1px solid #d7e3ef;
-    border-left: 0;
-  }
-
-  .pillar-card__metrics:not(.pillar-card__metrics--education):not(
-      .pillar-card__metrics--jobs
-    )
-    .pillar-metric:first-child {
-    padding-top: 0;
-    border-top: 0;
-  }
-
-  .pillar-card__metrics--jobs .pillar-metric + .pillar-metric {
-    padding-left: 0;
-  }
-}
-
 .home-editor-shell {
   width: min(100% - 2rem, 68rem);
   margin-inline: auto;
@@ -884,6 +592,8 @@
 
 .pillar-cards {
   width: min(100%, 1120px);
+  margin: 2.625rem auto 0;
+  display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   align-items: start;
   gap: clamp(0.75rem, 2vw, 1.5rem);
@@ -1098,7 +808,26 @@
 }
 
 .pillar-card .pillar-metric__value {
+  margin: 0;
   color: colors.$srca-logo-blue;
+  font-size: clamp(2.25rem, 2.7vw, 2.3rem);
+  font-weight: 750;
+  line-height: 1;
+  letter-spacing: -0.045em;
+  font-variant-numeric: tabular-nums;
+}
+
+.pillar-card .pillar-metric__label {
+  color: #303a4b;
+  font-size: clamp(0.98rem, 1.5vw, 1.15rem);
+  line-height: 1.4;
+}
+
+.pillar-card .pillar-metric__label strong {
+  color: #102d60;
+  font-size: 1.08em;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
 }
 
 .pillar-card__description {
@@ -1120,17 +849,6 @@
     border-radius: 0.2rem;
     outline: 3px solid #f6bb24;
     outline-offset: 3px;
-  }
-}
-
-@media (max-width: 800px) {
-  .pillar-card__trigger {
-    min-height: 13rem;
-  }
-
-  .pillar-column {
-    width: 4.75rem;
-    height: 8rem;
   }
 }
 
@@ -1169,6 +887,20 @@
   }
 }
 
+@media (max-width: 520px) {
+  .pillar-cards {
+    margin-block-start: 1.875rem;
+  }
+
+  .pillar-card .pillar-metric__value {
+    font-size: 2rem;
+  }
+
+  .pillar-card .pillar-metric__label {
+    font-size: 0.95rem;
+  }
+}
+
 @media (max-width: 420px) {
   .pillar-card__details {
     padding-inline-start: 0;
@@ -1192,6 +924,16 @@
     margin: 0;
     padding-left: 0;
     border-left: 0;
+  }
+}
+
+@media (max-width: 380px) {
+  .hero__actions {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .pillar-card .pillar-metric__value {
+    font-size: 1.9rem;
   }
 }
 
