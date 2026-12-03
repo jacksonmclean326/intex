@@ -16,6 +16,13 @@ const pillarRoutes: Routes = Object.values(pillars).map(({ slug, name }) => ({
 
 export const routes: Routes = [
   {
+    path: 'auth/callback',
+    loadComponent: () =>
+      import('./pages/auth-callback/auth-callback.page').then(
+        m => m.AuthCallbackPage
+      ),
+  },
+  {
     path: 'field',
     component: FieldPage,
     canActivate: [fieldGuard],
