@@ -34,7 +34,12 @@ export const downloadFileHandler: RouteHandlerMethod = async (req, res) => {
     if (fieldPhoto) return workPhotoHandler(req, res);
   }
 
-  const result = await getFile(safeParams.data.fileKey);
+  const requestRange = req.headers.range;
+  const range =
+    requestRange && /^bytes=(?:\d+-\d*|-\d+)$/.test(requestRange)
+      ? requestRange
+      : undefined;
+  const result = await getFile(safeParams.data.fileKey, range);
   if (!result.ok) {
     return res.code(500).send('Internal Server Error');
   }
@@ -55,6 +60,10 @@ export const downloadFileHandler: RouteHandlerMethod = async (req, res) => {
   }
   if (s3Object.ContentLength != null) {
     res.header('content-length', String(s3Object.ContentLength));
+  }
+  res.header('accept-ranges', 'bytes');
+  if (s3Object.ContentRange) {
+    res.code(206).header('content-range', s3Object.ContentRange);
   }
 
   res.header(

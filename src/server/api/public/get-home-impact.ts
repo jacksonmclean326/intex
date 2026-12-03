@@ -11,7 +11,14 @@ const total = z.number().int().nonnegative();
 
 export const getHomeImpact = publicProcedure
   .input(z.object({}))
-  .output(z.object({ projects: total, jobs: total, donors: total }))
+  .output(
+    z.object({
+      projects: total,
+      jobs: total,
+      donors: total,
+      donatedCents: total,
+    })
+  )
   .query(async () => {
     // A donor counts once whether they sent a donor inquiry, gave online, or both.
     const normalizedEmail = (column: AnyPgColumn) =>
@@ -33,17 +40,26 @@ export const getHomeImpact = publicProcedure
         .where(isNotNull(donationTable.donorEmail))
     ).as('donor_emails');
 
-    const [[projects], [jobs], [donors]] = await Promise.all([
+    const [[projects], [jobs], [donors], [donations]] = await Promise.all([
       db.select({ total: count() }).from(projectTable),
       db
         .select({ total: countDistinct(projectEmployeeTable.employeeId) })
         .from(projectEmployeeTable),
       db.select({ total: countDistinct(donorEmails.email) }).from(donorEmails),
+      db
+        .select({
+          total:
+            sql<number>`coalesce(sum(${donationTable.amountCents}), 0)`.mapWith(
+              Number
+            ),
+        })
+        .from(donationTable),
     ]);
 
     return {
       projects: projects?.total ?? 0,
       jobs: jobs?.total ?? 0,
       donors: donors?.total ?? 0,
+      donatedCents: donations?.total ?? 0,
     };
   });

@@ -4,6 +4,7 @@ import { form, FormField } from '@angular/forms/signals';
 import { MatButton } from '@angular/material/button';
 import { RouterLink } from '@angular/router';
 import { trpcResource } from '../../signals/trpcResource/trpcResource';
+import { ScrollRevealDirective } from '../../directives/scroll-reveal.directive';
 import { TRPC_CLIENT } from '../../utils/trpc.client';
 
 import {
@@ -16,6 +17,10 @@ import {
 } from '../../../shared/home-page';
 import { AuthService } from '../../services/auth/auth.service';
 import { uploadImage } from '../../services/file/image-upload';
+import {
+  uploadVideo as uploadVideoFile,
+  videoUploadAccept,
+} from '../../services/file/video-upload';
 import { trpcResult } from '../../services/trpcResult/trpcResult';
 
 type HeroPhotoDrag = {
@@ -28,9 +33,17 @@ type HeroPhotoDrag = {
   frameHeight: number;
 };
 
+type HomePillar = 'education' | 'basic-human-needs' | 'job-creation';
+
 @Component({
   selector: 'app-home',
-  imports: [DecimalPipe, FormField, MatButton, RouterLink],
+  imports: [
+    DecimalPipe,
+    FormField,
+    ScrollRevealDirective,
+    MatButton,
+    RouterLink,
+  ],
   templateUrl: './home-reference.page.html',
   styleUrl: './home-reference.page.scss',
 })
@@ -53,9 +66,19 @@ export class HomePage {
     return [
       { value: totals?.projects, label: 'Projects', icon: 'projects' },
       { value: totals?.jobs, label: 'Jobs Created', icon: 'jobs' },
-      { value: totals?.donors, label: 'Donors', icon: 'donations' },
+      {
+        value: totals ? totals.donatedCents / 100 : undefined,
+        label: 'Donated',
+        icon: 'donations',
+      },
     ];
   });
+  private readonly hoveredPillar = signal<HomePillar | null>(null);
+  private readonly focusedPillar = signal<HomePillar | null>(null);
+  private readonly selectedPillar = signal<HomePillar | null>(null);
+  protected readonly activePillar = computed(
+    () => this.hoveredPillar() ?? this.focusedPillar() ?? this.selectedPillar()
+  );
 
   protected readonly canEdit = computed(() => this.auth.roles().has('admin'));
   protected readonly editing = signal(false);
@@ -64,6 +87,8 @@ export class HomePage {
   protected readonly uploading = signal(false);
   protected readonly uploadingFileName = signal('');
   protected readonly uploadedPhotoNames = signal<Record<string, string>>({});
+  protected readonly uploadedVideoNames = signal<Record<string, string>>({});
+  protected readonly videoUploadAccept = videoUploadAccept;
   protected readonly draggingHeroPhoto = signal(false);
   private readonly heroPhotoCoverScale = signal(1);
   private readonly destroyRef = inject(DestroyRef);
@@ -84,6 +109,47 @@ export class HomePage {
 
   constructor() {
     this.destroyRef.onDestroy(() => this.heroPhotoResizeObserver?.disconnect());
+  }
+
+  protected hoverPillar(pillar: HomePillar, event: PointerEvent): void {
+    if (event.pointerType === 'mouse' || event.pointerType === 'pen')
+      this.hoveredPillar.set(pillar);
+  }
+
+  protected leavePillar(pillar: HomePillar): void {
+    if (this.hoveredPillar() === pillar) this.hoveredPillar.set(null);
+  }
+
+  protected focusPillar(pillar: HomePillar): void {
+    this.focusedPillar.set(pillar);
+  }
+
+  protected blurPillar(pillar: HomePillar, event: FocusEvent): void {
+    const card = event.currentTarget;
+    if (
+      card instanceof HTMLElement &&
+      event.relatedTarget instanceof Node &&
+      card.contains(event.relatedTarget)
+    )
+      return;
+
+    if (this.focusedPillar() === pillar) this.focusedPillar.set(null);
+  }
+
+  protected togglePillar(pillar: HomePillar, event: MouseEvent): void {
+    const closing = this.updatePillarSelection(pillar);
+    if (closing && event.currentTarget instanceof HTMLButtonElement)
+      event.currentTarget.blur();
+  }
+
+  private updatePillarSelection(pillar: HomePillar): boolean {
+    const closing = this.selectedPillar() === pillar;
+    this.selectedPillar.set(closing ? null : pillar);
+    if (closing) {
+      if (this.hoveredPillar() === pillar) this.hoveredPillar.set(null);
+      if (this.focusedPillar() === pillar) this.focusedPillar.set(null);
+    }
+    return closing;
   }
 
   protected startEditing() {
@@ -125,6 +191,46 @@ export class HomePage {
     return this.uploadImage(event, 'photoKey');
   }
 
+  protected async uploadQuoteVideo(event: Event) {
+    if (
+      !this.canEdit() ||
+      this.saving() ||
+      this.uploading() ||
+      !(event.target instanceof HTMLInputElement)
+    )
+      return;
+    const file = event.target.files?.item(0);
+    event.target.value = '';
+    if (!file) return;
+
+    this.uploading.set(true);
+    this.uploadingFileName.set(file.name);
+    this.error.set('');
+    try {
+      const result = await uploadVideoFile(this.auth, file);
+      if (!result.ok) {
+        this.error.set(result.error);
+        return;
+      }
+      const key = result.value;
+      this.draft.update(content => ({
+        ...content,
+        photoKey: '',
+        videoKey: key,
+      }));
+      if (!this.draft().photoAlt.trim()) {
+        this.draft.update(content => ({
+          ...content,
+          photoAlt: 'Video accompanying the homepage quote',
+        }));
+      }
+      this.uploadedVideoNames.update(names => ({ ...names, [key]: file.name }));
+    } finally {
+      this.uploading.set(false);
+      this.uploadingFileName.set('');
+    }
+  }
+
   protected async uploadHeroPhoto(event: Event) {
     return this.uploadImage(event, 'heroPhotoKey');
   }
@@ -134,9 +240,18 @@ export class HomePage {
       ...content,
       [target]: '',
       [target === 'photoKey' ? 'photoAlt' : 'heroPhotoAlt']: '',
+      ...(target === 'photoKey' ? { videoKey: '' } : {}),
       ...(target === 'heroPhotoKey'
         ? { heroPhotoPositionX: 50, heroPhotoPositionY: 50, heroPhotoZoom: 50 }
         : {}),
+    }));
+  }
+
+  protected removeQuoteVideo() {
+    this.draft.update(content => ({
+      ...content,
+      videoKey: '',
+      photoAlt: '',
     }));
   }
 
@@ -285,6 +400,11 @@ export class HomePage {
     return key ? (this.uploadedPhotoNames()[key] ?? 'Current photo') : '';
   }
 
+  protected videoLabel() {
+    const key = this.draft().videoKey;
+    return key ? (this.uploadedVideoNames()[key] ?? 'Current video') : '';
+  }
+
   private async uploadImage(event: Event, target: 'photoKey' | 'heroPhotoKey') {
     if (
       !this.canEdit() ||
@@ -306,7 +426,11 @@ export class HomePage {
         return;
       }
       const key = result.value;
-      this.draft.update(content => ({ ...content, [target]: key }));
+      this.draft.update(content => ({
+        ...content,
+        [target]: key,
+        ...(target === 'photoKey' ? { videoKey: '' } : {}),
+      }));
       if (target === 'heroPhotoKey') this.resetHeroPhotoCrop();
       const altTarget = target === 'photoKey' ? 'photoAlt' : 'heroPhotoAlt';
       if (!this.draft()[altTarget].trim()) {

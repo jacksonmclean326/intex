@@ -185,7 +185,10 @@ export const ourWorkRouter = router({
       }
 
       const kind =
-        entry.entryType === 'business_metrics' ? 'business' : 'project';
+        entry.entryType === 'business_metrics' ||
+        entry.pillar === 'job_creation'
+          ? 'business'
+          : 'project';
       const id = `${entry.projectId}:${entry.locationId}:${kind}`;
       const photo =
         projectPhotos.get(entry.projectId)?.[0] ??
@@ -213,11 +216,6 @@ export const ourWorkRouter = router({
     }
 
     for (const project of projects) {
-      const hasProjectPoint = [...points.values()].some(
-        point => point.projectId === project.projectId
-      );
-      if (hasProjectPoint) continue;
-
       const latitude = Number(project.latitude);
       const longitude = Number(project.longitude);
       if (
@@ -231,19 +229,22 @@ export const ourWorkRouter = router({
         continue;
       }
 
-      const id = `${project.projectId}:${project.locationId}:project`;
-      points.set(id, {
-        id,
-        projectId: project.projectId,
-        name: project.name,
-        pillar: project.pillar,
-        description: project.description,
-        kind: 'project',
-        locationName: project.locationName,
-        address: project.address,
-        latitude,
-        longitude,
-      });
+      const kind = project.pillar === 'job_creation' ? 'business' : 'project';
+      const id = `${project.projectId}:${project.locationId}:${kind}`;
+      if (!points.has(id)) {
+        points.set(id, {
+          id,
+          projectId: project.projectId,
+          name: project.name,
+          pillar: project.pillar,
+          description: project.description,
+          kind,
+          locationName: project.locationName,
+          address: project.address,
+          latitude,
+          longitude,
+        });
+      }
     }
 
     return [...points.values()].map(point => ({
@@ -269,26 +270,32 @@ export const ourWorkRouter = router({
 
     if (!project) return null;
 
-    const rows = await db
-      .select({
-        id: fieldEntryTable.id,
-        type: fieldEntryTable.entryType,
-        date: fieldEntryTable.dateOfEntry,
-        peopleServed: fieldEntryTable.peopleServed,
-        legacyHours: fieldEntryTable.hours,
-        workedMinutes: fieldEntryTable.workedMinutes,
-        revenueCents: fieldEntryTable.monthly_revenue,
-        note: fieldEntryTable.note,
-      })
-      .from(fieldEntryTable)
-      .where(
-        and(
-          eq(fieldEntryTable.projectId, project.id),
-          eq(fieldEntryTable.review_status, 'approved'),
-          publishableFieldEntry()
+    const [rows, [fieldEntryCount]] = await Promise.all([
+      db
+        .select({
+          id: fieldEntryTable.id,
+          type: fieldEntryTable.entryType,
+          date: fieldEntryTable.dateOfEntry,
+          peopleServed: fieldEntryTable.peopleServed,
+          legacyHours: fieldEntryTable.hours,
+          workedMinutes: fieldEntryTable.workedMinutes,
+          revenueCents: fieldEntryTable.monthly_revenue,
+          note: fieldEntryTable.note,
+        })
+        .from(fieldEntryTable)
+        .where(
+          and(
+            eq(fieldEntryTable.projectId, project.id),
+            eq(fieldEntryTable.review_status, 'approved'),
+            publishableFieldEntry()
+          )
         )
-      )
-      .orderBy(desc(fieldEntryTable.createdAt), asc(fieldEntryTable.id));
+        .orderBy(desc(fieldEntryTable.createdAt), asc(fieldEntryTable.id)),
+      db
+        .select({ count: count() })
+        .from(fieldEntryTable)
+        .where(eq(fieldEntryTable.projectId, project.id)),
+    ]);
     // Revenue is stored in cents; work time in quarter-hour minutes, with
     // older reports keeping whole hours.
     const entries = rows.map(
@@ -319,6 +326,7 @@ export const ourWorkRouter = router({
       // Online gifts made for this project, in cents.
       raisedCents: donations?.raisedCents ?? 0,
       jobsCreated: jobCounts.get(project.id) ?? 0,
+      hasFieldEntries: (fieldEntryCount?.count ?? 0) > 0,
       thumbnail: projectPhotos.get(project.id)?.[0],
       totals: {
         peopleServed: reportedTotal(entries.map(entry => entry.peopleServed)),

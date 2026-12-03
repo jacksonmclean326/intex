@@ -79,6 +79,15 @@
       background-color: colors.$srca-green;
     }
 
+    &.impact-map-pin--mixed::before {
+      border-radius: 0.25rem;
+      background: linear-gradient(
+        135deg,
+        colors.$srca-blue 0 50%,
+        colors.$srca-green 50% 100%
+      );
+    }
+
     &.impact-map-pin--group {
       --pin-size: 1.625rem;
     }

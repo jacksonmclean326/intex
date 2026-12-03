@@ -165,29 +165,60 @@
             </fieldset>
 
             <fieldset>
-              <legend>Quote image</legend>
-              <label for="home-photo-alt">Image description</label>
+              <legend>Quote media</legend>
+              <label for="home-photo-alt">Image or video description</label>
               <input
                 id="home-photo-alt"
                 class="editor-input"
                 [formField]="homeForm.photoAlt" />
-              <p>Upload a JPG, PNG, or WebP photo (up to 10 MB).</p>
+              <p>
+                Choose a JPG, PNG, or WebP photo (up to 10 MB), or an MP4, WebM,
+                or MOV video (up to 50 MB). Only one can be displayed.
+              </p>
               <input
                 #homeQuotePhoto
                 type="file"
                 hidden
                 accept="image/jpeg,image/png,image/webp"
-                aria-label="Upload quote image"
+                aria-label="Upload quote photo"
                 (change)="uploadPhoto($event)" />
+              <input
+                #homeQuoteVideo
+                type="file"
+                hidden
+                [accept]="videoUploadAccept"
+                aria-label="Upload quote video"
+                (change)="uploadQuoteVideo($event)" />
               <div class="photo-picker">
                 <button
                   matButton
                   type="button"
                   (click)="homeQuotePhoto.click()">
-                  {{ draft().photoKey ? 'Replace photo' : 'Choose photo' }}
+                  {{
+                    draft().photoKey
+                      ? 'Replace photo'
+                      : draft().videoKey
+                        ? 'Replace with photo'
+                        : 'Choose photo'
+                  }}
+                </button>
+                <button
+                  matButton
+                  type="button"
+                  (click)="homeQuoteVideo.click()">
+                  {{
+                    draft().videoKey
+                      ? 'Replace video'
+                      : draft().photoKey
+                        ? 'Replace with video'
+                        : 'Choose video'
+                  }}
                 </button>
                 @if (draft().photoKey) {
                   <span role="status">{{ photoLabel('photoKey') }}</span>
+                }
+                @if (draft().videoKey) {
+                  <span role="status">{{ videoLabel() }}</span>
                 }
               </div>
               @if (draft().photoKey) {
@@ -199,7 +230,21 @@
                   matButton
                   type="button"
                   (click)="removePhoto('photoKey')">
-                  Remove quote photo
+                  Remove quote media
+                </button>
+              }
+              @if (draft().videoKey) {
+                <video
+                  class="home-video-editor-preview"
+                  [src]="'/api/files/' + draft().videoKey"
+                  controls
+                  playsinline
+                  preload="metadata"
+                  [attr.aria-label]="draft().photoAlt || 'Quote video preview'">
+                  Your browser does not support video playback.
+                </video>
+                <button matButton type="button" (click)="removeQuoteVideo()">
+                  Remove quote media
                 </button>
               }
             </fieldset>
@@ -215,6 +260,194 @@
               id="home-mission"
               rows="5"
               [formField]="homeForm.mission"></textarea>
+
+            <fieldset>
+              <legend>Three pillars</legend>
+
+              <fieldset>
+                <legend>Education</legend>
+                <label for="home-education-title">Pillar title</label>
+                <input
+                  id="home-education-title"
+                  class="editor-input"
+                  [formField]="homeForm.pillars.education.title" />
+                <label for="home-education-hint">Pillar prompt</label>
+                <input
+                  id="home-education-hint"
+                  class="editor-input"
+                  [formField]="homeForm.pillars.education.hint" />
+                <label for="home-education-value">Metric value</label>
+                <input
+                  id="home-education-value"
+                  class="editor-input"
+                  [formField]="homeForm.pillars.education.metricValue" />
+                <label for="home-education-label">Metric label</label>
+                <input
+                  id="home-education-label"
+                  class="editor-input"
+                  [formField]="homeForm.pillars.education.metricLabel" />
+                <label for="home-education-description">Description</label>
+                <textarea
+                  id="home-education-description"
+                  rows="3"
+                  [formField]="
+                    homeForm.pillars.education.description
+                  "></textarea>
+                <label for="home-education-link">Projects link label</label>
+                <input
+                  id="home-education-link"
+                  class="editor-input"
+                  [formField]="homeForm.pillars.education.linkLabel" />
+              </fieldset>
+
+              <fieldset>
+                <legend>Basic Human Needs</legend>
+                <label for="home-needs-title">Pillar title</label>
+                <input
+                  id="home-needs-title"
+                  class="editor-input"
+                  [formField]="homeForm.pillars.basicHumanNeeds.title" />
+                <label for="home-needs-hint">Pillar prompt</label>
+                <input
+                  id="home-needs-hint"
+                  class="editor-input"
+                  [formField]="homeForm.pillars.basicHumanNeeds.hint" />
+                <label for="home-needs-wash-value">WASH metric value</label>
+                <input
+                  id="home-needs-wash-value"
+                  class="editor-input"
+                  [formField]="
+                    homeForm.pillars.basicHumanNeeds.washStationsValue
+                  " />
+                <label for="home-needs-wash-label">WASH metric label</label>
+                <input
+                  id="home-needs-wash-label"
+                  class="editor-input"
+                  [formField]="
+                    homeForm.pillars.basicHumanNeeds.washStationsLabel
+                  " />
+                <label for="home-needs-water-value"
+                  >Safe water metric value</label
+                >
+                <input
+                  id="home-needs-water-value"
+                  class="editor-input"
+                  [formField]="
+                    homeForm.pillars.basicHumanNeeds.safeWaterValue
+                  " />
+                <label for="home-needs-water-label"
+                  >Safe water metric label</label
+                >
+                <input
+                  id="home-needs-water-label"
+                  class="editor-input"
+                  [formField]="
+                    homeForm.pillars.basicHumanNeeds.safeWaterLabel
+                  " />
+                <label for="home-needs-food-value"
+                  >Food support metric value</label
+                >
+                <input
+                  id="home-needs-food-value"
+                  class="editor-input"
+                  [formField]="
+                    homeForm.pillars.basicHumanNeeds.foodSupportValue
+                  " />
+                <label for="home-needs-food-label"
+                  >Food support metric label</label
+                >
+                <input
+                  id="home-needs-food-label"
+                  class="editor-input"
+                  [formField]="
+                    homeForm.pillars.basicHumanNeeds.foodSupportLabel
+                  " />
+                <label for="home-needs-description">Description</label>
+                <textarea
+                  id="home-needs-description"
+                  rows="3"
+                  [formField]="
+                    homeForm.pillars.basicHumanNeeds.description
+                  "></textarea>
+                <label for="home-needs-link">Projects link label</label>
+                <input
+                  id="home-needs-link"
+                  class="editor-input"
+                  [formField]="homeForm.pillars.basicHumanNeeds.linkLabel" />
+              </fieldset>
+
+              <fieldset>
+                <legend>Job Creation</legend>
+                <label for="home-jobs-title">Pillar title</label>
+                <input
+                  id="home-jobs-title"
+                  class="editor-input"
+                  [formField]="homeForm.pillars.jobCreation.title" />
+                <label for="home-jobs-hint">Pillar prompt</label>
+                <input
+                  id="home-jobs-hint"
+                  class="editor-input"
+                  [formField]="homeForm.pillars.jobCreation.hint" />
+                <label for="home-jobs-employees-value"
+                  >Employees metric value</label
+                >
+                <input
+                  id="home-jobs-employees-value"
+                  class="editor-input"
+                  [formField]="
+                    homeForm.pillars.jobCreation.localEmployeesValue
+                  " />
+                <label for="home-jobs-employees-label"
+                  >Employees metric label</label
+                >
+                <input
+                  id="home-jobs-employees-label"
+                  class="editor-input"
+                  [formField]="
+                    homeForm.pillars.jobCreation.localEmployeesLabel
+                  " />
+                <label for="home-jobs-market-value"
+                  >Job market metric value</label
+                >
+                <input
+                  id="home-jobs-market-value"
+                  class="editor-input"
+                  [formField]="homeForm.pillars.jobCreation.jobMarketValue" />
+                <label for="home-jobs-market-label"
+                  >Job market metric label</label
+                >
+                <input
+                  id="home-jobs-market-label"
+                  class="editor-input"
+                  [formField]="homeForm.pillars.jobCreation.jobMarketLabel" />
+                <label for="home-jobs-formal-value"
+                  >Formal jobs metric value</label
+                >
+                <input
+                  id="home-jobs-formal-value"
+                  class="editor-input"
+                  [formField]="homeForm.pillars.jobCreation.formalJobsValue" />
+                <label for="home-jobs-formal-label"
+                  >Formal jobs metric label</label
+                >
+                <input
+                  id="home-jobs-formal-label"
+                  class="editor-input"
+                  [formField]="homeForm.pillars.jobCreation.formalJobsLabel" />
+                <label for="home-jobs-description">Description</label>
+                <textarea
+                  id="home-jobs-description"
+                  rows="3"
+                  [formField]="
+                    homeForm.pillars.jobCreation.description
+                  "></textarea>
+                <label for="home-jobs-link">Projects link label</label>
+                <input
+                  id="home-jobs-link"
+                  class="editor-input"
+                  [formField]="homeForm.pillars.jobCreation.linkLabel" />
+              </fieldset>
+            </fieldset>
           </fieldset>
         </form>
       </section>
@@ -272,10 +505,11 @@
         </div>
       </section>
 
-      <section class="impact" aria-label="Our impact">
+      <section class="impact" aria-label="Our impact" appScrollReveal>
         @for (stat of impactStats(); track stat.label) {
           <article
             class="impact__stat"
+            appScrollReveal
             [class.impact__stat--projects]="stat.icon === 'projects'"
             [class.impact__stat--jobs]="stat.icon === 'jobs'"
             [class.impact__stat--donations]="stat.icon === 'donations'">
@@ -294,11 +528,11 @@
                   class="impact__icon"
                   aria-hidden="true"
                   viewBox="0 0 64 64">
-                  <circle cx="32" cy="17" r="8" />
-                  <circle cx="14" cy="24" r="6" />
-                  <circle cx="50" cy="24" r="6" />
-                  <path
-                    d="M17 51V43c0-9 6-14 15-14s15 5 15 14v8H17ZM4 48v-6c0-6 4-10 10-10 3 0 5 1 7 3M60 48v-6c0-6-4-10-10-10-3 0-5 1-7 3" />
+                  <circle cx="32" cy="14" r="8" />
+                  <circle cx="13" cy="22" r="5.5" />
+                  <circle cx="51" cy="22" r="5.5" />
+                  <path d="M14 53v-8c0-10 8-18 18-18s18 8 18 18v8H14Z" />
+                  <path d="M4 49v-5c0-5 4-9 9-9M60 49v-5c0-5-4-9-9-9" />
                 </svg>
               }
               @case ('donations') {
@@ -307,14 +541,23 @@
                   aria-hidden="true"
                   viewBox="0 0 64 64">
                   <path
-                    d="M32 25c-5-4-12-10-12-16a7 7 0 0 1 13-3 7 7 0 0 1 13 3c0 6-7 12-14 17Z" />
+                    d="M32 25 20.5 14C14 8 18 2 24 2c3.5 0 6.2 2.5 8 5 1.8-2.5 4.5-5 8-5 6 0 10 6 3.5 12L32 25Z" />
                   <path
-                    d="M8 37h14l6 5h14c4 0 4 6 0 6H25l-9 6H8M23 37l8-7c4-3 9 1 6 5l-5 5M9 34v18" />
+                    d="M8 37h8l8 4.5a12 12 0 0 0 6 1.5h11a5 5 0 0 1 0 10H29l11 4c4 1.5 8 .5 11-2l9-8a4 4 0 0 0-5.5-6L46 47" />
+                  <path d="M8 37v18h7l13 4 12-2" />
                 </svg>
               }
             }
             <div class="impact__text">
-              <p class="impact__value">{{ (stat.value | number) ?? '—' }}</p>
+              <p class="impact__value">
+                @if (stat.value === undefined) {
+                  —
+                } @else if (stat.icon === 'donations') {
+                  ${{ stat.value | number: '1.2-2' }}
+                } @else {
+                  {{ stat.value | number }}
+                }
+              </p>
               <p class="impact__label">{{ stat.label }}</p>
             </div>
           </article>
@@ -323,15 +566,26 @@
 
       <section
         class="story"
-        [class.story--without-photo]="!page.photoKey"
-        aria-labelledby="story-quote">
+        [class.story--without-photo]="!page.photoKey && !page.videoKey"
+        aria-labelledby="story-quote"
+        appScrollReveal>
         <blockquote class="story__quote">
           <p id="story-quote">{{ page.quote }}</p>
           @if (page.attribution) {
             <cite>{{ page.attribution }}</cite>
           }
         </blockquote>
-        @if (page.photoKey) {
+        @if (page.videoKey) {
+          <video
+            class="story__photo story__video"
+            [src]="'/api/files/' + page.videoKey"
+            controls
+            playsinline
+            preload="metadata"
+            [attr.aria-label]="page.photoAlt || 'Homepage quote video'">
+            Your browser does not support video playback.
+          </video>
+        } @else if (page.photoKey) {
           <img
             class="story__photo"
             [src]="'/api/files/' + page.photoKey"
@@ -339,7 +593,7 @@
         }
       </section>
 
-      <section class="mission" aria-labelledby="mission-title">
+      <section class="mission" aria-labelledby="mission-title" appScrollReveal>
         <div class="mission__content">
           <h2 id="mission-title">{{ page.missionTitle }}</h2>
           <div class="mission__divider" aria-hidden="true"></div>
@@ -348,95 +602,212 @@
       </section>
 
       <section class="pillars" aria-labelledby="pillars-title">
-        <div class="pillars__heading">
+        <div class="pillars__heading" appScrollReveal>
           <h2 id="pillars-title">Our Three Pillars of Focus</h2>
           <p>How we create lasting change in the Solomon Islands.</p>
           <span aria-hidden="true"></span>
         </div>
 
         <div class="pillar-cards">
-          <article class="pillar-card" aria-labelledby="education-title">
-            <div class="pillar-card__number" aria-hidden="true">
-              <span>1</span>
-            </div>
-            <div class="pillar-card__content">
-              <h3 id="education-title">Education</h3>
+          <article
+            class="pillar-card"
+            [class.pillar-card--active]="activePillar() === 'education'"
+            aria-labelledby="education-title"
+            (pointerenter)="hoverPillar('education', $event)"
+            (pointerleave)="leavePillar('education')"
+            (focusin)="focusPillar('education')"
+            (focusout)="blurPillar('education', $event)"
+            appScrollReveal>
+            <button
+              class="pillar-card__trigger"
+              type="button"
+              aria-controls="education-details"
+              [attr.aria-expanded]="activePillar() === 'education'"
+              (click)="togglePillar('education', $event)">
+              <span class="pillar-column" aria-hidden="true">
+                <span class="pillar-column__capital"></span>
+                <span class="pillar-column__shaft"></span>
+                <span class="pillar-column__base"></span>
+              </span>
+              <span
+                id="education-title"
+                class="pillar-card__title"
+                role="heading"
+                aria-level="3">
+                {{ page.pillars.education.title }}
+              </span>
+              <span class="pillar-card__hint">
+                {{ page.pillars.education.hint }}
+              </span>
+            </button>
+            <div
+              id="education-details"
+              class="pillar-card__details"
+              [attr.aria-hidden]="activePillar() !== 'education'">
               <div class="pillar-card__metrics pillar-card__metrics--education">
                 <div class="pillar-metric">
-                  <p class="pillar-metric__value">977</p>
+                  <p class="pillar-metric__value">
+                    {{ page.pillars.education.metricValue }}
+                  </p>
                   <p class="pillar-metric__label">
-                    children and youth in school this year
+                    {{ page.pillars.education.metricLabel }}
                   </p>
                 </div>
               </div>
               <p class="pillar-card__description">
-                In the Solomon Islands, families pay school fees. Without help,
-                many children simply can’t attend.
+                {{ page.pillars.education.description }}
               </p>
+              <a class="pillar-card__link" routerLink="/education">
+                {{ page.pillars.education.linkLabel }}
+              </a>
             </div>
           </article>
 
-          <article class="pillar-card" aria-labelledby="water-title">
-            <div class="pillar-card__number" aria-hidden="true">
-              <span>2</span>
-            </div>
-            <div class="pillar-card__content">
-              <h3 id="water-title">Clean Water &amp; Shelter</h3>
+          <article
+            class="pillar-card"
+            [class.pillar-card--active]="activePillar() === 'basic-human-needs'"
+            aria-labelledby="basic-needs-title"
+            (pointerenter)="hoverPillar('basic-human-needs', $event)"
+            (pointerleave)="leavePillar('basic-human-needs')"
+            (focusin)="focusPillar('basic-human-needs')"
+            (focusout)="blurPillar('basic-human-needs', $event)"
+            appScrollReveal>
+            <button
+              class="pillar-card__trigger"
+              type="button"
+              aria-controls="basic-needs-details"
+              [attr.aria-expanded]="activePillar() === 'basic-human-needs'"
+              (click)="togglePillar('basic-human-needs', $event)">
+              <span class="pillar-column" aria-hidden="true">
+                <span class="pillar-column__capital"></span>
+                <span class="pillar-column__shaft"></span>
+                <span class="pillar-column__base"></span>
+              </span>
+              <span
+                id="basic-needs-title"
+                class="pillar-card__title"
+                role="heading"
+                aria-level="3">
+                {{ page.pillars.basicHumanNeeds.title }}
+              </span>
+              <span class="pillar-card__hint">
+                {{ page.pillars.basicHumanNeeds.hint }}
+              </span>
+            </button>
+            <div
+              id="basic-needs-details"
+              class="pillar-card__details"
+              [attr.aria-hidden]="activePillar() !== 'basic-human-needs'">
               <div class="pillar-card__metrics">
                 <div class="pillar-metric">
-                  <p class="pillar-metric__value">105</p>
-                  <p class="pillar-metric__label">WASH stations built</p>
-                </div>
-                <div class="pillar-metric">
-                  <p class="pillar-metric__value">450+</p>
+                  <p class="pillar-metric__value">
+                    {{ page.pillars.basicHumanNeeds.washStationsValue }}
+                  </p>
                   <p class="pillar-metric__label">
-                    people served with safe water and sanitation
+                    {{ page.pillars.basicHumanNeeds.washStationsLabel }}
                   </p>
                 </div>
                 <div class="pillar-metric">
-                  <p class="pillar-metric__value">65</p>
+                  <p class="pillar-metric__value">
+                    {{ page.pillars.basicHumanNeeds.safeWaterValue }}
+                  </p>
                   <p class="pillar-metric__label">
-                    widows and single mothers receiving food
+                    {{ page.pillars.basicHumanNeeds.safeWaterLabel }}
+                  </p>
+                </div>
+                <div class="pillar-metric">
+                  <p class="pillar-metric__value">
+                    {{ page.pillars.basicHumanNeeds.foodSupportValue }}
+                  </p>
+                  <p class="pillar-metric__label">
+                    {{ page.pillars.basicHumanNeeds.foodSupportLabel }}
                   </p>
                 </div>
               </div>
               <p class="pillar-card__description">
-                We provide clean water access, safer sanitation, stronger homes,
-                and basic food support for vulnerable families.
+                {{ page.pillars.basicHumanNeeds.description }}
               </p>
+              <a class="pillar-card__link" routerLink="/basic-human-needs">
+                {{ page.pillars.basicHumanNeeds.linkLabel }}
+              </a>
             </div>
           </article>
 
-          <article class="pillar-card" aria-labelledby="jobs-title">
-            <div class="pillar-card__number" aria-hidden="true">
-              <span>3</span>
-            </div>
-            <div class="pillar-card__content">
-              <h3 id="jobs-title">Job Creation</h3>
+          <article
+            class="pillar-card"
+            [class.pillar-card--active]="activePillar() === 'job-creation'"
+            aria-labelledby="jobs-title"
+            (pointerenter)="hoverPillar('job-creation', $event)"
+            (pointerleave)="leavePillar('job-creation')"
+            (focusin)="focusPillar('job-creation')"
+            (focusout)="blurPillar('job-creation', $event)"
+            appScrollReveal>
+            <button
+              class="pillar-card__trigger"
+              type="button"
+              aria-controls="jobs-details"
+              [attr.aria-expanded]="activePillar() === 'job-creation'"
+              (click)="togglePillar('job-creation', $event)">
+              <span class="pillar-column" aria-hidden="true">
+                <span class="pillar-column__capital"></span>
+                <span class="pillar-column__shaft"></span>
+                <span class="pillar-column__base"></span>
+              </span>
+              <span
+                id="jobs-title"
+                class="pillar-card__title"
+                role="heading"
+                aria-level="3">
+                {{ page.pillars.jobCreation.title }}
+              </span>
+              <span class="pillar-card__hint">
+                {{ page.pillars.jobCreation.hint }}
+              </span>
+            </button>
+            <div
+              id="jobs-details"
+              class="pillar-card__details"
+              [attr.aria-hidden]="activePillar() !== 'job-creation'">
               <div class="pillar-card__metrics pillar-card__metrics--jobs">
                 <div class="pillar-metric">
-                  <p class="pillar-metric__value">110</p>
-                  <p class="pillar-metric__label">local employees</p>
-                </div>
-                <div class="pillar-metric pillar-metric--context">
-                  <p class="pillar-metric__value">~9,000</p>
+                  <p class="pillar-metric__value">
+                    {{ page.pillars.jobCreation.localEmployeesValue }}
+                  </p>
                   <p class="pillar-metric__label">
-                    young Solomon Islanders enter the job market each year, but
-                    only
-                    <strong>~2,100</strong> formal jobs are created
+                    {{ page.pillars.jobCreation.localEmployeesLabel }}
+                  </p>
+                </div>
+                <div class="pillar-metric">
+                  <p class="pillar-metric__value">
+                    {{ page.pillars.jobCreation.jobMarketValue }}
+                  </p>
+                  <p class="pillar-metric__label">
+                    {{ page.pillars.jobCreation.jobMarketLabel }}
+                  </p>
+                </div>
+                <div class="pillar-metric">
+                  <p class="pillar-metric__value">
+                    {{ page.pillars.jobCreation.formalJobsValue }}
+                  </p>
+                  <p class="pillar-metric__label">
+                    {{ page.pillars.jobCreation.formalJobsLabel }}
                   </p>
                 </div>
               </div>
               <p class="pillar-card__description">
-                We create meaningful work opportunities that strengthen
-                families, support local leaders, and build long-term
-                self-reliance.
+                {{ page.pillars.jobCreation.description }}
               </p>
+              <a class="pillar-card__link" routerLink="/job-creation">
+                {{ page.pillars.jobCreation.linkLabel }}
+              </a>
             </div>
           </article>
         </div>
 
-        <a class="button button--primary page-cta" routerLink="/about">
+        <a
+          class="button button--primary page-cta"
+          routerLink="/about"
+          appScrollReveal>
           Learn More
           <svg aria-hidden="true" viewBox="0 0 24 24">
             <path d="M5 12h14m-6-6 6 6-6 6" />

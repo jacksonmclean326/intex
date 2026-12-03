@@ -241,7 +241,7 @@
     </section>
   } @else if (contentForDisplay(); as page) {
     <article class="about-content">
-      <div class="about-hero">
+      <div class="about-hero" appScrollReveal>
         <div class="about-hero__photo">
           <img
             [src]="backgroundPhotoUrl(page.teamImageKey)"
@@ -261,11 +261,12 @@
       </div>
 
       <section class="founders" aria-labelledby="founders-title">
-        <h2 id="founders-title">{{ page.foundersTitle }}</h2>
+        <h2 id="founders-title" appScrollReveal>{{ page.foundersTitle }}</h2>
         @for (founder of page.founders; track $index; let i = $index) {
           <article
             class="founder-story"
-            [class.founder-story--reverse]="i % 2 === 1">
+            [class.founder-story--reverse]="i % 2 === 1"
+            appScrollReveal>
             <div class="founder-story__photo">
               @if (founder.imageKey) {
                 <img [src]="imageUrl(founder.imageKey)" [alt]="founder.name" />
@@ -283,7 +284,10 @@
         }
       </section>
 
-      <section class="about-details" aria-labelledby="details-title">
+      <section
+        class="about-details"
+        aria-labelledby="details-title"
+        appScrollReveal>
         <div class="about-details__heading">
           <h2 id="details-title">{{ page.overviewTitle }}</h2>
           <img
@@ -312,19 +316,19 @@
 
       <section class="organization-details" aria-label="Organization details">
         @if (page.leadership.trim()) {
-          <article class="organization-row">
+          <article class="organization-row" appScrollReveal>
             <h2>{{ page.leadershipTitle }}</h2>
             <p>{{ page.leadership }}</p>
           </article>
         }
         @if (page.legalStatus.trim()) {
-          <article class="organization-row">
+          <article class="organization-row" appScrollReveal>
             <h2>{{ page.legalStatusTitle }}</h2>
             <p>{{ page.legalStatus }}</p>
           </article>
         }
         @if (page.partners.trim()) {
-          <article class="organization-row">
+          <article class="organization-row" appScrollReveal>
             <h2>{{ page.partnersTitle }}</h2>
             <p>{{ page.partners }}</p>
           </article>

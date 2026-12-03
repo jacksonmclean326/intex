@@ -1,6 +1,7 @@
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
+import { ScrollRevealDirective } from '../../directives/scroll-reveal.directive';
 import { TRPC_CLIENT } from '../../utils/trpc.client';
 import { trpcResource } from '../../signals/trpcResource/trpcResource';
 import { AuthService } from '../../services/auth/auth.service';
@@ -17,7 +18,7 @@ type PhotoTarget = number | 'team';
 
 @Component({
   selector: 'app-about',
-  imports: [FormField, MatButtonModule],
+  imports: [FormField, MatButtonModule, ScrollRevealDirective],
   templateUrl: './about.page.html',
   styleUrl: './about.page.scss',
 })
