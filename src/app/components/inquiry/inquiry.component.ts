@@ -57,6 +57,7 @@ type InquiryDraft = {
   message: string;
   newsletterOptIn: boolean;
   consentToContact: boolean;
+  turnstileToken: string;
 };
 
 const emptyInquiry: InquiryDraft = {
@@ -77,6 +78,7 @@ const emptyInquiry: InquiryDraft = {
   message: '',
   newsletterOptIn: false,
   consentToContact: false,
+  turnstileToken: '',
 };
 
 @Component({
@@ -253,6 +255,7 @@ export class InquiryFormComponent implements OnInit {
       type,
       givingRange: givingRange || undefined,
       consentToContact,
+      turnstileToken: this.draft().turnstileToken,
       sourcePage: this.router.url.split(/[?#]/)[0] ?? '/',
     });
 

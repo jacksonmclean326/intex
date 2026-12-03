@@ -11,4 +11,7 @@ import z from 'zod';
  *   APPLICATION_LIMIT: z.preprocess(val => Number(val), z.number()),
  * })
  */
-export const customEnv = z.object({});
+export const customEnv = z.object({
+  TURNSTILE_SITE_KEY: z.string().min(1).optional(),
+  TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
+});
