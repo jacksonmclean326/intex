@@ -8,7 +8,6 @@ import {
   ElementRef,
   inject,
   Injector,
-  isDevMode,
   signal,
   viewChild,
 } from '@angular/core';
@@ -205,7 +204,6 @@ export class FieldPage {
       this.auth.fieldConnectionUnavailable() &&
       navigator.onLine
   );
-  protected readonly offlineLaunchUnavailable = signal(false);
   protected readonly projects = signal<FieldProject[]>([]);
   protected readonly drafts = signal<FieldDraft[]>([]);
   protected readonly entry = form(this.formValues, fields => {
@@ -322,9 +320,6 @@ export class FieldPage {
       this.destroyRef.onDestroy(() => {
         window.clearInterval(timer);
       });
-      if (!isDevMode() && this.online() && this.userId()) {
-        void this.enableOfflineLaunch();
-      }
     });
     effect(onCleanup => {
       const userId = this.userId();
@@ -422,9 +417,6 @@ export class FieldPage {
     if (!connected) this.auth.authorizeOfflineFieldAccess();
     this.online.set(connected);
     if (connected) await this.syncReports();
-    if (connected && !isDevMode() && this.userId()) {
-      void this.enableOfflineLaunch();
-    }
   }
 
   protected async syncReports(): Promise<void> {
@@ -749,16 +741,6 @@ export class FieldPage {
       this.saving.set(false);
     }
     await this.syncReports();
-  }
-
-  private async enableOfflineLaunch(): Promise<void> {
-    try {
-      await navigator.serviceWorker.register('/ngsw-worker.js', {
-        updateViaCache: 'none',
-      });
-    } catch {
-      this.offlineLaunchUnavailable.set(true);
-    }
   }
 
   protected disconnect(): void {

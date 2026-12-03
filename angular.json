@@ -59,7 +59,6 @@
                   "maximumError": "16kB"
                 }
               ],
-              "serviceWorker": "ngsw-config.json",
               "outputHashing": "all"
             },
             "development": {
@@ -130,6 +129,7 @@
           },
           "configurations": {
             "production": {
+              "serviceWorker": "ngsw-config.field.json",
               "outputHashing": "all",
               "budgets": [
                 {
