@@ -170,6 +170,13 @@
           }
         </mat-error>
       </div>
+
+      <div class="full-width captcha" aria-label="Spam protection">
+        <div #captchaContainer></div>
+        @if (captchaStatus()) {
+          <p role="status">{{ captchaStatus() }}</p>
+        }
+      </div>
     </fieldset>
 
     <div class="form-actions">

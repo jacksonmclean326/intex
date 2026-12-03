@@ -1,11 +1,16 @@
 import {
   Component,
   computed,
+  ElementRef,
   inject,
   input,
+  type AfterViewInit,
   type OnInit,
+  PLATFORM_ID,
   signal,
+  viewChild,
 } from '@angular/core';
+import { isPlatformBrowser } from '@angular/common';
 import {
   email,
   type FieldTree,
@@ -60,6 +65,51 @@ type InquiryDraft = {
   turnstileToken: string;
 };
 
+type Turnstile = {
+  render: (
+    container: HTMLElement,
+    options: {
+      'sitekey': string;
+      'callback': (token: string) => void;
+      'expired-callback': () => void;
+      'error-callback': () => void;
+    }
+  ) => string;
+  reset: (widgetId: string) => void;
+};
+
+declare global {
+  // Window's type must be augmented through an interface declaration.
+  // eslint-disable-next-line @typescript-eslint/consistent-type-definitions
+  interface Window {
+    turnstile?: Turnstile;
+  }
+}
+
+let turnstileScript: Promise<void> | undefined;
+
+function loadTurnstile(): Promise<void> {
+  if (window.turnstile) return Promise.resolve();
+  if (turnstileScript) return turnstileScript;
+
+  turnstileScript = new Promise((resolve, reject) => {
+    const script = document.createElement('script');
+    script.src =
+      'https://challenges.cloudflare.com/turnstile/v0/api.js?render=explicit';
+    script.async = true;
+    script.defer = true;
+    script.onload = () => {
+      if (window.turnstile) resolve();
+      else reject(new Error('Turnstile failed to load.'));
+    };
+    script.onerror = () => {
+      reject(new Error('Turnstile failed to load.'));
+    };
+    document.head.append(script);
+  });
+  return turnstileScript;
+}
+
 const emptyInquiry: InquiryDraft = {
   type: '',
   name: '',
@@ -104,9 +154,13 @@ const emptyInquiry: InquiryDraft = {
   templateUrl: './inquiry.component.html',
   styleUrl: './inquiry.component.scss',
 })
-export class InquiryFormComponent implements OnInit {
+export class InquiryFormComponent implements AfterViewInit, OnInit {
   private readonly trpc = inject(TRPC_CLIENT);
   private readonly router = inject(Router);
+  private readonly platformId = inject(PLATFORM_ID);
+  private readonly captchaContainer =
+    viewChild.required<ElementRef<HTMLDivElement>>('captchaContainer');
+  private captchaWidgetId: string | undefined;
   private readonly draft = signal(emptyInquiry);
 
   readonly initialType = input<InquiryType>();
@@ -117,6 +171,7 @@ export class InquiryFormComponent implements OnInit {
   protected readonly submissionStatus = signal<'success' | 'error' | undefined>(
     undefined
   );
+  protected readonly captchaStatus = signal('Loading verification…');
   protected readonly inquiryTypes = Object.entries({
     donor: 'Donor',
     funder: 'Funder',
@@ -224,6 +279,50 @@ export class InquiryFormComponent implements OnInit {
       this.submissionStatus() === undefined
   );
 
+  ngAfterViewInit() {
+    void this.initializeCaptcha();
+  }
+
+  private async initializeCaptcha() {
+    if (!isPlatformBrowser(this.platformId)) return;
+    const config = await this.trpc.inquiry.captchaConfig
+      .query({})
+      .catch(() => undefined);
+    if (!config?.siteKey) {
+      this.captchaStatus.set(
+        'Verification is not configured. Please try again later.'
+      );
+      return;
+    }
+    try {
+      await loadTurnstile();
+      const api = window.turnstile;
+      if (!api) throw new Error('Turnstile failed to load.');
+      this.captchaWidgetId = api.render(this.captchaContainer().nativeElement, {
+        'sitekey': config.siteKey,
+        'callback': token => {
+          this.draft.update(value => ({ ...value, turnstileToken: token }));
+          this.captchaStatus.set('');
+        },
+        'expired-callback': () => {
+          this.draft.update(value => ({ ...value, turnstileToken: '' }));
+          this.captchaStatus.set('Please complete the verification again.');
+        },
+        'error-callback': () => {
+          this.draft.update(value => ({ ...value, turnstileToken: '' }));
+          this.captchaStatus.set(
+            'Verification could not load. Please try again.'
+          );
+        },
+      });
+      this.captchaStatus.set('Complete the verification to send your inquiry.');
+    } catch {
+      this.captchaStatus.set(
+        'Verification could not load. Please refresh and try again.'
+      );
+    }
+  }
+
   ngOnInit() {
     const initialType = this.initialType();
     if (initialType) this.selectType(initialType);
@@ -236,6 +335,13 @@ export class InquiryFormComponent implements OnInit {
 
   private async sendInquiry() {
     this.submissionStatus.set(undefined);
+    if (!this.draft().turnstileToken) {
+      this.submissionStatus.set('error');
+      this.captchaStatus.set(
+        'Please complete the verification before sending.'
+      );
+      return;
+    }
     const { type, givingRange, consentToContact, ...details } = this.draft();
     if (!type) {
       return requiredError({
@@ -258,6 +364,12 @@ export class InquiryFormComponent implements OnInit {
       turnstileToken: this.draft().turnstileToken,
       sourcePage: this.router.url.split(/[?#]/)[0] ?? '/',
     });
+
+    this.draft.update(value => ({ ...value, turnstileToken: '' }));
+    if (this.captchaWidgetId && window.turnstile) {
+      window.turnstile.reset(this.captchaWidgetId);
+    }
+    this.captchaStatus.set('Complete the verification to send your inquiry.');
 
     if (!result.ok) {
       this.submissionStatus.set('error');
