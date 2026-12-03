@@ -7,10 +7,8 @@ import {
   benefittedEmployeeTable,
   fieldConsentTable,
   fieldEntryEmployeeTable,
-  fieldEntryParticipantTable,
   fieldEntryPhotoTable,
   fieldEntryTable,
-  fieldParticipantTable,
   projectTable,
 } from '../../../db/schema/project';
 import { fieldReportSchema } from '../../../shared/field-report';
@@ -94,39 +92,6 @@ export const submitFieldReport = authorizedProcedure
                 'A newer correction is already awaiting review or has been approved.',
             });
         }
-        for (const participant of input.participants) {
-          await transaction
-            .insert(fieldParticipantTable)
-            .values(participant)
-            .onConflictDoNothing();
-          const [registered] = await transaction
-            .select()
-            .from(fieldParticipantTable)
-            .where(eq(fieldParticipantTable.code, participant.code));
-          if (
-            registered?.displayName !== participant.displayName ||
-            registered.username !== participant.username ||
-            registered.email !== participant.email
-          )
-            throw new TRPCError({
-              code: 'CONFLICT',
-              message:
-                'A participant could not be registered. Check the username and code.',
-            });
-        }
-        const codes = [...new Set(input.participantCodes)];
-        if (codes.length) {
-          const known = await transaction
-            .select({ code: fieldParticipantTable.code })
-            .from(fieldParticipantTable)
-            .where(inArray(fieldParticipantTable.code, codes));
-          if (known.length !== codes.length)
-            throw new TRPCError({
-              code: 'BAD_REQUEST',
-              message:
-                'One or more participant codes could not be found. Check or register them before retrying.',
-            });
-        }
         const fileKeys = new Map<string, string>();
         if (input.photos.length) {
           const { client, bucket } = FileClientProvider.provide();
@@ -171,7 +136,7 @@ export const submitFieldReport = authorizedProcedure
           dateOfEntry: new Date(`${input.date}T00:00:00.000Z`),
           locationId: location.id,
           peopleServed:
-            input.entryType === 'people_served' ? codes.length : null,
+            input.entryType === 'people_served' ? input.peopleServed : null,
           workedMinutes:
             input.entryType === 'business_metrics' ? input.workedMinutes : null,
           monthly_revenue:
@@ -216,13 +181,6 @@ export const submitFieldReport = authorizedProcedure
             })
           ),
         ]);
-        if (codes.length)
-          await transaction.insert(fieldEntryParticipantTable).values(
-            codes.map(participantCode => ({
-              fieldEntryId: input.id,
-              participantCode,
-            }))
-          );
         for (const employee of input.employees) {
           await transaction
             .insert(benefittedEmployeeTable)

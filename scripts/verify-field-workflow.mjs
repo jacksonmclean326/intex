@@ -31,6 +31,8 @@ const { chromium } = require('playwright');
 const { expect } = require('@playwright/test');
 expect.configure({ timeout: 15000 });
 
+class FieldApiSmokeComplete extends Error {}
+
 const originalUrl = new URL(process.env.DATABASE_URL);
 assert.equal(originalUrl.hostname, 'db');
 assert.ok(
@@ -235,12 +237,110 @@ try {
   const emptyResults = await publicApi.public.fieldResults.query({});
   assert.equal(emptyResults.totals.projects, 0);
 
+  if (process.env.FIELD_API_SMOKE === '1') {
+    await assert.rejects(
+      staff.field.submitReport.mutate({ id: randomUUID() }),
+      error => error?.data?.code === 'BAD_REQUEST'
+    );
+    const reportId = randomUUID();
+    const photoId = randomUUID();
+    const image = Buffer.from([255, 216, 255]);
+    const digest = createHash('sha256').update(image).digest('hex');
+    const uploaded = await fetch(
+      `${origin}/api/field-photos/${reportId}/${photoId}/${digest}`,
+      {
+        method: 'PUT',
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Content-Type': 'image/jpeg',
+        },
+        body: image,
+      }
+    );
+    assert.equal(uploaded.status, 204);
+    await staff.field.submitReport.mutate({
+      id: reportId,
+      recordedBy: ids.staff,
+      projectId: ids.project,
+      entryType: 'business_metrics',
+      date: '2026-12-03',
+      latitude: -9.44,
+      longitude: 160.01,
+      peopleServed: null,
+      workedMinutes: 75,
+      revenueCents: 1234,
+      employees: [
+        { id: ids.employee, firstName: 'Roster', lastName: 'Employee' },
+      ],
+      representativeName: 'API smoke representative',
+      representativeEmail: '',
+      consentDate: '2026-12-03',
+      note: 'Offline reconnect API smoke test',
+      photos: [
+        {
+          id: photoId,
+          name: 'Smoke photo.jpg',
+          altText: 'A smoke test photo',
+          digest,
+          size: image.length,
+        },
+      ],
+      consents: [
+        {
+          id: randomUUID(),
+          photoId,
+          name: 'Smoke test subject',
+          consentDate: '2026-12-03',
+          isMinor: false,
+          guardianName: '',
+          withdrawalEmail: '',
+        },
+        {
+          id: randomUUID(),
+          photoId,
+          name: 'Second smoke test subject',
+          consentDate: '2026-12-03',
+          isMinor: false,
+          guardianName: '',
+          withdrawalEmail: '',
+        },
+      ],
+    });
+    const receipt = await staff.field.reportReceipt.query(reportId);
+    assert.equal(receipt?.id, reportId);
+    const saved = await staff.field.getReport.query(reportId);
+    assert.equal(saved.photos.length, 1);
+    assert.equal(saved.report.workedMinutes, 75);
+    assert.equal(saved.report.monthly_revenue, 1234);
+    assert.equal(saved.employees.length, 1);
+    assert.deepEqual(
+      new Set(
+        saved.consents
+          .filter(consent => consent.scope === 'photo')
+          .map(consent => consent.subjectName)
+      ),
+      new Set(['Smoke test subject', 'Second smoke test subject'])
+    );
+    assert.equal(
+      (await staff.field.listReports.query({})).some(
+        report => report.id === reportId
+      ),
+      true
+    );
+    console.log(
+      'FIELD PHOTO UPLOAD, REPORT SUBMISSION, RECEIPT, AND READBACK API SMOKE PASSED.'
+    );
+    throw new FieldApiSmokeComplete();
+  }
+
   browser = await chromium.launch();
   if (!process.env.FIELD_PERFORMANCE_ONLY) {
     const context = await browser.newContext({
       viewport: { width: 360, height: 800 },
       isMobile: true,
       hasTouch: true,
+      geolocation: { latitude: -9.44, longitude: 160.01 },
+      permissions: ['geolocation'],
     });
     await context.route('https://**', route => route.abort());
     await context.addInitScript(
@@ -261,6 +361,14 @@ try {
     await expect(page.getByLabel('Project or business')).toBeVisible({
       timeout: 30000,
     });
+    await expect(
+      page.getByLabel('Reporting date', { exact: true })
+    ).toHaveCount(0);
+    await expect(
+      page.getByLabel('Date consent was given', { exact: true })
+    ).toHaveCount(0);
+    await expect(page.getByLabel('Latitude', { exact: true })).toHaveCount(0);
+    await expect(page.getByLabel('Longitude', { exact: true })).toHaveCount(0);
     await expect(page.locator('#public-cookie-consent')).toHaveCount(0);
     await expect(page.locator('#public-font-ibm')).toHaveCount(0);
     await expect(page.locator('html')).toHaveClass(/field-app/);
@@ -269,11 +377,15 @@ try {
     await expect(
       page.getByText('Roster Employee', { exact: true })
     ).toBeVisible();
-    await page.waitForFunction(
-      () => navigator.serviceWorker.controller?.state === 'activated'
-    );
+    const skipServiceWorker = process.env.FIELD_SKIP_SERVICE_WORKER === '1';
+    if (!skipServiceWorker) {
+      await page.waitForFunction(
+        () => navigator.serviceWorker.controller?.state === 'activated'
+      );
+    }
     await context.setOffline(true);
-    await page.reload({ waitUntil: 'domcontentloaded' });
+    if (!skipServiceWorker)
+      await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(
       page.getByText('You’re offline. You can save drafts on this device.')
     ).toBeVisible();
@@ -285,8 +397,12 @@ try {
         .check();
       await page.getByLabel('Hours worked', { exact: true }).fill('1.25');
       await page.getByLabel('Monthly revenue (USD)').fill('12.34');
-      await page.getByLabel('Latitude', { exact: true }).fill('-9.44');
-      await page.getByLabel('Longitude', { exact: true }).fill('160.01');
+      await page
+        .getByRole('button', { name: 'Use current location', exact: true })
+        .click();
+      await expect(
+        page.getByText('Location saved to this report.', { exact: true })
+      ).toBeVisible();
       await page
         .getByLabel('Group representative’s name')
         .fill('Fixture representative');
@@ -321,6 +437,13 @@ try {
         .getByLabel('Guardian’s email (optional)')
         .fill('guardian@example.test');
       await page
+        .getByRole('button', { name: 'Add another person', exact: true })
+        .click();
+      await page
+        .getByLabel('Person’s name', { exact: true })
+        .nth(1)
+        .fill('Fixture second subject');
+      await page
         .getByRole('button', { name: 'Submit for review', exact: true })
         .click();
       await expect(
@@ -350,7 +473,20 @@ try {
       local.filter(item => item.submissionState === 'queued').length,
       10
     );
-    await page.reload({ waitUntil: 'domcontentloaded' });
+    assert.ok(
+      local.every(
+        item =>
+          item.report?.latitude === -9.44 &&
+          item.report?.longitude === 160.01 &&
+          /^\d{4}-\d{2}-\d{2}$/.test(item.report.date) &&
+          /^\d{4}-\d{2}-\d{2}$/.test(item.report.consentDate) &&
+          item.report.consents.every(consent =>
+            /^\d{4}-\d{2}-\d{2}$/.test(consent.consentDate)
+          )
+      )
+    );
+    if (!skipServiceWorker)
+      await page.reload({ waitUntil: 'domcontentloaded' });
     await expect(
       page.getByRole('heading', { name: 'Waiting to upload' })
     ).toBeVisible();
@@ -415,7 +551,7 @@ try {
         (await original.query('SELECT count(*) AS n FROM field_consent'))
           .rows[0].n
       ),
-      20
+      30
     );
     console.log(
       'RECONNECTED: ALL TEN REPORTS REACHED POSTGRESQL ONCE WITH PHOTOS AND CONSENT DESPITE INTERRUPTED UPLOAD AND LOST RESPONSE.'
@@ -425,6 +561,18 @@ try {
     const details = await staff.field.getReport.query(first.id);
     assert.equal(details.report.workedMinutes, 75);
     assert.equal(details.report.monthly_revenue, 1234);
+    assert.equal(
+      details.consents.filter(consent => consent.scope === 'photo').length,
+      2
+    );
+    assert.deepEqual(
+      new Set(
+        details.consents
+          .filter(consent => consent.scope === 'photo')
+          .map(consent => consent.subjectName)
+      ),
+      new Set(['Fixture subject', 'Fixture second subject'])
+    );
     await assert.rejects(other.field.getReport.query(first.id));
     assert.equal((await other.field.listReports.query({})).length, 0);
     assert.equal(
@@ -661,8 +809,7 @@ try {
       date: '2026-12-02',
       latitude: -9.44,
       longitude: 160.01,
-      participantCodes: [],
-      participants: [],
+      peopleServed: null,
       workedMinutes: 75,
       revenueCents: 1234,
       employees: [
@@ -709,7 +856,7 @@ try {
       'REPEATED RETURNS KEEP THE ORIGINAL PUBLICATION LINK AND PREVENT COMPETING OR STALE RESUBMISSIONS.'
     );
 
-    // Issue an identity offline, then reuse it in another report and a proposed employee.
+    // Record a numeric people-served count offline and online.
     await context.unroute('**/api/field.submitReport**');
     await context.unroute('**/api/field-photos/**');
     await context.setOffline(true);
@@ -718,29 +865,14 @@ try {
     ).toBeVisible();
     await page.getByLabel('Project or business').selectOption(ids.project);
     await page.getByLabel('Report type').selectOption('people_served');
-    await page
-      .getByText('Issue a code to a new participant', { exact: true })
-      .click();
-    await page
-      .getByLabel('Participant’s name', { exact: true })
-      .fill('Offline Participant');
-    await page
-      .getByLabel('Username (optional)', { exact: true })
-      .fill('offline-participant');
-    await page
-      .getByLabel('Email (optional)', { exact: true })
-      .fill('participant@example.test');
-    await page.getByRole('button', { name: 'Issue code', exact: true }).click();
-    await expect(
-      page.getByLabel('Participant codes', { exact: true })
-    ).toHaveValue(/^[2-9A-HJ-NP-Z]{12}$/);
-    const participantCode = await page
-      .getByLabel('Participant codes', { exact: true })
-      .inputValue();
-    assert.match(participantCode, /^[2-9A-HJ-NP-Z]{12}$/);
+    await page.getByLabel('Number of people served').fill('3');
     const finishSimpleReport = async note => {
-      await page.getByLabel('Latitude', { exact: true }).fill('-9.44');
-      await page.getByLabel('Longitude', { exact: true }).fill('160.01');
+      await page
+        .getByRole('button', { name: 'Use current location', exact: true })
+        .click();
+      await expect(
+        page.getByText('Location saved to this report.', { exact: true })
+      ).toBeVisible();
       await page
         .getByLabel('Group representative’s name')
         .fill('Participant group representative');
@@ -750,7 +882,7 @@ try {
         .click();
       await expect(page.getByLabel('Notes', { exact: true })).toHaveValue('');
     };
-    await finishSimpleReport('First participant visit');
+    await finishSimpleReport('First people-served report');
     await context.setOffline(false);
     await expect
       .poll(
@@ -758,71 +890,44 @@ try {
           Number(
             (
               await original.query(
-                'SELECT count(*) AS n FROM field_participant WHERE code=$1',
-                [participantCode]
+                "SELECT count(*) AS n FROM field_entry WHERE note='First people-served report' AND people_served=3"
               )
             ).rows[0].n
           ),
         { timeout: 30000 }
       )
       .toBe(1);
-    for (const search of [
-      'Offline Participant',
-      'offline-participant',
-      'participant@example.test',
-    ]) {
-      const found = await staff.field.findParticipants.query(search);
-      assert.equal(found[0].code, participantCode);
-    }
-    await assert.rejects(
-      publicApi.field.findParticipants.query('Offline Participant')
-    );
     await page.getByLabel('Project or business').selectOption(ids.project);
     await page.getByLabel('Report type').selectOption('people_served');
-    await page.getByText('Find a participant code', { exact: true }).click();
-    await page
-      .getByLabel('Name, username, or email')
-      .fill('participant@example.test');
-    await page
-      .getByRole('button', { name: 'Search participants', exact: true })
-      .click();
-    await page
-      .getByRole('button', {
-        name: new RegExp('Offline Participant.*' + participantCode),
-      })
-      .click();
-    await expect(
-      page.getByLabel('Participant codes', { exact: true })
-    ).toHaveValue(participantCode);
-    await finishSimpleReport('Repeat participant visit');
+    await page.getByLabel('Number of people served').fill('2');
+    await finishSimpleReport('Second people-served report');
     await expect
       .poll(
         async () =>
           Number(
             (
               await original.query(
-                'SELECT count(*) AS n FROM field_entry_participant WHERE participant_code=$1',
-                [participantCode]
+                "SELECT count(*) AS n FROM field_entry WHERE note='Second people-served report' AND people_served=2"
               )
             ).rows[0].n
           ),
         { timeout: 30000 }
       )
-      .toBe(2);
+      .toBe(1);
     await original.query(
-      "UPDATE field_entry SET review_status='approved', reviewer_id=$1 WHERE note IN ('First participant visit','Repeat participant visit')",
+      "UPDATE field_entry SET review_status='approved', reviewer_id=$1 WHERE note IN ('First people-served report','Second people-served report')",
       [ids.admin]
     );
     assert.equal(
       (await publicApi.public.fieldResults.query({})).totals.people,
-      1
+      5
     );
     assert.equal(
       (await publicApi.ourWork.pillar.query('education')).results.peopleServed,
-      1
+      5
     );
     console.log(
-      'OFFLINE PARTICIPANT REGISTRATION, PRIVATE LOOKUP, CODE REUSE AND DEDUPLICATED APPROVED TOTALS PASSED.'
+      'OFFLINE AND ONLINE PEOPLE-SERVED COUNTS ARE INCLUDED IN APPROVED TOTALS.'
     );
 
     await context.setOffline(true);
@@ -882,10 +987,7 @@ try {
     await finishSimpleReport('Valid report behind invalid item');
     await page.getByLabel('Project or business').selectOption(ids.project);
     await page.getByLabel('Report type').selectOption('people_served');
-    await page
-      .getByLabel('Participant codes', { exact: true })
-      .fill('UNKNOWNCODE2');
-    await finishSimpleReport('Invalid participant report');
+    await finishSimpleReport('Invalid people-served report');
     await context.setOffline(false);
     await expect
       .poll(
@@ -905,7 +1007,7 @@ try {
         async () =>
           (await readLocal()).some(
             item =>
-              item.values.note === 'Invalid participant report' &&
+              item.values.note === 'Invalid people-served report' &&
               item.submissionState === 'draft'
           ),
         { timeout: 30000 }
@@ -1115,6 +1217,8 @@ try {
       ? 'FIELD COLD-LOAD CHECK COMPLETED.'
       : 'FIELD FUNCTIONAL ACCEPTANCE TEST PASSED.'
   );
+} catch (error) {
+  if (!(error instanceof FieldApiSmokeComplete)) throw error;
 } finally {
   await browser?.close();
   await app?.close();

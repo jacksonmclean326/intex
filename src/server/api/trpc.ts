@@ -39,11 +39,38 @@ const t = initTRPC.context<Context>().meta<Meta>().create({
 
 export const router = t.router;
 
-const errorMiddleware = t.middleware(async ({ next }) => {
+const errorMiddleware = t.middleware(async ({ next, path }) => {
   const result = await next();
   if (result.ok) return result;
 
-  if (result.error.cause !== undefined) {
+  // Preserve expected tRPC errors such as input validation; only sanitize
+  // unexpected server errors that carry an underlying cause.
+  if (
+    result.error.code === 'INTERNAL_SERVER_ERROR' &&
+    result.error.cause !== undefined
+  ) {
+    const cause = result.error.cause;
+    let databaseCause: unknown = cause;
+    let databaseCode: string | undefined;
+    let databaseMessage: string | undefined;
+    for (let depth = 0; depth < 4; depth += 1) {
+      if (typeof databaseCause !== 'object' || databaseCause === null) break;
+      if ('code' in databaseCause && typeof databaseCause.code === 'string')
+        databaseCode = databaseCause.code;
+      if (
+        'message' in databaseCause &&
+        typeof databaseCause.message === 'string'
+      )
+        databaseMessage = databaseCause.message;
+      if (!('cause' in databaseCause)) break;
+      databaseCause = databaseCause.cause;
+    }
+    console.error('Unhandled tRPC procedure error', {
+      path,
+      causeName: cause instanceof Error ? cause.name : typeof cause,
+      databaseCode,
+      databaseMessage,
+    });
     throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR' });
   }
 

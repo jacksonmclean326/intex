@@ -30,6 +30,10 @@
         <dt>Hours worked</dt>
         <dd>{{ item.report.workedMinutes / 60 }}</dd>
       }
+      @if (item.report.peopleServed !== null) {
+        <dt>People served</dt>
+        <dd>{{ item.report.peopleServed }}</dd>
+      }
       @if (item.report.monthly_revenue !== null) {
         <dt>Monthly revenue</dt>
         <dd>USD {{ (item.report.monthly_revenue / 100).toFixed(2) }}</dd>
@@ -44,14 +48,6 @@
       <ul>
         @for (employee of item.employees; track employee.id) {
           <li>{{ employee.firstName }} {{ employee.lastName }}</li>
-        }
-      </ul>
-    }
-    @if (item.participants.length) {
-      <h3>Participant codes</h3>
-      <ul>
-        @for (participant of item.participants; track participant.code) {
-          <li>{{ participant.code }}</li>
         }
       </ul>
     }

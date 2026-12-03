@@ -1,4 +1,4 @@
-import { and, asc, desc, eq, inArray, countDistinct } from 'drizzle-orm';
+import { and, asc, desc, eq, inArray } from 'drizzle-orm';
 import { z } from 'zod';
 import db from '../../db';
 import { locationTable, photoTable } from '../../db/schema/core';
@@ -6,7 +6,6 @@ import { pillarEnum } from '../../db/schema/enum';
 import {
   fieldEntryPhotoTable,
   fieldEntryTable,
-  fieldEntryParticipantTable,
   projectTable,
 } from '../../db/schema/project';
 import type { ImpactPoint, WorkPhoto } from '../../utils/our-work.types';
@@ -361,22 +360,6 @@ export const ourWorkRouter = router({
         )
       );
 
-      const [participants] = await db
-        .select({
-          total: countDistinct(fieldEntryParticipantTable.participantCode),
-        })
-        .from(fieldEntryParticipantTable)
-        .innerJoin(
-          fieldEntryTable,
-          eq(fieldEntryTable.id, fieldEntryParticipantTable.fieldEntryId)
-        )
-        .where(
-          and(
-            eq(fieldEntryTable.pillar, input),
-            eq(fieldEntryTable.review_status, 'approved'),
-            publishableFieldEntry()
-          )
-        );
       const dates = entries.flatMap(entry =>
         entry.date ? [entry.date.getTime()] : []
       );
@@ -407,7 +390,7 @@ export const ourWorkRouter = router({
             : [];
         }),
         results: {
-          peopleServed: entries.length ? (participants?.total ?? 0) : null,
+          peopleServed: reportedTotal(entries.map(entry => entry.peopleServed)),
           hours: reportedTotal(
             entries.map(entry =>
               entry.workedMinutes === null

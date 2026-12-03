@@ -1,9 +1,8 @@
-import { and, countDistinct, eq, max } from 'drizzle-orm';
+import { and, countDistinct, eq, max, sum } from 'drizzle-orm';
 import { z } from 'zod';
 import db from '../../../db';
 import {
   fieldEntryEmployeeTable,
-  fieldEntryParticipantTable,
   fieldEntryTable,
 } from '../../../db/schema/project';
 import { publicProcedure } from '../trpc';
@@ -31,24 +30,16 @@ export const fieldPublicResults = publicProcedure
           .groupBy(fieldEntryTable.pillar),
         db
           .select({
-            count: countDistinct(fieldEntryParticipantTable.participantCode),
+            count: sum(fieldEntryTable.peopleServed),
           })
           .from(fieldEntryTable)
-          .innerJoin(
-            fieldEntryParticipantTable,
-            eq(fieldEntryParticipantTable.fieldEntryId, fieldEntryTable.id)
-          )
           .where(approved),
         db
           .select({
             pillar: fieldEntryTable.pillar,
-            count: countDistinct(fieldEntryParticipantTable.participantCode),
+            count: sum(fieldEntryTable.peopleServed),
           })
           .from(fieldEntryTable)
-          .innerJoin(
-            fieldEntryParticipantTable,
-            eq(fieldEntryParticipantTable.fieldEntryId, fieldEntryTable.id)
-          )
           .where(approved)
           .groupBy(fieldEntryTable.pillar),
         db
@@ -76,13 +67,14 @@ export const fieldPublicResults = publicProcedure
       totals: {
         projects: entries[0]?.projects ?? 0,
         asOf: entries[0]?.asOf ?? null,
-        people: people[0]?.count ?? 0,
+        people: Number(people[0]?.count ?? 0),
         employees: employees[0]?.count ?? 0,
       },
       perPillar: pillars.map(pillar => ({
         ...pillar,
-        people:
-          pillarPeople.find(item => item.pillar === pillar.pillar)?.count ?? 0,
+        people: Number(
+          pillarPeople.find(item => item.pillar === pillar.pillar)?.count ?? 0
+        ),
         employees:
           pillarEmployees.find(item => item.pillar === pillar.pillar)?.count ??
           0,

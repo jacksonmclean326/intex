@@ -23,7 +23,6 @@ import {
 } from '@angular/material/form-field';
 import { MatInput } from '@angular/material/input';
 import { firstValueFrom } from 'rxjs';
-import type { FieldReport } from '../../../shared/field-report';
 import type { FieldProject } from '../../../shared/field-project';
 import { AuthService } from '../../services/auth/auth.service';
 import { trpcResource } from '../../signals/trpcResource/trpcResource';
@@ -40,7 +39,6 @@ import {
 } from './field-draft';
 import { FieldDraftStore } from './field-draft-store';
 import { FieldMapComponent, type FieldPoint } from './field-map.component';
-import { FieldParticipantsComponent } from './field-participants.component';
 import { prepareFieldPhoto } from './field-photo';
 import { FieldSync } from './field-sync';
 import { FieldEmployeesComponent } from './field-employees.component';
@@ -60,31 +58,82 @@ function toPoint(
     : undefined;
 }
 
-const reportFieldLabels: Record<string, string> = {
-  projectId: 'Project',
-  entryType: 'Report type',
-  date: 'Reporting date',
-  latitude: 'Latitude',
-  longitude: 'Longitude',
-  participantCodes: 'Participant codes',
-  participants: 'New participants',
-  employees: 'Employees',
-  workedMinutes: 'Hours worked',
-  revenueCents: 'Monthly revenue',
-  representativeName: 'Group representative’s name',
-  representativeEmail: 'Representative’s email',
-  consentDate: 'Consent date',
-  note: 'Notes',
-  photos: 'Photos',
-  consents: 'Consent records',
-};
+function groupConsents(
+  consents: {
+    id: string;
+    scope: string;
+    photoFileKey: string | null;
+    subjectName: string;
+    consentedOn: string;
+    isMinor: boolean;
+    guardianName: string | null;
+    withdrawalEmail: string | null;
+  }[],
+  photoIds: Map<string, string>
+) {
+  const groups = new Map<
+    string,
+    {
+      id: string;
+      photoId: string;
+      people: {
+        id: string;
+        name: string;
+        consentDate: string;
+        isMinor: boolean;
+        guardianName: string;
+        withdrawalEmail: string;
+      }[];
+    }
+  >();
+  for (const consent of consents) {
+    const photoId = consent.photoFileKey
+      ? (photoIds.get(consent.photoFileKey) ?? '')
+      : '';
+    const key = consent.scope === 'photo' ? photoId : consent.id;
+    const person = {
+      id: consent.id,
+      name: consent.subjectName,
+      consentDate: consent.consentedOn,
+      isMinor: consent.isMinor,
+      guardianName: consent.guardianName ?? '',
+      withdrawalEmail: consent.withdrawalEmail ?? '',
+    };
+    const group = groups.get(key);
+    if (group) group.people.push(person);
+    else
+      groups.set(key, { id: crypto.randomUUID(), photoId, people: [person] });
+  }
+  return [...groups.values()];
+}
+
+type FieldConsentGroup = FieldDraft['values']['consents'][number];
+
+function newConsentGroup(
+  photoId: string,
+  consentDate: string
+): FieldConsentGroup {
+  return {
+    id: crypto.randomUUID(),
+    photoId,
+    people: [
+      {
+        id: crypto.randomUUID(),
+        name: '',
+        consentDate,
+        isMinor: false,
+        guardianName: '',
+        withdrawalEmail: '',
+      },
+    ],
+  };
+}
 
 @Component({
   selector: 'app-field',
   imports: [
     DatePipe,
     FieldMapComponent,
-    FieldParticipantsComponent,
     FieldEmployeesComponent,
     FieldPhotoDescriptionComponent,
     FormField,
@@ -121,6 +170,7 @@ export class FieldPage {
     () => ({})
   );
   protected readonly submissionErrors = signal<string[]>([]);
+  protected readonly validationErrors = signal<Record<string, string>>({});
   private correctionOf?: string;
   protected readonly localDrafts = computed(() =>
     this.drafts().filter(draft => draft.submissionState === 'draft')
@@ -136,6 +186,7 @@ export class FieldPage {
   private readonly reload = signal(0);
   private savedVersion?: FieldDraftVersion;
   private locationRequest = 0;
+  private locationTimeout?: number;
   private displayedUserId?: string;
   private reportsRequest?: AbortController;
   private readonly catalog = trpcResource(
@@ -162,6 +213,8 @@ export class FieldPage {
     max(fields.latitude, 90);
     min(fields.longitude, -180);
     max(fields.longitude, 180);
+    min(fields.peopleServed, 0);
+    max(fields.peopleServed, 10_000_000);
     min(fields.hours, 0);
     min(fields.revenue, 0);
   });
@@ -176,6 +229,9 @@ export class FieldPage {
   protected readonly hasConflict = signal(false);
   protected readonly showMap = signal(false);
   protected readonly locationStatus = signal('');
+  protected readonly locationStatusType = signal<
+    'success' | 'error' | 'pending' | ''
+  >('');
   private readonly saveStatus = signal<
     { message: string; error?: boolean; reportId?: string } | undefined
   >(undefined);
@@ -227,6 +283,33 @@ export class FieldPage {
     );
   });
 
+  protected validationError(key: string): string {
+    return this.validationErrors()[key] ?? '';
+  }
+
+  protected photoConsent(photoId: string): FieldConsentGroup | undefined {
+    return this.formValues().consents.find(group => group.photoId === photoId);
+  }
+
+  protected storyConsentGroups(): FieldConsentGroup[] {
+    return this.formValues().consents.filter(group => !group.photoId);
+  }
+
+  protected consentGroupIndex(groupId: string): number {
+    return this.formValues().consents.findIndex(group => group.id === groupId);
+  }
+
+  protected clearValidationError(key: string): void {
+    this.validationErrors.update(errors => {
+      if (!(key in errors)) return errors;
+      const remaining: Record<string, string> = {};
+      for (const [field, message] of Object.entries(errors)) {
+        if (field !== key) remaining[field] = message;
+      }
+      return remaining;
+    });
+  }
+
   constructor() {
     this.document.documentElement.classList.add('field-app');
     this.destroyRef.onDestroy(() => {
@@ -264,6 +347,40 @@ export class FieldPage {
         return;
       }
       void this.load(userId, online, controller.signal);
+    });
+    effect(() => {
+      const entryType = this.entry.entryType().value();
+      const values = this.formValues();
+      const missingPhotoConsents = this.photos().filter(
+        photo => !values.consents.some(group => group.photoId === photo.id)
+      );
+      if (missingPhotoConsents.length) {
+        this.formValues.set({
+          ...values,
+          consents: [
+            ...values.consents,
+            ...missingPhotoConsents.map(photo =>
+              newConsentGroup(photo.id, values.consentDate)
+            ),
+          ],
+        });
+        return;
+      }
+      const storyGroups = values.consents.filter(group => !group.photoId);
+      if (entryType === 'story' && !storyGroups.length) {
+        this.formValues.set({
+          ...values,
+          consents: [
+            ...values.consents,
+            newConsentGroup('', values.consentDate),
+          ],
+        });
+      } else if (entryType !== 'story' && storyGroups.length) {
+        this.formValues.set({
+          ...values,
+          consents: values.consents.filter(group => Boolean(group.photoId)),
+        });
+      }
     });
     effect(() => {
       const photos = this.photos();
@@ -325,9 +442,15 @@ export class FieldPage {
   }
 
   protected setPhotoDescription(id: string, altText: string): void {
+    this.clearValidationError(`photo:${id}`);
     this.photos.update(photos =>
       photos.map(photo => (photo.id === id ? { ...photo, altText } : photo))
     );
+  }
+
+  protected setEmployees(employees: FieldDraft['values']['employees']): void {
+    this.entry.employees().value.set(employees);
+    this.clearValidationError('employees');
   }
 
   protected async viewReport(id: string): Promise<void> {
@@ -349,12 +472,12 @@ export class FieldPage {
     if (!userId) return;
     this.saving.set(true);
     this.submissionErrors.set([]);
+    this.validationErrors.set({});
     try {
       const result = await trpcResult(this.trpc.field.getReport.query, id);
       if (!result.ok || result.value.report.review_status !== 'rejected')
         throw new Error('This report is no longer available for correction.');
-      const { report, location, employees, consents, photos, participants } =
-        result.value;
+      const { report, location, employees, consents, photos } = result.value;
       const reportConsent = consents.find(
         consent => consent.scope === 'report' && !consent.withdrawnAt
       );
@@ -396,9 +519,7 @@ export class FieldPage {
         revenue:
           report.monthly_revenue === null ? null : report.monthly_revenue / 100,
         note: report.note ?? '',
-        participantCodes: participants
-          .map(participant => participant.code)
-          .join('\n'),
+        peopleServed: report.peopleServed,
         employees: employees.map(employee => ({
           id: employee.id,
           firstName: employee.firstName ?? 'Unnamed employee',
@@ -407,19 +528,12 @@ export class FieldPage {
         representativeName: reportConsent?.subjectName ?? '',
         representativeEmail: reportConsent?.withdrawalEmail ?? '',
         consentDate: reportConsent?.consentedOn ?? '',
-        consents: consents
-          .filter(consent => consent.scope !== 'report' && !consent.withdrawnAt)
-          .map(consent => ({
-            id: crypto.randomUUID(),
-            photoId: consent.photoFileKey
-              ? (photoIds.get(consent.photoFileKey) ?? '')
-              : '',
-            name: consent.subjectName,
-            consentDate: consent.consentedOn,
-            isMinor: consent.isMinor,
-            guardianName: consent.guardianName ?? '',
-            withdrawalEmail: consent.withdrawalEmail ?? '',
-          })),
+        consents: groupConsents(
+          consents.filter(
+            consent => consent.scope !== 'report' && !consent.withdrawnAt
+          ),
+          photoIds
+        ),
       });
       this.photos.set(prepared);
       this.draftEditor()?.nativeElement.focus();
@@ -466,11 +580,13 @@ export class FieldPage {
         recordedBy: draft.userId,
         replacesEntryId: draft.replacesEntryId,
         ...values,
-        participantCodes: [
-          ...new Set(values.participantCodes.split(/\s+/).filter(Boolean)),
-        ],
-        participants: values.participants.filter(participant =>
-          values.participantCodes.split(/\s+/).includes(participant.code)
+        peopleServed:
+          values.entryType === 'people_served' ? values.peopleServed : null,
+        consents: values.consents.flatMap(group =>
+          group.people.map(person => ({
+            ...person,
+            photoId: group.photoId,
+          }))
         ),
         workedMinutes: values.hours === null ? null : values.hours * 60,
         revenueCents:
@@ -478,18 +594,127 @@ export class FieldPage {
         photos,
       });
       if (!parsed.success) {
-        this.submissionErrors.set([
-          ...new Set(
-            parsed.error.issues.map(issue => {
-              const field = issue.path[0];
-              const label =
-                typeof field === 'string'
-                  ? reportFieldLabels[field]
-                  : undefined;
-              return label ? `${label}: ${issue.message}` : issue.message;
-            })
-          ),
-        ]);
+        const errors: Record<string, string> = {};
+        const setError = (key: string, message: string) => {
+          errors[key] ??= message;
+        };
+        const consentPeople = values.consents.flatMap(group =>
+          group.people.map(person => ({ group, person }))
+        );
+        const rootKeys: Record<string, string> = {
+          projectId: 'projectId',
+          entryType: 'entryType',
+          latitude: 'location',
+          longitude: 'location',
+          peopleServed: 'peopleServed',
+          workedMinutes: 'hours',
+          revenueCents: 'revenue',
+          representativeName: 'representativeName',
+          representativeEmail: 'representativeEmail',
+          note: 'note',
+        };
+        const unplacedErrors: string[] = [];
+        for (const issue of parsed.error.issues) {
+          const [root, index, field] = issue.path;
+          const issueField =
+            typeof field === 'string'
+              ? field
+              : typeof root === 'string'
+                ? root
+                : undefined;
+          const requiredTextField =
+            issue.message.startsWith('Too small:') &&
+            ['altText', 'firstName', 'name', 'representativeName'].includes(
+              issueField ?? ''
+            );
+          const message = requiredTextField
+            ? 'Required field: Please fill out this box.'
+            : issue.message;
+          if (root === 'consents' && typeof index === 'number') {
+            const consent = consentPeople[index];
+            if (consent && typeof field === 'string') {
+              setError(
+                `consent:${consent.person.id}:${field}`,
+                requiredTextField ||
+                  (field === 'guardianName' &&
+                    !consent.person.guardianName.trim())
+                  ? 'Required field: Please fill out this box.'
+                  : message
+              );
+            } else {
+              setError('verbalConsent', message);
+            }
+            continue;
+          }
+          if (root === 'photos' && typeof index === 'number') {
+            const photo = draft.photos[index];
+            if (photo) setError(`photo:${photo.id}`, message);
+            else unplacedErrors.push(message);
+            continue;
+          }
+          if (
+            root === 'employees' &&
+            typeof index === 'number' &&
+            field === 'firstName'
+          ) {
+            setError('employees', 'Required field: Please fill out this box.');
+            continue;
+          }
+          if (typeof root === 'string' && rootKeys[root]) {
+            setError(
+              rootKeys[root],
+              root === 'entryType'
+                ? 'Required field: please select report type'
+                : message
+            );
+            continue;
+          }
+          if (!issue.path.length) {
+            if (issue.message === 'Enter the number of people served.') {
+              setError('peopleServed', issue.message);
+            } else if (
+              issue.message ===
+              'Record employees, hours worked, and revenue for the business.'
+            ) {
+              if (!values.employees.length)
+                setError('employees', 'Select or add an employee.');
+              if (values.hours === null)
+                setError('hours', 'Enter the hours worked.');
+              if (values.revenue === null)
+                setError('revenue', 'Enter the monthly revenue.');
+            } else if (
+              issue.message ===
+              'Enter the story and record consent for each person identified.'
+            ) {
+              if (!values.note.trim())
+                setError('note', 'Required field: Please fill out this box.');
+              if (
+                !consentPeople.some(
+                  consent =>
+                    !consent.group.photoId && consent.person.name.trim()
+                )
+              ) {
+                setError(
+                  'storyConsent',
+                  'Required field: Please fill out this box.'
+                );
+              }
+            } else if (issue.message.startsWith('Record consent for ')) {
+              const photo = draft.photos.find(
+                candidate =>
+                  issue.message === `Record consent for ${candidate.name}.`
+              );
+              if (photo) setError(`photo:${photo.id}`, issue.message);
+              else unplacedErrors.push(issue.message);
+            } else {
+              unplacedErrors.push(issue.message);
+            }
+            continue;
+          }
+          unplacedErrors.push(issue.message);
+        }
+        this.validationErrors.set(errors);
+        this.submissionErrors.set([...new Set(unplacedErrors)]);
         return;
       }
       const queued: FieldDraft = {
@@ -556,65 +781,132 @@ export class FieldPage {
     if (this.dirty()) event.preventDefault();
   }
 
-  protected addParticipantCode(code: string): void {
-    this.formValues.update(values => {
-      const codes = values.participantCodes
-        .split('\n')
-        .map(value => value.trim())
-        .filter(Boolean);
-      return codes.includes(code)
-        ? values
-        : { ...values, participantCodes: [...codes, code].join('\n') };
-    });
-  }
-
-  protected addOfflineParticipant(
-    participant: FieldReport['participants'][number]
-  ): void {
-    this.formValues.update(values => ({
-      ...values,
-      participants: [...values.participants, participant],
-    }));
-  }
-
   protected setPoint(point: FieldPoint | undefined): void {
     if (point) {
+      this.clearLocationTimeout();
+      this.clearValidationError('location');
       this.formValues.update(values => ({
         ...values,
         latitude: point.latitude,
         longitude: point.longitude,
       }));
-      this.cancelLocationRequest();
+      this.locationRequest++;
+      this.locationStatus.set('Location saved to this report.');
+      this.locationStatusType.set('success');
     }
+  }
+
+  protected useProjectLocation(): void {
+    const projectLocation = this.projectCenter();
+    if (!projectLocation) return;
+    this.setPoint(projectLocation);
+    this.locationStatus.set('Project location saved to this report.');
   }
 
   protected useDeviceLocation(): void {
     if (!window.isSecureContext) {
       this.locationStatus.set(
-        'Device location is unavailable. Choose a point on the map or enter coordinates.'
+        'Location access is unavailable here. Choose a point on the map instead.'
       );
+      this.locationStatusType.set('error');
       return;
     }
+    this.clearLocationTimeout();
     const request = ++this.locationRequest;
-    this.locationStatus.set('Looking for your location…');
-    navigator.geolocation.getCurrentPosition(
-      ({ coords }) => {
-        if (request === this.locationRequest) this.setPoint(coords);
-      },
-      () => {
-        if (request === this.locationRequest) {
-          this.locationStatus.set(
-            'Your location could not be found. Choose a point on the map or enter coordinates.'
-          );
-        }
-      },
-      { enableHighAccuracy: true, timeout: 12_000 }
+    const offline = !navigator.onLine;
+    const timeout = offline ? 60_000 : 15_000;
+    this.locationStatus.set(
+      offline ? 'Checking for a recent location…' : 'Looking for your location…'
     );
+    this.locationStatusType.set('pending');
+    this.locationTimeout = window.setTimeout(
+      () => {
+        this.failLocationRequest(request);
+      },
+      timeout + (offline ? 7_000 : 2_000)
+    );
+    try {
+      if (offline) {
+        navigator.geolocation.getCurrentPosition(
+          ({ coords }) => {
+            if (request === this.locationRequest) this.setPoint(coords);
+          },
+          error => {
+            if (request !== this.locationRequest) return;
+            if (error.code === 1) {
+              this.failLocationRequest(request, error);
+              return;
+            }
+            this.locationStatus.set('Searching for a GPS signal…');
+            try {
+              navigator.geolocation.getCurrentPosition(
+                ({ coords }) => {
+                  if (request === this.locationRequest) this.setPoint(coords);
+                },
+                gpsError => {
+                  this.failLocationRequest(request, gpsError);
+                },
+                {
+                  enableHighAccuracy: true,
+                  maximumAge: 0,
+                  timeout,
+                }
+              );
+            } catch {
+              this.failLocationRequest(request);
+            }
+          },
+          { maximumAge: 60 * 60 * 1_000, timeout: 5_000 }
+        );
+        return;
+      }
+      navigator.geolocation.getCurrentPosition(
+        ({ coords }) => {
+          if (request === this.locationRequest) this.setPoint(coords);
+        },
+        error => {
+          this.failLocationRequest(request, error);
+        },
+        {
+          enableHighAccuracy: false,
+          maximumAge: 60 * 1_000,
+          timeout,
+        }
+      );
+    } catch {
+      this.failLocationRequest(request);
+    }
   }
 
-  protected cancelLocationRequest(): void {
+  private cancelLocationRequest(): void {
     this.locationRequest++;
+    this.clearLocationTimeout();
     this.locationStatus.set('');
+    this.locationStatusType.set('');
+  }
+
+  private failLocationRequest(
+    request: number,
+    error?: GeolocationPositionError
+  ): void {
+    if (request !== this.locationRequest) return;
+    this.locationRequest++;
+    this.clearLocationTimeout();
+    const errorCode = error?.code;
+    const message =
+      errorCode === 1
+        ? 'Allow location access in your phone settings, or choose a point on the map.'
+        : errorCode === 3
+          ? 'Location search timed out. Turn on Location on your phone or choose a point on the map.'
+          : 'Your phone could not find its location. Turn on Location or choose a point on the map.';
+    this.locationStatus.set(message);
+    this.locationStatusType.set('error');
+  }
+
+  private clearLocationTimeout(): void {
+    if (this.locationTimeout === undefined) return;
+    window.clearTimeout(this.locationTimeout);
+    this.locationTimeout = undefined;
   }
 
   protected async openDraft(draft: FieldDraft): Promise<void> {
@@ -712,6 +1004,7 @@ export class FieldPage {
     this.savedVersion = undefined;
     this.correctionOf = undefined;
     this.submissionErrors.set([]);
+    this.validationErrors.set({});
     this.savedState.set({ values, photos });
     this.photoStatus.set('');
     this.showMap.set(false);
@@ -740,6 +1033,15 @@ export class FieldPage {
       }
       if (this.draftId() === id) {
         this.photos.update(photos => [...photos, ...added]);
+        this.formValues.update(values => ({
+          ...values,
+          consents: [
+            ...values.consents,
+            ...added.map(photo =>
+              newConsentGroup(photo.id, values.consentDate)
+            ),
+          ],
+        }));
         this.photoStatus.set(
           added.length === files.length
             ? ''
@@ -753,34 +1055,50 @@ export class FieldPage {
 
   protected removePhoto(photoId: string): void {
     this.photos.update(photos => photos.filter(photo => photo.id !== photoId));
+    this.clearValidationError(`photo:${photoId}`);
     this.formValues.update(values => ({
       ...values,
       consents: values.consents.filter(consent => consent.photoId !== photoId),
     }));
   }
 
-  protected addConsent(photoId: string): void {
+  protected addConsentPerson(groupId: string): void {
+    const group = this.formValues().consents.find(item => item.id === groupId);
+    if (group?.photoId) this.clearValidationError(`photo:${group.photoId}`);
+    else this.clearValidationError('storyConsent');
     this.formValues.update(values => ({
       ...values,
-      consents: [
-        ...values.consents,
-        {
-          id: crypto.randomUUID(),
-          photoId,
-          name: '',
-          consentDate: values.consentDate,
-          isMinor: false,
-          guardianName: '',
-          withdrawalEmail: '',
-        },
-      ],
+      consents: values.consents.map(group =>
+        group.id === groupId
+          ? {
+              ...group,
+              people: [
+                ...group.people,
+                {
+                  id: crypto.randomUUID(),
+                  name: '',
+                  consentDate: values.consentDate,
+                  isMinor: false,
+                  guardianName: '',
+                  withdrawalEmail: '',
+                },
+              ],
+            }
+          : group
+      ),
     }));
   }
 
-  protected removeConsent(id: string): void {
+  protected removeConsentPerson(groupId: string, personId: string): void {
+    for (const field of ['name', 'guardianName', 'withdrawalEmail'])
+      this.clearValidationError(`consent:${personId}:${field}`);
     this.formValues.update(values => ({
       ...values,
-      consents: values.consents.filter(consent => consent.id !== id),
+      consents: values.consents.map(group => {
+        if (group.id !== groupId) return group;
+        const people = group.people.filter(person => person.id !== personId);
+        return people.length ? { ...group, people } : group;
+      }),
     }));
   }
 

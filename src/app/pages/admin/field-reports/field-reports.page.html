@@ -274,14 +274,13 @@
     </div>
     @if (selected(); as report) {
       <section aria-labelledby="field-consent-heading">
-        <h3 id="field-consent-heading">Consent and participants</h3>
+        <h3 id="field-consent-heading">Consent</h3>
         @if (report.replacesEntryId) {
           <p>
             This report corrects an earlier submission. Approving it replaces
             the earlier report on the public site.
           </p>
         }
-        <p>Participant codes recorded: {{ report.participantCount }}</p>
         @if (withdrawnConsents()) {
           <p class="error" role="alert">
             Consent was withdrawn for {{ withdrawnConsents() }} item(s). That
