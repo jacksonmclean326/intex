@@ -6,7 +6,7 @@
       "name": "field-app",
       "installMode": "prefetch",
       "resources": {
-        "files": ["/*.css", "/*.js", "/field-assets/**"]
+        "files": ["/index.html", "/*.css", "/*.js", "/field-assets/**"]
       }
     }
   ],
