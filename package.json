@@ -7,7 +7,7 @@
     "node": ">=26 <27"
   },
   "scripts": {
-    "build": "ng build --configuration=production && node scripts/compress-browser.mjs",
+    "build": "ng build --configuration=production && ng build field --configuration=production && node scripts/compress-browser.mjs",
     "db:seed": "tsx ./src/db/seed/main.ts",
     "db:migrate": "drizzle-kit migrate",
     "db:push": "drizzle-kit push",

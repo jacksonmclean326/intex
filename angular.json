@@ -98,6 +98,70 @@
           }
         }
       }
+    },
+    "field": {
+      "projectType": "application",
+      "root": "src/field",
+      "sourceRoot": "src/field",
+      "prefix": "field",
+      "architect": {
+        "build": {
+          "builder": "@angular/build:application",
+          "options": {
+            "outputPath": "dist/field",
+            "index": "src/field/index.html",
+            "browser": "src/field/main.ts",
+            "tsConfig": "tsconfig.app.json",
+            "inlineStyleLanguage": "scss",
+            "baseHref": "/field/",
+            "assets": [
+              {
+                "glob": "**/*",
+                "input": "public/field-assets",
+                "output": "field-assets"
+              }
+            ],
+            "styles": [
+              "@angular/material/prebuilt-themes/azure-blue.css",
+              "node_modules/leaflet/dist/leaflet.css",
+              "src/field/field.scss"
+            ],
+            "scripts": []
+          },
+          "configurations": {
+            "production": {
+              "outputHashing": "all",
+              "budgets": [
+                {
+                  "type": "initial",
+                  "maximumWarning": "500kB",
+                  "maximumError": "10MB"
+                },
+                {
+                  "type": "anyComponentStyle",
+                  "maximumWarning": "8kB",
+                  "maximumError": "16kB"
+                }
+              ]
+            },
+            "development": {
+              "optimization": false,
+              "extractLicenses": false,
+              "sourceMap": true
+            }
+          },
+          "defaultConfiguration": "production"
+        },
+        "serve": {
+          "builder": "@angular/build:dev-server",
+          "options": { "host": "::" },
+          "configurations": {
+            "production": { "buildTarget": "field:build:production" },
+            "development": { "buildTarget": "field:build:development" }
+          },
+          "defaultConfiguration": "development"
+        }
+      }
     }
   },
   "cli": {

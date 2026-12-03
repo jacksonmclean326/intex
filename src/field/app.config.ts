@@ -1,0 +1,23 @@
+import {
+  ApplicationConfig,
+  importProvidersFrom,
+  provideZonelessChangeDetection,
+} from '@angular/core';
+import { provideRouter } from '@angular/router';
+import { MatIconModule } from '@angular/material/icon';
+import { provideNativeDateAdapter } from '@angular/material/core';
+import { provideTrpc } from '../app/utils/trpc.client';
+import { FieldPage } from '../app/pages/field/field.page';
+import { fieldGuard } from '../app/guards/system/permission/field.guard';
+
+const routes = [{ path: '', component: FieldPage, canActivate: [fieldGuard] }];
+
+export const fieldAppConfig: ApplicationConfig = {
+  providers: [
+    provideZonelessChangeDetection(),
+    provideRouter(routes),
+    provideTrpc(),
+    provideNativeDateAdapter(),
+    importProvidersFrom(MatIconModule),
+  ],
+};
