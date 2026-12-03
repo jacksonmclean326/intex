@@ -245,4 +245,20 @@ export const fieldReportsAdminRouter = router({
       await db.delete(fieldEntryTable).where(eq(fieldEntryTable.id, input.id));
       return { deleted: true };
     }),
+  review: admin
+    .input(z.object({ id: z.uuid(), status: z.enum(['approved', 'rejected']) }))
+    .mutation(async ({ input, ctx }) => {
+      const [entry] = await db
+        .update(fieldEntryTable)
+        .set({ review_status: input.status, reviewerId: ctx.userId })
+        .where(eq(fieldEntryTable.id, input.id))
+        .returning({ id: fieldEntryTable.id });
+      if (!entry) {
+        throw new TRPCError({
+          code: 'NOT_FOUND',
+          message: 'Field report not found.',
+        });
+      }
+      return entry;
+    }),
 });

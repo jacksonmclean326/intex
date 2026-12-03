@@ -225,7 +225,7 @@ export const usersAdminRouter = router({
           await cognitoClient().send(
             new AdminDeleteUserCommand({
               UserPoolId: userPoolId,
-              Username: cognitoSub,
+              Username: input.email,
             })
           );
         } catch (cleanupError) {
@@ -266,7 +266,7 @@ export const usersAdminRouter = router({
           .send(
             new AdminUpdateUserAttributesCommand({
               UserPoolId: userPoolId,
-              Username: existing.cognitoSub,
+              Username: existing.email ?? existing.cognitoSub,
               UserAttributes: [
                 { Name: 'email', Value: input.data.email },
                 { Name: 'given_name', Value: input.data.firstName },
@@ -324,7 +324,7 @@ export const usersAdminRouter = router({
           .send(
             new AdminDeleteUserCommand({
               UserPoolId: userPoolId,
-              Username: user.cognitoSub,
+              Username: user.email ?? user.cognitoSub,
             })
           )
           .catch((error: unknown) => {

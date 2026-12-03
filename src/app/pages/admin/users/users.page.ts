@@ -1,4 +1,3 @@
-import { DatePipe } from '@angular/common';
 import {
   Component,
   computed,
@@ -54,7 +53,6 @@ const emptyDraft = (): UserDraft => ({
 @Component({
   selector: 'app-admin-users',
   imports: [
-    DatePipe,
     EnumPipe,
     FormField,
     MatDialogModule,
@@ -80,29 +78,18 @@ export class UsersAdminPage {
     () => ({}),
     { autoRefresh: true, defaultValue: [] }
   );
-  protected readonly columns = [
-    'name',
-    'email',
-    'roles',
-    'lastLogin',
-    'actions',
-  ];
+  protected readonly columns = ['name', 'email', 'roles', 'actions'];
   protected readonly filters = signal({
     search: '',
     email: '',
     role: '',
-    login: '',
   });
   protected readonly filterForm = form(this.filters);
   protected readonly rows = computed(() => {
-    const { search, email, role, login } = this.filters();
+    const { search, email, role } = this.filters();
     return (this.resource.value() ?? []).filter(
       user =>
         (!role || user.roles.some(value => value === role)) &&
-        (!login ||
-          (login === 'never'
-            ? user.lastLogin === null
-            : user.lastLogin !== null)) &&
         matchesSearch(email, user.email) &&
         matchesSearch(search, user.firstName, user.lastName, user.email)
     );
