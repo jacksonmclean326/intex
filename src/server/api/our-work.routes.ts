@@ -1,13 +1,4 @@
-import {
-  and,
-  asc,
-  count,
-  desc,
-  eq,
-  inArray,
-  sql,
-  sum,
-} from 'drizzle-orm';
+import { and, asc, count, desc, eq, inArray, sql, sum } from 'drizzle-orm';
 import { z } from 'zod';
 import db from '../../db';
 import { locationTable, photoTable } from '../../db/schema/core';
