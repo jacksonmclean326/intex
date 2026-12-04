@@ -1,0 +1,178 @@
+<section class="newsletter-page">
+  <header>
+    <div>
+      <h1>Generate Newsletter</h1>
+      <p>Create an editable donor update from approved field reports.</p>
+    </div>
+  </header>
+
+  <section class="newsletter-card" aria-labelledby="period-title">
+    <h2 id="period-title">Report period</h2>
+    <div class="period-fields">
+      <mat-form-field appearance="outline">
+        <mat-label>From</mat-label>
+        <input
+          matInput
+          [matDatepicker]="startDatePicker"
+          [formField]="editor.startDate"
+          [disabled]="draftPending()" />
+        <mat-datepicker-toggle
+          matIconSuffix
+          [for]="startDatePicker"
+          [disabled]="draftPending()" />
+        <mat-datepicker #startDatePicker />
+      </mat-form-field>
+      <mat-form-field appearance="outline">
+        <mat-label>To</mat-label>
+        <input
+          matInput
+          [matDatepicker]="endDatePicker"
+          [formField]="editor.endDate"
+          [disabled]="draftPending()" />
+        <mat-datepicker-toggle
+          matIconSuffix
+          [for]="endDatePicker"
+          [disabled]="draftPending()" />
+        <mat-datepicker #endDatePicker />
+      </mat-form-field>
+    </div>
+    <p class="last-sent">
+      <strong>Last Newsletter Date:</strong>
+      @if (resource.value()?.lastSentAt; as lastSentAt) {
+        {{ lastSentAt | date: 'longDate' }}
+      } @else {
+        Not recorded yet
+      }
+    </p>
+    <p class="recipient-count">
+      {{
+        resource.isLoading()
+          ? 'Loading recipients…'
+          : recipientCount() + ' opted-in recipients'
+      }}
+    </p>
+    <button
+      mat-flat-button
+      type="button"
+      [disabled]="draftPending()"
+      (click)="generate()">
+      <mat-icon>auto_awesome</mat-icon>
+      {{ draftPending() ? 'Creating draft…' : 'Generate AI draft' }}
+    </button>
+    <p class="privacy-note">
+      Gemini receives report stories with recorded consent names, emails, and
+      phone numbers removed. Recipient email addresses stay on this server and
+      are added to BCC when you open your email app.
+    </p>
+    @if (draftPending()) {
+      <div class="draft-progress" role="status" aria-live="polite">
+        <mat-progress-spinner mode="indeterminate" diameter="28" />
+        <div>
+          <strong>Preparing project summaries…</strong>
+          <span>
+            Reviewing approved reports and asking Gemini to summarize each
+            project. This can take a little while.
+          </span>
+        </div>
+      </div>
+    }
+  </section>
+
+  @if (error()) {
+    <p class="error" role="alert">{{ error() }}</p>
+  }
+  @if (draftNotice()) {
+    <p class="draft-notice" role="status">{{ draftNotice() }}</p>
+  }
+  @if (resource.error()) {
+    <p class="error" role="alert">
+      Could not load newsletter sources and recipients.
+    </p>
+  }
+
+  <section class="newsletter-card editor-card" aria-labelledby="draft-title">
+    <div class="draft-heading">
+      <div>
+        <h2 id="draft-title">Draft email</h2>
+        <p>Edit the subject and body before opening your default email app.</p>
+      </div>
+      <button
+        mat-flat-button
+        type="button"
+        [disabled]="!editor.body().value().trim() || recipientCount() === 0"
+        (click)="openEmail()">
+        <mat-icon>mail</mat-icon>
+        Open email app
+      </button>
+    </div>
+    @if (emailOpened()) {
+      <div class="sent-confirmation">
+        <span>Sent the newsletter from your email app?</span>
+        <button
+          mat-button
+          type="button"
+          [disabled]="markSentPending()"
+          (click)="markSent()">
+          {{ markSentPending() ? 'Saving…' : 'Mark as sent' }}
+        </button>
+      </div>
+    }
+    <mat-form-field appearance="outline" class="full-width">
+      <mat-label>Subject</mat-label>
+      <input matInput [formField]="editor.subject" />
+    </mat-form-field>
+    <mat-form-field appearance="outline" class="full-width body-field">
+      <mat-label>Newsletter body</mat-label>
+      <textarea matInput rows="12" [formField]="editor.body"></textarea>
+    </mat-form-field>
+  </section>
+
+  <section class="newsletter-card" aria-labelledby="sources-title">
+    @if (projectPhotos().length) {
+      <div class="project-photo-section">
+        <h2>Project photos</h2>
+        <div class="project-photo-grid">
+          @for (project of projectPhotos(); track project.id) {
+            <figure>
+              <app-work-photo [photo]="project.photo" />
+              <figcaption>{{ project.name }}</figcaption>
+            </figure>
+          }
+        </div>
+      </div>
+    }
+    <h2 id="sources-title">Approved source reports</h2>
+    @if (resource.value()?.reports; as reports) {
+      @if (reports.length) {
+        <ul class="source-list">
+          @for (report of reports; track report.id) {
+            <li>
+              <a [href]="'/field-report/' + report.id">
+                {{ report.projectName }} — {{ report.locationName }}
+              </a>
+              <a
+                class="admin-source-link"
+                [href]="
+                  '/admin/field-reports?source=' +
+                  report.id +
+                  '#report-' +
+                  report.id
+                "
+                >Open report in admin</a
+              >
+              @if (report.note) {
+                <p>{{ report.note }}</p>
+              }
+              <span
+                >Figures in the generated email link to this source
+                report.</span
+              >
+            </li>
+          }
+        </ul>
+      } @else {
+        <p>No approved reports were found for this period.</p>
+      }
+    }
+  </section>
+</section>

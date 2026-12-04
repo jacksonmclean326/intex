@@ -4,6 +4,7 @@ import { DatePipe } from '@angular/common';
 import {
   Component,
   computed,
+  effect,
   inject,
   signal,
   TemplateRef,
@@ -18,10 +19,12 @@ import {
   MatDialogRef,
 } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
 import { firstValueFrom } from 'rxjs';
+import { ActivatedRoute } from '@angular/router';
 import {
   entryTypeEnum,
   pillarEnum,
@@ -43,6 +46,7 @@ type FieldReportDraft = {
   projectId: string;
   pillar: (typeof pillarEnum.enumValues)[number];
   entryType: (typeof entryTypeEnum.enumValues)[number];
+  reviewStatus: (typeof reviewstatusEnum.enumValues)[number];
   entryDate: Date | null;
   entryTime: string;
   locationId: string;
@@ -58,6 +62,7 @@ const emptyDraft = (): FieldReportDraft => ({
   projectId: '',
   pillar: 'education',
   entryType: 'visit',
+  reviewStatus: 'pending',
   entryDate: null,
   entryTime: '',
   locationId: '',
@@ -133,6 +138,7 @@ function entryTimestamp(
     MatButtonModule,
     MatDatepickerModule,
     MatFormFieldModule,
+    MatIconModule,
     MatInputModule,
     MatSelectModule,
     MatTableModule,
@@ -142,6 +148,7 @@ function entryTimestamp(
 })
 export class FieldReportsAdminPage {
   private readonly trpc = inject(TRPC_CLIENT);
+  private readonly route = inject(ActivatedRoute);
   private readonly dialog = inject(MatDialog);
   private readonly editorTemplate =
     viewChild.required<TemplateRef<unknown>>('editor');
@@ -174,15 +181,16 @@ export class FieldReportsAdminPage {
     location: '',
     status: '',
   });
+  private readonly sourceApplied = signal(false);
   protected readonly filterForm = form(this.filters);
   protected readonly years = computed(() => {
     const currentYear = new Date().getFullYear();
     return [
       ...new Set([
         currentYear,
-        ...(this.resource.value() ?? [])
-          .map(row => row.dateOfEntry?.getFullYear())
-          .filter((year): year is number => year !== undefined),
+        ...(this.resource.value() ?? []).map(row =>
+          (row.dateOfEntry ?? row.createdAt).getFullYear()
+        ),
       ]),
     ].sort((left, right) => right - left);
   });
@@ -190,7 +198,7 @@ export class FieldReportsAdminPage {
     const filters = this.filters();
     return (this.resource.value() ?? []).filter(
       row =>
-        row.dateOfEntry?.getFullYear() === filters.year &&
+        (row.dateOfEntry ?? row.createdAt).getFullYear() === filters.year &&
         (!filters.type || row.entryType === filters.type) &&
         (!filters.project || row.projectId === filters.project) &&
         (!filters.location || row.locationId === filters.location) &&
@@ -231,6 +239,21 @@ export class FieldReportsAdminPage {
   protected readonly saving = signal(false);
   protected readonly error = signal<string | undefined>(undefined);
   protected readonly saveError = signal('');
+
+  constructor() {
+    effect(() => {
+      if (this.sourceApplied()) return;
+      const sourceId = this.route.snapshot.queryParamMap.get('source');
+      if (!sourceId) return;
+      const source = this.resource.value()?.find(row => row.id === sourceId);
+      if (!source) return;
+      this.sourceApplied.set(true);
+      this.filters.update(filters => ({
+        ...filters,
+        year: (source.dateOfEntry ?? source.createdAt).getFullYear(),
+      }));
+    });
+  }
   protected readonly photos = signal<PhotoDraft[]>([]);
 
   private openEditor(): void {
@@ -246,6 +269,7 @@ export class FieldReportsAdminPage {
       projectId: report.projectId,
       pillar: report.pillar,
       entryType: report.entryType,
+      reviewStatus: report.reviewStatus,
       entryDate: entryCalendarDate(report.dateOfEntry),
       entryTime: entryTimeInput(report.dateOfEntry),
       locationId: report.locationId,

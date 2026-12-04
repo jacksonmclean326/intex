@@ -3,6 +3,7 @@ import { Component, computed, inject, input, signal } from '@angular/core';
 import { form, FormField, max, min, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';
 import { MatButtonToggleModule } from '@angular/material/button-toggle';
+import { MatCheckboxModule } from '@angular/material/checkbox';
 import { MatFormFieldModule } from '@angular/material/form-field';
 import { MatInputModule } from '@angular/material/input';
 import { RouterLink } from '@angular/router';
@@ -22,6 +23,7 @@ const projectIdSchema = z.uuid();
 type DonationDraft = {
   frequency: DonationFrequency;
   amount: number | null;
+  newsletterOptIn: boolean;
 };
 
 @Component({
@@ -30,6 +32,7 @@ type DonationDraft = {
     FormField,
     MatButtonModule,
     MatButtonToggleModule,
+    MatCheckboxModule,
     MatFormFieldModule,
     MatInputModule,
     RouterLink,
@@ -73,6 +76,7 @@ export class DonatePage {
   protected readonly draft = signal<DonationDraft>({
     frequency: 'one_time',
     amount: 50,
+    newsletterOptIn: false,
   });
   protected readonly donationForm = form(this.draft, path => {
     required(path.amount);
@@ -99,7 +103,7 @@ export class DonatePage {
 
   protected async donate(event: Event): Promise<void> {
     event.preventDefault();
-    const { amount, frequency } = this.draft();
+    const { amount, frequency, newsletterOptIn } = this.draft();
     if (
       amount === null ||
       this.donationForm().invalid() ||
@@ -116,6 +120,7 @@ export class DonatePage {
         amountCents: Math.round(amount * 100),
         frequency,
         projectId: this.selectedProject()?.id ?? null,
+        newsletterOptIn,
       }
     );
     if (!result.ok) {

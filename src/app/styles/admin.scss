@@ -4,6 +4,35 @@
   display: grid;
   min-width: 0;
   gap: 1.25rem;
+  color: #262d3a;
+  font-family: inherit;
+
+  h1,
+  h2,
+  h3,
+  h4,
+  h5,
+  h6 {
+    color: #102d60;
+    font-family: inherit;
+    font-weight: 650;
+    letter-spacing: -0.025em;
+  }
+
+  h1 {
+    font-size: clamp(2rem, 4.2vw, 3rem);
+    line-height: 1.08;
+  }
+
+  h2 {
+    font-size: clamp(1.8rem, 3.4vw, 2.25rem);
+    line-height: 1.1;
+  }
+
+  h3 {
+    font-size: clamp(1.25rem, 2vw, 1.55rem);
+    line-height: 1.2;
+  }
 
   .page-header {
     display: flex;
@@ -28,7 +57,22 @@
 
   table {
     width: 100%;
-    min-width: var(--admin-table-min-width, 48rem);
+    max-width: 100%;
+    min-width: 0;
+    table-layout: auto;
+  }
+
+  th.mat-mdc-header-cell,
+  td.mat-mdc-cell {
+    padding-inline: 0.5rem;
+  }
+
+  td.mat-mdc-cell {
+    overflow-wrap: anywhere;
+  }
+
+  td.mat-column-actions {
+    white-space: nowrap;
   }
 
   th {
@@ -40,7 +84,7 @@
     display: block;
     margin-top: 0.5rem;
     width: 100%;
-    min-width: 9rem;
+    min-width: 0;
   }
 
   .empty {
@@ -55,10 +99,54 @@
   }
 }
 
+@media (max-width: 80rem) {
+  .admin-page .table-wrap {
+    overflow-x: auto;
+    overflow-y: hidden;
+    border: 1px solid var(--mat-sys-outline-variant);
+    border-radius: 0.75rem;
+  }
+
+  .admin-page table {
+    width: max-content;
+    max-width: none;
+    min-width: 100%;
+  }
+}
+
+.admin-page th.mat-mdc-header-cell,
+.admin-page td.mat-mdc-cell {
+  overflow: visible;
+  text-overflow: clip;
+}
+
+.admin-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.125rem;
+}
+
 .admin-status-group {
   display: flex;
   flex-wrap: wrap;
   gap: 0.25rem;
+}
+
+.admin-icon-edit {
+  --mat-icon-button-icon-color: #102d60;
+  --mat-icon-button-state-layer-color: #102d60;
+}
+
+.admin-icon-view,
+.admin-icon-reply {
+  --mat-icon-button-icon-color: #102d60;
+  --mat-icon-button-state-layer-color: #102d60;
+}
+
+.admin-icon-delete {
+  --mat-icon-button-icon-color: #b3261e;
+  --mat-icon-button-state-layer-color: #b3261e;
 }
 
 .admin-status {

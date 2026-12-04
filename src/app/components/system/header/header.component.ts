@@ -1,5 +1,6 @@
 import {
   Component,
+  computed,
   input,
   inject,
   signal,
@@ -78,6 +79,14 @@ export class HeaderComponent {
   auth = inject(AuthService);
   config = input.required<HeaderConfig>();
   router = inject(Router);
+  protected readonly isAdmin = computed(() => {
+    const permissions = this.auth.effectivePermissions();
+    return (
+      this.auth.roles().has('admin') ||
+      (permissions.has('manage_inquiries') &&
+        permissions.has('approve_field_changes'))
+    );
+  });
 
   openDropdown: MenuDropdown | null = null;
   isMenuOpen = signal(false);

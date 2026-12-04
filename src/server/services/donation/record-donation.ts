@@ -45,6 +45,7 @@ export function donationFromEvent(event: Stripe.Event): Insert | undefined {
         currency: session.currency ?? 'usd',
         donorName: session.customer_details?.name ?? null,
         donorEmail: session.customer_details?.email ?? null,
+        newsletterOptIn: session.metadata['newsletter_opt_in'] === 'true',
         paidAt: fromStripeTime(event.created),
         projectId: projectIdOf(session.metadata),
       };
@@ -65,6 +66,7 @@ export function donationFromEvent(event: Stripe.Event): Insert | undefined {
         currency: invoice.currency,
         donorName: invoice.customer_name,
         donorEmail: invoice.customer_email,
+        newsletterOptIn: details.metadata['newsletter_opt_in'] === 'true',
         paidAt: fromStripeTime(
           invoice.status_transitions.paid_at ?? event.created
         ),

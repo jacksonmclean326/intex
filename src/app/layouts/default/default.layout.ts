@@ -1,6 +1,6 @@
 import { RouterOutlet } from '@angular/router';
-import { afterNextRender, Component, inject, PLATFORM_ID } from '@angular/core';
-import { DOCUMENT, isPlatformBrowser } from '@angular/common';
+import { afterNextRender, Component, inject } from '@angular/core';
+import { DOCUMENT } from '@angular/common';
 import { FooterComponent } from '../../components/system/footer/footer.component';
 import {
   HeaderComponent,
@@ -15,9 +15,6 @@ import {
 })
 export class DefaultLayout {
   private readonly document = inject(DOCUMENT);
-  private readonly fieldUrl = isPlatformBrowser(inject(PLATFORM_ID))
-    ? new URL('/field', this.document.baseURI).href
-    : '/field';
 
   constructor() {
     afterNextRender(() => {
@@ -80,16 +77,7 @@ export class DefaultLayout {
       { text: 'About', path: '/about' },
       { text: 'Get Involved', path: '/get-involved' },
       { text: 'Our Work', path: '/our-work' },
-      {
-        text: 'Field reports',
-        path: this.fieldUrl,
-        requiredPermissions: ['make_field_changes'],
-      },
-      // {
-      //   text: 'Admin',
-      //   path: '/admin',
-      //   requiredPermissions: ['manage_inquiries', 'approve_field_changes'],
-      // },
+      {text: 'Admin Dashboard', path: '/admin', requiredPermissions: ['manage_inquiries', 'approve_field_changes']}
     ],
     donate: {
       text: 'Donate',

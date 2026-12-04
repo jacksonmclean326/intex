@@ -1,3 +1,18 @@
-:host {
-  --admin-table-min-width: 76rem;
+.field-report-actions {
+  display: flex;
+  flex-wrap: nowrap;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.review-accept {
+  --mat-button-filled-container-color: #c8e6c9;
+  --mat-button-filled-label-text-color: #1b5e20;
+  --mat-button-filled-horizontal-padding: 0.75rem;
+}
+
+.review-reject {
+  --mat-button-filled-container-color: #ffcdd2;
+  --mat-button-filled-label-text-color: #8c1d18;
+  --mat-button-filled-horizontal-padding: 0.75rem;
 }

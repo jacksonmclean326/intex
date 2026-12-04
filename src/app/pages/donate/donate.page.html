@@ -56,6 +56,10 @@
         <mat-error>Enter an amount of at least ${{ minDollars }}.</mat-error>
       </mat-form-field>
 
+      <mat-checkbox [formField]="donationForm.newsletterOptIn">
+        Send me occasional email newsletters
+      </mat-checkbox>
+
       <button
         matButton="filled"
         type="submit"

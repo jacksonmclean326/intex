@@ -1,6 +1,8 @@
 :host {
   display: block;
   height: 100%;
+  color: #262d3a;
+  font-family: inherit;
 }
 
 .admin-shell {
@@ -9,21 +11,34 @@
 }
 
 .admin-nav {
+  --mat-list-list-item-label-text-color: #102d60;
+  --mat-list-list-item-leading-icon-color: #102d60;
+  --mat-list-list-item-hover-state-layer-color: #102d60;
+  --mat-list-active-indicator-color: #e9eef4;
+
   width: 16rem;
   padding: 1rem 0.75rem;
-  border-right: 1px solid var(--mat-sys-outline-variant);
-  background: var(--mat-sys-surface-container-low);
+  border-right: 1px solid #dbe2eb;
+  background: #f7f9fc;
+  color: #102d60;
 }
 
 .admin-title {
   margin: 0 1rem 1.5rem;
+  color: #102d60;
+  font-weight: 650;
   font-size: 1.25rem;
+  letter-spacing: -0.025em;
+}
+
+.admin-nav a {
+  color: #102d60;
 }
 
 .active-link {
   border-radius: 0.75rem;
-  background: var(--mat-sys-secondary-container);
-  color: var(--mat-sys-on-secondary-container);
+  background: #e9eef4;
+  color: #102d60;
 }
 
 .admin-content {
@@ -31,6 +46,8 @@
   min-width: 0;
   min-height: 100%;
   padding: clamp(1.25rem, 3vw, 2.5rem);
+  color: #262d3a;
+  font-family: inherit;
 }
 
 .admin-mobile-bar {
@@ -39,9 +56,9 @@
   gap: 0.5rem;
   min-height: 3.5rem;
   padding-inline: 0.75rem;
-  border-bottom: 1px solid var(--mat-sys-outline-variant);
-  background: var(--mat-sys-surface);
-  color: var(--mat-sys-on-surface);
+  border-bottom: 1px solid #dbe2eb;
+  background: #ffffff;
+  color: #102d60;
   font-weight: 600;
 }
 

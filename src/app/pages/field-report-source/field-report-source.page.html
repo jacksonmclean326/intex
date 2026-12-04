@@ -1,0 +1,49 @@
+<main>
+  <a matButton routerLink="/our-work">Back to Our Work</a>
+  @if (resource.isLoading()) {
+    <p role="status">Loading the approved field report…</p>
+  } @else if (resource.error() || !resource.value()) {
+    <section class="report-card" role="status">
+      <h1>Report unavailable</h1>
+      <p>This field report is no longer available for public viewing.</p>
+    </section>
+  } @else if (resource.value(); as report) {
+    <article class="report-card">
+      <p>{{ report.projectName }} · {{ report.locationName }}</p>
+      <h1>Field report</h1>
+      @if (report.date) {
+        <p>{{ report.date | date: 'longDate' }}</p>
+      }
+      <dl class="report-facts">
+        @if (report.peopleServed !== null) {
+          <div>
+            <dt>People served</dt>
+            <dd>{{ report.peopleServed | number }}</dd>
+          </div>
+        }
+        @if (report.hours !== null) {
+          <div>
+            <dt>Hours contributed</dt>
+            <dd>{{ report.hours | number }}</dd>
+          </div>
+        }
+        @if (report.revenueCents !== null) {
+          <div>
+            <dt>Revenue reported</dt>
+            <dd>{{ report.revenueCents / 100 | currency: 'USD' }}</dd>
+          </div>
+        }
+      </dl>
+      @if (report.note) {
+        <p class="report-note">{{ report.note }}</p>
+      }
+      @if (report.photos.length) {
+        <div class="report-photos">
+          @for (photo of report.photos; track photo.fileKey) {
+            <app-work-photo [photo]="photo" />
+          }
+        </div>
+      }
+    </article>
+  }
+</main>

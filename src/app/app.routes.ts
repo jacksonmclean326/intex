@@ -117,6 +117,13 @@ export const routes: Routes = [
           import('./pages/project/project.page').then(m => m.ProjectPage),
       },
       {
+        path: 'field-report/:reportId',
+        loadComponent: () =>
+          import('./pages/field-report-source/field-report-source.page').then(
+            m => m.FieldReportSourcePage
+          ),
+      },
+      {
         path: 'admin',
         loadComponent: () =>
           import('./layouts/admin/admin.layout').then(m => m.AdminLayout),
@@ -158,6 +165,19 @@ export const routes: Routes = [
             loadComponent: () =>
               import('./pages/admin/users/users.page').then(
                 module => module.UsersAdminPage
+              ),
+            canActivate: [
+              permissionGuard(
+                ['manage_inquiries', 'approve_field_changes'],
+                true
+              ),
+            ],
+          },
+          {
+            path: 'newsletter',
+            loadComponent: () =>
+              import('./pages/admin/newsletter/newsletter.page').then(
+                module => module.NewsletterAdminPage
               ),
             canActivate: [
               permissionGuard(

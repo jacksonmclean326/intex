@@ -1,4 +1,5 @@
 import { and, asc, count, desc, eq, inArray, sql, sum } from 'drizzle-orm';
+import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 import db from '../../db';
 import { locationTable, photoTable } from '../../db/schema/core';
@@ -112,6 +113,47 @@ function uniquePhotos(photos: WorkPhoto[]) {
 }
 
 export const ourWorkRouter = router({
+  fieldReport: publicProcedure.input(z.uuid()).query(async ({ input }) => {
+    const [report] = await db
+      .select({
+        id: fieldEntryTable.id,
+        projectId: projectTable.id,
+        projectName: projectTable.name,
+        locationName: locationTable.name,
+        date: fieldEntryTable.dateOfEntry,
+        entryType: fieldEntryTable.entryType,
+        note: fieldEntryTable.note,
+        peopleServed: fieldEntryTable.peopleServed,
+        workedMinutes: fieldEntryTable.workedMinutes,
+        hours: fieldEntryTable.hours,
+        revenueCents: fieldEntryTable.monthly_revenue,
+      })
+      .from(fieldEntryTable)
+      .innerJoin(projectTable, eq(fieldEntryTable.projectId, projectTable.id))
+      .innerJoin(
+        locationTable,
+        eq(fieldEntryTable.locationId, locationTable.id)
+      )
+      .where(
+        and(
+          eq(fieldEntryTable.id, input),
+          eq(fieldEntryTable.review_status, 'approved'),
+          publishableFieldEntry()
+        )
+      );
+
+    if (!report) throw new TRPCError({ code: 'NOT_FOUND' });
+    const entryPhotos = await getApprovedEntryPhotos([report.id]);
+    return {
+      ...report,
+      note: report.note ?? '',
+      hours:
+        report.workedMinutes === null
+          ? report.hours
+          : report.workedMinutes / 60,
+      photos: entryPhotos.get(report.id) ?? [],
+    };
+  }),
   impactMap: publicProcedure.input(z.object({})).query(async () => {
     const [projects, entries] = await Promise.all([
       db
