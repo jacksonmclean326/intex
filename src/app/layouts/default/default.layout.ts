@@ -77,7 +77,11 @@ export class DefaultLayout {
       { text: 'About', path: '/about' },
       { text: 'Get Involved', path: '/get-involved' },
       { text: 'Our Work', path: '/our-work' },
-      {text: 'Admin Dashboard', path: '/admin', requiredPermissions: ['manage_inquiries', 'approve_field_changes']}
+      {
+        text: 'Admin Dashboard',
+        path: '/admin',
+        requiredPermissions: ['manage_inquiries', 'approve_field_changes'],
+      },
     ],
     donate: {
       text: 'Donate',
