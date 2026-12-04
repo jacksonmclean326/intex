@@ -140,6 +140,19 @@ export class ProjectsAdminPage {
         )
     );
   });
+  // Keep the table filter focused on locations that have a project row.
+  protected readonly projectLocations = computed(() => {
+    const locations = new Map<string, { id: string; name: string }>();
+    for (const project of this.resource.value() ?? []) {
+      locations.set(project.locationId, {
+        id: project.locationId,
+        name: project.locationName,
+      });
+    }
+    return [...locations.values()].sort((left, right) =>
+      left.name.localeCompare(right.name)
+    );
+  });
   protected readonly pillars = pillarEnum.enumValues;
   protected readonly draft = signal<ProjectDraft>(emptyDraft());
   protected readonly projectForm = form(this.draft, path => {
@@ -295,5 +308,12 @@ export class ProjectsAdminPage {
       return;
     }
     await this.resource.refresh();
+    if (
+      !this.projectLocations().some(
+        location => location.id === project.locationId
+      )
+    ) {
+      this.filters.update(filters => ({ ...filters, location: '' }));
+    }
   }
 }

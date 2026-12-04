@@ -68,10 +68,7 @@
             <mat-label>Filter by location</mat-label>
             <mat-select [formField]="filterForm.location">
               <mat-option value="">All</mat-option>
-              @for (
-                location of options.value()?.locations ?? [];
-                track location.id
-              ) {
+              @for (location of projectLocations(); track location.id) {
                 <mat-option [value]="location.id">{{
                   location.name
                 }}</mat-option>
