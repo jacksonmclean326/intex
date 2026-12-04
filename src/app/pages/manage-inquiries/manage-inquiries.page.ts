@@ -103,6 +103,11 @@ export class ManageInquiriesPage {
       matchesInquiryFilters(row, filters)
     );
   });
+  protected readonly pendingCount = computed(
+    () =>
+      (this.resource.value() ?? []).filter(row => row.status === 'pending')
+        .length
+  );
   protected readonly selected = signal<InquiryRecord | undefined>(undefined);
   private readonly draft = signal<InquiryDraft>({
     status: 'pending',

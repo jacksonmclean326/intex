@@ -1,6 +1,11 @@
 <section class="admin-page">
   <header class="page-header">
-    <h1>Inquiries</h1>
+    <h1>
+      Inquiries
+      @if (!resource.isLoading() && !resource.error()) {
+        ({{ pendingCount() }} pending)
+      }
+    </h1>
     <button
       mat-stroked-button
       type="button"
