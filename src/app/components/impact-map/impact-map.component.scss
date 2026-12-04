@@ -198,6 +198,22 @@
       color: colors.$secondary-color;
       cursor: pointer;
     }
+
+    ul {
+      display: grid;
+      gap: 0.25rem;
+      margin-block-start: 0.25rem;
+    }
+
+    li {
+      min-inline-size: 0;
+    }
+
+    li button {
+      inline-size: 100%;
+      justify-content: flex-start;
+      text-align: start;
+    }
   }
 
   @media (max-width: 51rem) {
