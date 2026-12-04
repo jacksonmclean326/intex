@@ -15,6 +15,24 @@ import { getEnv } from '../../env';
 import { publicProcedure, router } from './trpc';
 
 const requiredText = z.string().trim().min(1);
+const blockedEmailDomains = new Set([
+  '10minutemail.com',
+  'guerrillamail.com',
+  'mailinator.com',
+  'temp-mail.org',
+  'throwaway.email',
+  'yopmail.com',
+]);
+
+function isBlockedEmailDomain(email: string): boolean {
+  const domain = email.toLowerCase().split('@').at(-1);
+  return (
+    domain !== undefined &&
+    [...blockedEmailDomains].some(
+      blocked => domain === blocked || domain.endsWith(`.${blocked}`)
+    )
+  );
+}
 
 const inquiryInput = z
   .object({
@@ -64,6 +82,12 @@ export const inquiryRouter = router({
     .input(inquiryInput)
     .mutation(async ({ input, ctx }) => {
       const { turnstileToken, ...inquiryInput } = input;
+      const email = inquiryInput.email.trim().toLowerCase();
+      if (isBlockedEmailDomain(email))
+        throw new TRPCError({
+          code: 'FORBIDDEN',
+          message: 'This email address cannot be used to submit an inquiry.',
+        });
       const env = getEnv();
       if (!env.TURNSTILE_SECRET_KEY || !env.TURNSTILE_SITE_KEY) {
         throw new TRPCError({
@@ -92,14 +116,13 @@ export const inquiryRouter = router({
           message: 'Please complete the verification and try again.',
         });
       }
-      const email = inquiryInput.email.trim().toLowerCase();
       const existingSpam = await db
         .select({ id: inquiryTable.id })
         .from(inquiryTable)
         .where(
           and(
             sql`lower(trim(${inquiryTable.email})) = ${email}`,
-            eq(inquiryTable.isSpam, true)
+            sql`${inquiryTable.isSpam} = true OR ${inquiryTable.status} = 'spam-no-contact'`
           )
         )
         .limit(1);

@@ -1,5 +1,5 @@
 // Staff-only procedures for composing and sending newsletter messages.
-import { and, asc, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
+import { and, asc, desc, eq, gte, inArray, lte, ne, sql } from 'drizzle-orm';
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 import db from '../../../db';
@@ -89,7 +89,8 @@ async function getNewsletterData(period: z.infer<typeof periodInput>) {
       .where(
         and(
           eq(inquiryTable.newsletter_opt_in, true),
-          eq(inquiryTable.isSpam, false)
+          eq(inquiryTable.isSpam, false),
+          ne(inquiryTable.status, 'spam-no-contact')
         )
       ),
     db
@@ -98,7 +99,12 @@ async function getNewsletterData(period: z.infer<typeof periodInput>) {
       .where(
         and(
           eq(donationTable.newsletterOptIn, true),
-          sql`${donationTable.donorEmail} IS NOT NULL`
+          sql`${donationTable.donorEmail} IS NOT NULL`,
+          sql`NOT EXISTS (
+            SELECT 1 FROM inquiry
+            WHERE lower(inquiry.email) = lower(${donationTable.donorEmail})
+              AND (inquiry.is_spam = true OR inquiry.status = 'spam-no-contact')
+          )`
         )
       ),
     listApprovedReports(period),
