@@ -4,7 +4,8 @@
 @use '../../styles/colors';
 
 :host {
-  display: grid;
+  display: flex;
+  flex-direction: column;
   min-block-size: 100%;
   background: color-mix(
     in srgb,
@@ -15,6 +16,7 @@
 }
 
 :host > section {
+  flex: 1;
   display: flex;
   flex-direction: column;
 }

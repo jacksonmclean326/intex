@@ -1,7 +1,7 @@
 <!-- Donation choices and checkout status are displayed in this template. -->
 <main class="donate">
   @if (status() === 'success') {
-    <section aria-labelledby="donate-heading">
+    <section class="confirmation" aria-labelledby="donate-heading">
       <h1 id="donate-heading">Thank you for your gift</h1>
       <p>Your donation was received. Stripe will email your receipt shortly.</p>
       <a matButton="filled" routerLink="/our-work">See our work</a>
