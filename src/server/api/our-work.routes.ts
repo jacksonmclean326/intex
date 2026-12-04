@@ -337,7 +337,13 @@ export const ourWorkRouter = router({
       db
         .select({ count: count() })
         .from(fieldEntryTable)
-        .where(eq(fieldEntryTable.projectId, project.id)),
+        .where(
+          and(
+            eq(fieldEntryTable.projectId, project.id),
+            eq(fieldEntryTable.review_status, 'approved'),
+            publishableFieldEntry()
+          )
+        ),
     ]);
     // Revenue is stored in cents; work time in quarter-hour minutes, with
     // older reports keeping whole hours.
