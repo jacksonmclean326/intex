@@ -1,5 +1,5 @@
 // Public inquiry procedures validate and store messages from the site forms.
-import { and, eq, gt, sql } from 'drizzle-orm';
+import { and, gt, sql } from 'drizzle-orm';
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 import db from '../../db';

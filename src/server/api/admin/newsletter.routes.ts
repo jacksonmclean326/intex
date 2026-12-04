@@ -24,8 +24,7 @@ import {
 } from '../field/public-consent';
 
 const admin = authorizedProcedure.meta({
-  requiredPermissions: ['manage_inquiries', 'approve_field_changes'],
-  haveAll: true,
+  requiredPermissions: ['manage_newsletter'],
 });
 
 const periodInput = z

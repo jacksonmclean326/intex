@@ -85,7 +85,8 @@ export class HeaderComponent {
     return (
       this.auth.roles().has('admin') ||
       (permissions.has('manage_inquiries') &&
-        permissions.has('approve_field_changes'))
+        permissions.has('approve_field_changes')) ||
+      permissions.has('manage_users')
     );
   });
 

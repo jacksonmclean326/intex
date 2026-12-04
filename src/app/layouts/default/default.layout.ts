@@ -81,7 +81,11 @@ export class DefaultLayout {
       {
         text: 'Admin Dashboard',
         path: '/admin',
-        requiredPermissions: ['manage_inquiries', 'approve_field_changes'],
+        requiredPermissions: [
+          'manage_inquiries',
+          'approve_field_changes',
+          'manage_users',
+        ],
       },
     ],
     donate: {

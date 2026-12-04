@@ -27,8 +27,7 @@ const updateUserInput = createUserInput.extend({
 });
 
 const admin = authorizedProcedure.meta({
-  requiredPermissions: ['manage_inquiries', 'approve_field_changes'],
-  haveAll: true,
+  requiredPermissions: ['manage_users'],
 });
 
 function cognitoConfig() {

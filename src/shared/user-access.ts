@@ -8,5 +8,7 @@ export const PERMISSIONS = [
   'approve_field_changes',
   'make_field_changes',
   'edit_pages',
+  'manage_users',
+  'manage_newsletter',
 ] as const;
 export type Permission = (typeof PERMISSIONS)[number];

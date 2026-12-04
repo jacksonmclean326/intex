@@ -137,14 +137,14 @@ export const routes: Routes = [
               ),
             canActivate: [permissionGuard(['manage_inquiries'])],
           },
-          {
-            path: 'donations',
-            loadComponent: () =>
-              import('./pages/admin/donations/donations.page').then(
-                module => module.DonationsAdminPage
-              ),
-            canActivate: [permissionGuard(['manage_inquiries'])],
-          },
+          // {
+          //   path: 'donations',
+          //   loadComponent: () =>
+          //     import('./pages/admin/donations/donations.page').then(
+          //       module => module.DonationsAdminPage
+          //     ),
+          //   canActivate: [permissionGuard(['manage_inquiries'])],
+          // },
           {
             path: 'field-reports',
             loadComponent: () =>
@@ -167,12 +167,7 @@ export const routes: Routes = [
               import('./pages/admin/users/users.page').then(
                 module => module.UsersAdminPage
               ),
-            canActivate: [
-              permissionGuard(
-                ['manage_inquiries', 'approve_field_changes'],
-                true
-              ),
-            ],
+            canActivate: [permissionGuard(['manage_users'])],
           },
           {
             path: 'newsletter',
@@ -180,12 +175,7 @@ export const routes: Routes = [
               import('./pages/admin/newsletter/newsletter.page').then(
                 module => module.NewsletterAdminPage
               ),
-            canActivate: [
-              permissionGuard(
-                ['manage_inquiries', 'approve_field_changes'],
-                true
-              ),
-            ],
+            canActivate: [permissionGuard(['manage_newsletter'])],
           },
           {
             path: 'audit-log',
