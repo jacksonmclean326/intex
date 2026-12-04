@@ -1,3 +1,4 @@
+// Validates and saves the shared Our Work and pillar page content.
 import { TRPCError } from '@trpc/server';
 import db from '../../../db';
 import { pageTable } from '../../../db/schema/core';

@@ -1,3 +1,4 @@
+// Chooses the first useful screen to show after sign-in.
 import { Role } from '../../db/schema/user';
 import { DEFAULT_HOME_PAGES } from '../../security';
 

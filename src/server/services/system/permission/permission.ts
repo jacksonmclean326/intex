@@ -1,3 +1,4 @@
+// Permission helpers keep server authorization checks consistent.
 import { Permission, Role } from '../../../../db/schema/user';
 import { ROLE_PERMISSION_MAP } from '../../../../security';
 

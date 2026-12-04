@@ -1,3 +1,4 @@
+// Demo staff accounts and sample inquiries used by the development seed.
 import type { inquiryTable } from '../schema/core';
 import type { userTable } from '../schema/user';
 

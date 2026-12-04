@@ -1,3 +1,4 @@
+// The About page schema and defaults are shared by the editor and public page.
 import { z } from 'zod';
 
 export const ABOUT_PAGE_ROUTE = 'about';

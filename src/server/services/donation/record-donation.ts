@@ -1,3 +1,4 @@
+// Maps verified Stripe events to saved donations without counting retries twice.
 import type Stripe from 'stripe';
 import { z } from 'zod';
 import db from '../../../db';
@@ -86,6 +87,7 @@ export async function recordDonation(event: Stripe.Event): Promise<void> {
   const project = donation.projectId
     ? await findDonatableProject(donation.projectId)
     : undefined;
+  // Stripe can retry events, so the payment ID keeps a gift from counting twice.
   await db
     .insert(donationTable)
     .values({ ...donation, projectId: project?.id ?? null })

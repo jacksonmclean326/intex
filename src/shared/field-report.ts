@@ -1,3 +1,4 @@
+// Field report validation is shared between the app and the server.
 import { z } from 'zod';
 
 const name = z.string().trim().min(1).max(200);

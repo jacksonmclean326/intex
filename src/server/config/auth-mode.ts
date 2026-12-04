@@ -1,3 +1,4 @@
+// Chooses the sign-in mode from the app’s environment settings.
 export type AuthMode = 'cognito' | 'dev-proxy';
 
 type AuthModeEnvironment = {

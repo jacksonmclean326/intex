@@ -1,3 +1,4 @@
+// The site header handles navigation, account actions, and the mobile menu.
 import {
   Component,
   computed,

@@ -1,3 +1,4 @@
+# Manual production deploy workflow for the self-hosted runner.
 name: Deploy to AWS Elastic Beanstalk
 
 on:

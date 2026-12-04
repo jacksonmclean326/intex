@@ -1,3 +1,4 @@
+// Records a consent withdrawal and makes the related field content unavailable.
 import { TRPCError } from '@trpc/server';
 import { and, eq, gt, isNull, sql } from 'drizzle-orm';
 import { createHash, randomBytes } from 'node:crypto';

@@ -1,3 +1,4 @@
+// Photo descriptions stay attached to the right image while a report is edited.
 import { Component, model } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { MatFormField, MatLabel } from '@angular/material/form-field';

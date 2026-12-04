@@ -1,3 +1,4 @@
+// Staff can add and review the people connected to a field report here.
 import { Component, effect, inject, input, model, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { MatButton } from '@angular/material/button';

@@ -1,3 +1,4 @@
+// The field app coordinates project selection, drafts, consent, and report submission.
 import { DatePipe, DOCUMENT } from '@angular/common';
 import {
   afterNextRender,

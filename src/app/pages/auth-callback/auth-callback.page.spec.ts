@@ -1,3 +1,4 @@
+// These checks cover the handoff back from the sign-in provider.
 import { PLATFORM_ID } from '@angular/core';
 import { TestBed } from '@angular/core/testing';
 import { Router } from '@angular/router';

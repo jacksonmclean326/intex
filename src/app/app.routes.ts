@@ -1,3 +1,4 @@
+// The route table keeps public pages, staff tools, and field reporting in one place.
 import { Routes } from '@angular/router';
 import { permissionGuard } from './guards/system/permission/permission.guard';
 import { fieldGuard } from './guards/system/permission/field.guard';

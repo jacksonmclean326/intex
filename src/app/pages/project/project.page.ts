@@ -1,3 +1,4 @@
+// This page brings together a project overview and its approved field updates.
 import {
   afterNextRender,
   Component,

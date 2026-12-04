@@ -1,3 +1,4 @@
+// Map helpers turn saved locations into the shape used by admin screens.
 import {
   afterNextRender,
   Component,

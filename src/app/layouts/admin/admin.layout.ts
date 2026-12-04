@@ -1,3 +1,4 @@
+// The admin layout builds the staff navigation from the permissions a user has.
 import { RouterLink, RouterLinkActive, RouterOutlet } from '@angular/router';
 import { Component, inject, signal } from '@angular/core';
 import { toSignal } from '@angular/core/rxjs-interop';

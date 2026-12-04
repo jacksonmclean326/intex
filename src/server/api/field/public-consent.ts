@@ -1,3 +1,4 @@
+// These SQL checks keep withdrawn or replaced field content off public pages.
 import { sql } from 'drizzle-orm';
 import { fieldEntryTable } from '../../../db/schema/project';
 import { photoTable } from '../../../db/schema/core';

@@ -1,3 +1,4 @@
+// The send log keeps a record of newsletters that were delivered.
 import { index, snakeCase, timestamp, uuid } from 'drizzle-orm/pg-core';
 import { tableDefault } from './default';
 import { userTable } from './user';

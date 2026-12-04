@@ -1,3 +1,4 @@
+// Database enum values that are also used by the app’s shared types.
 import { pgEnum } from 'drizzle-orm/pg-core';
 
 export const pillarEnum = pgEnum('pillar', [

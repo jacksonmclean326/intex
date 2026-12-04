@@ -1,3 +1,4 @@
+// The callback page finishes sign-in and returns people to where they started.
 import { isPlatformBrowser } from '@angular/common';
 import { Component, inject, PLATFORM_ID } from '@angular/core';
 import { Router } from '@angular/router';

@@ -1,3 +1,4 @@
+// Runs the local field workflow checks against a temporary test setup.
 import assert from 'node:assert/strict';
 import { createRequire } from 'node:module';
 import { randomUUID, createHash } from 'node:crypto';

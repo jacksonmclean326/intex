@@ -1,3 +1,4 @@
+// Staff can filter inquiries, review their details, and update their status here.
 import { DatePipe } from '@angular/common';
 import {
   Component,
@@ -103,6 +104,7 @@ export class ManageInquiriesPage {
       matchesInquiryFilters(row, filters)
     );
   });
+  // Show the whole pending queue, even when the table has active filters.
   protected readonly pendingCount = computed(
     () =>
       (this.resource.value() ?? []).filter(row => row.status === 'pending')

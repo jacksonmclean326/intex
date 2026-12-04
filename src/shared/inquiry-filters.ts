@@ -1,3 +1,4 @@
+// Inquiry filters use the same accepted values in the table and API.
 import { z } from 'zod';
 import { inquiryTypeEnum, statusEnum } from '../db/schema/enum';
 import { matchesSearch } from './admin-search';

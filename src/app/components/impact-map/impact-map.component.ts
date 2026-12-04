@@ -1,3 +1,4 @@
+// The map groups projects by coordinates and opens a usable preview for each marker.
 import {
   afterNextRender,
   Component,
@@ -75,6 +76,7 @@ export class ImpactMapComponent {
 
     for (const point of this.points()) {
       const { latitude, longitude } = point;
+      // Projects at the same coordinates share a marker but stay separate in its popup.
       const key = `${latitude},${longitude}`;
       let group = groups.get(key);
       if (!group) {

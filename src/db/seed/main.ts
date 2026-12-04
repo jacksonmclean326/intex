@@ -1,3 +1,4 @@
+// Reads the seed command options and starts the requested setup.
 import { options, seed } from './seed';
 import { parseArgs } from 'node:util';
 import type { OptionDefinition } from './types';

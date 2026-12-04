@@ -1,3 +1,4 @@
+// Root component for the standalone field reporting app.
 import { Component } from '@angular/core';
 import { RouterOutlet } from '@angular/router';
 

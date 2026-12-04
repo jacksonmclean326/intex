@@ -1,3 +1,4 @@
+// Shared validation for photo choices made in the admin screens.
 import { z } from 'zod';
 
 export const adminPhotoSchema = z.object({

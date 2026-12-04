@@ -1,3 +1,4 @@
+// Shared helpers for building and registering Fastify endpoints.
 import { FastifyRequest, FastifyReply } from 'fastify';
 import { verifyAccessToken } from '../../services/system/auth/auth';
 import { effectivePermissions } from '../../services/system/permission/permission';

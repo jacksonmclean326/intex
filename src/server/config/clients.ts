@@ -1,3 +1,4 @@
+// Registers the external service clients available to the server.
 import { ClientProvider } from '../clients/client.types';
 import { FileClientProvider } from '../clients/providers/file.pvdr';
 

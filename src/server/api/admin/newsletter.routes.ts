@@ -1,3 +1,4 @@
+// Staff-only procedures for composing and sending newsletter messages.
 import { and, asc, desc, eq, gte, inArray, lte, sql } from 'drizzle-orm';
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';

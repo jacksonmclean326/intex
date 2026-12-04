@@ -1,3 +1,4 @@
+// Keeps in-page links lined up with the header when a section is opened.
 import {
   Directive,
   ElementRef,

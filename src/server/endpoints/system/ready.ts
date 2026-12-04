@@ -1,3 +1,4 @@
+// Reports whether the server’s required services are ready.
 import { RouteHandlerMethod } from 'fastify';
 import { pingEnabledClients } from '../../clients/client.checks';
 import db from '../../../db';

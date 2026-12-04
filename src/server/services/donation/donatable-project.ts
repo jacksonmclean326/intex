@@ -1,3 +1,4 @@
+// Checks whether a project can still be selected for a donation.
 import { eq } from 'drizzle-orm';
 import db from '../../../db';
 import { projectTable } from '../../../db/schema/project';

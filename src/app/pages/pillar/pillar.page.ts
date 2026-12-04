@@ -1,3 +1,4 @@
+// A selected pillar page shows its projects, updates, and editable introduction.
 import { DatePipe, DecimalPipe } from '@angular/common';
 import {
   afterNextRender,

@@ -1,3 +1,4 @@
+// The slideshow lets visitors move through a project’s field photos.
 import { Component, computed, input, signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 import type { WorkPhoto } from '../../../utils/our-work.types';

@@ -1,3 +1,4 @@
+// Returns the editable page content needed by public screens.
 import { z } from 'zod';
 import { publicProcedure } from '../trpc';
 import { eq } from 'drizzle-orm';

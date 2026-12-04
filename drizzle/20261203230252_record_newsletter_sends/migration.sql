@@ -1,3 +1,4 @@
+-- Adds a log of newsletters sent by staff.
 CREATE TABLE "newsletter_send" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),
 	"created_at" timestamp(3) DEFAULT now() NOT NULL,

@@ -1,3 +1,4 @@
+// Shared security settings for browser requests and trusted origins.
 import { Permission, Role } from './db/schema/user';
 
 /**

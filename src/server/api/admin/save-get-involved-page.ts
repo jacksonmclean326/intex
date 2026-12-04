@@ -1,3 +1,4 @@
+// Validates and saves the editable Get Involved page content.
 import { z } from 'zod';
 import db from '../../../db';
 import { pageTable } from '../../../db/schema/core';

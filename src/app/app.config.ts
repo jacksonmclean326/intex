@@ -1,3 +1,4 @@
+// Shared providers used by the main app and its server-rendered version.
 import {
   ApplicationConfig,
   importProvidersFrom,

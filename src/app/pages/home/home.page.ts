@@ -1,7 +1,9 @@
+// Homepage content, impact totals, and the admin editing flow are managed here.
 import { DecimalPipe } from '@angular/common';
 import { Component, computed, DestroyRef, inject, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { MatButton } from '@angular/material/button';
+import { MatIcon } from '@angular/material/icon';
 import { RouterLink } from '@angular/router';
 import { trpcResource } from '../../signals/trpcResource/trpcResource';
 import { ScrollRevealDirective } from '../../directives/scroll-reveal.directive';
@@ -42,6 +44,7 @@ type HomePillar = 'education' | 'basic-human-needs' | 'job-creation';
     FormField,
     ScrollRevealDirective,
     MatButton,
+    MatIcon,
     RouterLink,
   ],
   templateUrl: './home-reference.page.html',

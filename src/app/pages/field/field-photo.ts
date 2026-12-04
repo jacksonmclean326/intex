@@ -1,3 +1,4 @@
+// Prepares field photos before they are saved with an offline report.
 import type { DraftPhoto } from './field-draft';
 
 export async function prepareFieldPhoto(file: File): Promise<DraftPhoto> {

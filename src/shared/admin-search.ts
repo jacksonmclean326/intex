@@ -1,3 +1,4 @@
+// Small search helpers keep admin table filters consistent.
 export function matchesSearch(
   search: string,
   ...values: (string | null)[]

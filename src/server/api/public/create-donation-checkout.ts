@@ -1,3 +1,4 @@
+// Creates a Stripe checkout session for a validated donation choice.
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 import { donationFrequencyEnum } from '../../../db/schema/enum';

@@ -1,3 +1,4 @@
+// The development proxy gives local work a sign-in flow without Cognito.
 import { asc, eq } from 'drizzle-orm';
 import z from 'zod';
 import { getAuthMode } from '../../../../env';

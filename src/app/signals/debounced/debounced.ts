@@ -1,3 +1,4 @@
+// This signal helper waits for quick changes to settle before updating.
 import { effect, signal, Signal } from '@angular/core';
 
 export const debounced = <T>(inputSignal: Signal<T>, wait = 400) => {

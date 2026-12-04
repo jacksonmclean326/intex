@@ -1,3 +1,4 @@
+// Provides the location and employee options used by admin forms.
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 import db from '../../../db';

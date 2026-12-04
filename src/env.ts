@@ -1,3 +1,4 @@
+// Environment values are parsed here before the server starts.
 import z from 'zod';
 import {
   getAuthMode as getAuthModeForEnv,

@@ -1,3 +1,4 @@
+// Normalizes header items so labels and internal or external links render the same way.
 import { Component, computed, input } from '@angular/core';
 import {
   RouterLink,

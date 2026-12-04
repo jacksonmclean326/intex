@@ -1,3 +1,4 @@
+// Validates and saves field reports while safely handling retries and corrections.
 import { HeadObjectCommand } from '@aws-sdk/client-s3';
 import { TRPCError } from '@trpc/server';
 import { and, eq, inArray, sql } from 'drizzle-orm';

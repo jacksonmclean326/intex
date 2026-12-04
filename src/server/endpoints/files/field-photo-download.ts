@@ -1,3 +1,4 @@
+// Serves field photos only when their report and consent allow it.
 import { eq, and } from 'drizzle-orm';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { Readable } from 'node:stream';

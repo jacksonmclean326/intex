@@ -1,3 +1,4 @@
+// Lets the field app check whether a queued report reached the server.
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import db from '../../../db';

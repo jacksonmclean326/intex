@@ -1,3 +1,4 @@
+// The field map helps staff find projects while recording work in the islands.
 import {
   afterNextRender,
   Component,

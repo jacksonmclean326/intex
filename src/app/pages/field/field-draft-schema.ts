@@ -1,3 +1,4 @@
+// These schemas check that field drafts saved on a device can be read safely.
 import { z } from 'zod';
 import {
   fieldReportSchema,

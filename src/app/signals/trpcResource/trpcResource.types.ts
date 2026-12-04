@@ -1,3 +1,4 @@
+// Options and return types used by the shared tRPC resource helper.
 import { Injector, ValueEqualityFn, WritableSignal } from '@angular/core';
 
 export type ResolverDef = {

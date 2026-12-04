@@ -1,3 +1,4 @@
+# Runs the project checks for pull requests and main branch changes.
 name: Test
 
 on:

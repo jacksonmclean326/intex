@@ -1,3 +1,4 @@
+// Streams a stored file after checking that the request is allowed.
 import { RouteHandlerMethod } from 'fastify';
 import { getFile } from '../../services/system/file/file';
 import z from 'zod';

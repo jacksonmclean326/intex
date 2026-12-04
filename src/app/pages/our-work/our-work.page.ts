@@ -1,3 +1,4 @@
+// Loads the Our Work content, map points, and business listings for visitors.
 import {
   afterNextRender,
   Component,

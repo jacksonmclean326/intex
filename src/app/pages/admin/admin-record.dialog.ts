@@ -1,3 +1,4 @@
+// This dialog handles the small records admins add while managing projects.
 import { Component, inject, signal } from '@angular/core';
 import { FormField, form, max, min, required } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';

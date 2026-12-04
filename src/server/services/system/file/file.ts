@@ -1,3 +1,4 @@
+// The file service wraps storage operations used by public and field uploads.
 import {
   DeleteObjectCommand,
   GetObjectCommand,

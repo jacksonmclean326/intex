@@ -1,3 +1,4 @@
+// Checks and stores field photos before a report is submitted.
 import { PutObjectCommand } from '@aws-sdk/client-s3';
 import { sql, eq } from 'drizzle-orm';
 import type { FastifyReply, FastifyRequest } from 'fastify';

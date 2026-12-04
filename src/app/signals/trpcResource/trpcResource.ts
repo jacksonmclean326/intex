@@ -1,3 +1,4 @@
+// A tRPC resource keeps request data, loading, and errors in Angular signals.
 import {
   computed,
   effect,

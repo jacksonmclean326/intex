@@ -1,3 +1,4 @@
+// Shared types for the success and error results returned by tRPC calls.
 import { Result } from '../../../utils/result';
 
 export type ResolverDef = {

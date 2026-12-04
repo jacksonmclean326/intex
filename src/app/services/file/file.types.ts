@@ -1,3 +1,4 @@
+// Shared request and response types for the file storage service.
 import { err as _err, ok as _ok, Result } from '../../../utils/result';
 
 export type FileData = {

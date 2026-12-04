@@ -1,3 +1,4 @@
+// Bootstraps Angular with the request context used for server rendering.
 import { ApplicationRef, provideZonelessChangeDetection } from '@angular/core';
 import {
   bootstrapApplication,

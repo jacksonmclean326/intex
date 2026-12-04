@@ -1,3 +1,4 @@
+// Creates the file storage client from the active environment settings.
 import z from 'zod';
 import { defineClientProvider } from '../client.types';
 import { HeadBucketCommand, S3Client } from '@aws-sdk/client-s3';

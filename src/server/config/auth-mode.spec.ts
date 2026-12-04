@@ -1,3 +1,4 @@
+// These checks cover how environment settings select the sign-in mode.
 import { describe, expect, it } from 'vitest';
 import { getAuthMode, isCognitoConfigValid } from './auth-mode';
 

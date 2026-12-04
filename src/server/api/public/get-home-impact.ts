@@ -1,3 +1,4 @@
+// Builds the totals shown in the homepage impact section.
 import { and, count, countDistinct, eq, isNotNull, ne, sql } from 'drizzle-orm';
 import { type AnyPgColumn, union } from 'drizzle-orm/pg-core';
 import { z } from 'zod';

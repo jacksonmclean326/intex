@@ -1,3 +1,4 @@
+// Returns one field report to an authorized field staff member.
 import { TRPCError } from '@trpc/server';
 import { and, eq } from 'drizzle-orm';
 import { z } from 'zod';

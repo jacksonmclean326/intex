@@ -1,3 +1,4 @@
+// Creates the starter page content and files used when a site is first seeded.
 import { PutObjectCommand, S3ServiceException } from '@aws-sdk/client-s3';
 import { readFile } from 'node:fs/promises';
 import { resolve } from 'node:path';

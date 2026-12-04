@@ -1,3 +1,4 @@
+// These checks make sure route access follows the user’s permissions.
 import { TestBed } from '@angular/core/testing';
 import { CanActivateFn } from '@angular/router';
 import { beforeEach, describe, expect, it } from 'vitest';

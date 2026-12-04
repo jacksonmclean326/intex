@@ -1,3 +1,4 @@
+// The field report dialog groups the report details before submission.
 import { DatePipe } from '@angular/common';
 import { Component, DestroyRef, effect, inject, signal } from '@angular/core';
 import { MatButton } from '@angular/material/button';

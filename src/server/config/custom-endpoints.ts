@@ -1,3 +1,4 @@
+// Registers application-specific Fastify endpoints alongside the API routes.
 import { FastifyInstance } from 'fastify';
 import { downloadFileHandler } from '../endpoints/files/download';
 import { uploadFileHandler } from '../endpoints/files/upload';

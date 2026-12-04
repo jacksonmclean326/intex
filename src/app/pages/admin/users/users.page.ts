@@ -1,3 +1,4 @@
+// This screen lets admins manage user access and roles.
 import {
   Component,
   computed,

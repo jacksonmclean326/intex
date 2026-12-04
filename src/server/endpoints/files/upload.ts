@@ -1,3 +1,4 @@
+// Validates uploads and saves public page media to file storage.
 import { RouteHandlerMethod } from 'fastify';
 import { ZodError } from 'zod';
 import { IMAGE_UPLOAD_MAX_BYTES } from '../../../shared/image-upload';

@@ -1,3 +1,4 @@
+// Wraps fetch calls in a result shape so pages can handle failures consistently.
 import { err, ok, Result } from '../../../utils/result';
 import { FetchError } from './fetchResult.types';
 

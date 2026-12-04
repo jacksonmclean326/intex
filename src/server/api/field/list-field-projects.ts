@@ -1,3 +1,4 @@
+// Returns the project list the field app can keep available offline.
 import { asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import db from '../../../db';

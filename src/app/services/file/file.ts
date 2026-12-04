@@ -1,3 +1,4 @@
+// The file service connects uploads and downloads to the configured storage provider.
 import { err, ok, Result } from '../../../utils/result';
 import { FileLabel, FileTypeMap } from './file.types';
 

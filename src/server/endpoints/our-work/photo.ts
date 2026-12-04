@@ -1,3 +1,4 @@
+// Serves project photos only when they are allowed on public pages.
 import { and, eq, exists, or } from 'drizzle-orm';
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { Readable } from 'node:stream';

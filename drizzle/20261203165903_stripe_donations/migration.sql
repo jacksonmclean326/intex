@@ -1,3 +1,4 @@
+-- Creates the donation table for completed Stripe payments.
 CREATE TYPE "donation_frequency" AS ENUM('one_time', 'monthly');--> statement-breakpoint
 CREATE TABLE "donation" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),

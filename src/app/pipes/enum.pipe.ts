@@ -1,3 +1,4 @@
+// Turns enum values into labels that read cleanly in the interface.
 import { Pipe, PipeTransform } from '@angular/core';
 
 @Pipe({ name: 'enumLabel' })

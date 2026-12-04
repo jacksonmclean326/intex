@@ -1,3 +1,4 @@
+// Startup checks report which connected services are ready to use.
 import { CLIENT_PROVIDERS } from '../config/clients';
 
 export function validateEnabledClients() {

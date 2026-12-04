@@ -1,3 +1,4 @@
+// Get Involved page content, staff details, and inquiry options live here.
 import {
   afterNextRender,
   Component,

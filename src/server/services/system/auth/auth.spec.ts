@@ -1,3 +1,4 @@
+// These checks cover access token verification and its failure cases.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import type { FastifyRequest } from 'fastify';
 import { getAuthMode, getEnv, type Env } from '../../../../env';

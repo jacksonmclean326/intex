@@ -1,3 +1,4 @@
+// A lightweight health check for the running server.
 import { RouteHandlerMethod } from 'fastify';
 
 /**

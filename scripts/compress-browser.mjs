@@ -1,3 +1,4 @@
+// Compresses the built browser files so the deployed app can serve smaller assets.
 import { readdir, readFile, writeFile } from 'node:fs/promises';
 import { fileURLToPath } from 'node:url';
 import { promisify } from 'node:util';

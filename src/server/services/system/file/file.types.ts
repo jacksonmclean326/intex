@@ -1,3 +1,4 @@
+// Shared file service errors keep upload failures predictable for callers.
 import Stream from 'node:stream';
 
 export type UnknownError = 'An unknown error occurred';

@@ -1,3 +1,4 @@
+// This component gives project photos one shared display and fallback behavior.
 import { Component, effect, input, resource, signal } from '@angular/core';
 import type { WorkPhoto } from '../../../utils/our-work.types';
 import { fetchResult } from '../../services/fetchResult/fetchResult';

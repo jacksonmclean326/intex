@@ -1,3 +1,4 @@
+// The privacy page explains how information from the site is used.
 import { DOCUMENT } from '@angular/common';
 import { afterNextRender, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';

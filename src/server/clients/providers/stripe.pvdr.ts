@@ -1,3 +1,4 @@
+// Builds the Stripe client used by checkout and webhook handling.
 import Stripe from 'stripe';
 import z from 'zod';
 import { defineClientProvider } from '../client.types';

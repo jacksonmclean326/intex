@@ -1,3 +1,4 @@
+// The pillar names and routes are shared across the Our Work pages.
 import type { Pillar } from '../../../db/schema/enum';
 
 type PillarContent = {

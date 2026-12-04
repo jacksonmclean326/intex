@@ -1,3 +1,4 @@
+// User roles and permissions are defined alongside the user table.
 import { pgEnum, snakeCase, text, timestamp } from 'drizzle-orm/pg-core';
 import { tableDefault } from './default';
 import { PERMISSIONS, ROLES } from '../../shared/user-access';

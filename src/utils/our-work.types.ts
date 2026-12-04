@@ -1,3 +1,4 @@
+// Public Our Work records used by the map and project cards.
 import type { Pillar } from '../db/schema/enum';
 
 export type WorkPhoto = {

@@ -1,3 +1,4 @@
+-- Adds consent records and participant details for field reports.
 CREATE TYPE "field_consent_scope" AS ENUM('report', 'story', 'photo');--> statement-breakpoint
 CREATE TABLE "field_consent" (
 	"id" uuid PRIMARY KEY DEFAULT gen_random_uuid(),

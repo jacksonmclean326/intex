@@ -1,4 +1,5 @@
 // @ts-check
+// ESLint rules cover the app’s TypeScript and Angular templates.
 import eslint from '@eslint/js';
 import tseslint from 'typescript-eslint';
 import { defineConfig } from 'eslint/config';

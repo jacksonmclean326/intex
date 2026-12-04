@@ -1,3 +1,4 @@
+// Shared photo selection helpers for the admin page editors.
 import {
   Component,
   computed,

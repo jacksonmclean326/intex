@@ -1,3 +1,4 @@
+// Admin procedures for listing users and changing their permissions.
 import {
   AdminCreateUserCommand,
   AdminDeleteUserCommand,

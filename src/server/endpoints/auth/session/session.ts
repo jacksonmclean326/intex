@@ -1,3 +1,4 @@
+// Returns the current session details used by the browser auth service.
 import { RouteHandlerMethod } from 'fastify';
 import { verifyAccessToken } from '../../../services/system/auth/auth';
 import { effectivePermissions } from '../../../services/system/permission/permission';

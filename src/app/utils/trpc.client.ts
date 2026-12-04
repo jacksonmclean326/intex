@@ -1,3 +1,4 @@
+// Creates the browser tRPC client used by the app’s resource helpers.
 import { inject, InjectionToken, PLATFORM_ID } from '@angular/core';
 import { createTRPCClient, httpLink } from '@trpc/client';
 import SuperJSON from 'superjson';

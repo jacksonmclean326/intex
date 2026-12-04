@@ -1,3 +1,4 @@
+// Looks up a public project that can receive a donation.
 import { z } from 'zod';
 import { findDonatableProject } from '../../services/donation/donatable-project';
 import { publicProcedure } from '../trpc';

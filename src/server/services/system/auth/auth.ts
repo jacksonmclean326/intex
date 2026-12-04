@@ -1,3 +1,4 @@
+// Verifies access tokens before protected server procedures run.
 import { randomBytes } from 'node:crypto';
 import { createRemoteJWKSet, jwtVerify, SignJWT } from 'jose';
 import type { JWTPayload } from 'jose';

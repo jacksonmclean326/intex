@@ -1,3 +1,4 @@
+// The development seed resets the local data and restores the demo site.
 import { readFile } from 'node:fs/promises';
 import db from '..';
 import { inquiryTable } from '../schema/core';
@@ -35,6 +36,7 @@ export async function seed(): Promise<void> {
     );
   }
 
+  // Keep the reset and sample data together so a failed seed can't leave a half-built site.
   await db.transaction(async tx => {
     await deleteAll(tx);
     await insertInitialSiteRecords(tx, filename =>

@@ -1,3 +1,4 @@
+// Newsletter controls and send history for the admin screen.
 import { DatePipe } from '@angular/common';
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';

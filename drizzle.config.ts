@@ -1,3 +1,4 @@
+// Drizzle reads this setup to find the schema and migration folder.
 import 'dotenv/config';
 import { defineConfig } from 'drizzle-kit';
 

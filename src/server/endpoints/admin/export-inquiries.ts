@@ -1,3 +1,4 @@
+// Exports the currently requested inquiry data as a safe CSV download.
 import type { RouteHandlerMethod } from 'fastify';
 import {
   inquiryFiltersSchema,

@@ -1,3 +1,4 @@
+// Common database column defaults used by multiple tables.
 import { timestamp, uuid } from 'drizzle-orm/pg-core';
 
 export const tableDefault = {

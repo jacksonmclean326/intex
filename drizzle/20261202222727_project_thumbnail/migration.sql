@@ -1,3 +1,4 @@
+-- Adds and backfills a thumbnail photo for each project.
 ALTER TABLE "project" ADD COLUMN "thumbnail_file_key" uuid;--> statement-breakpoint
 UPDATE "project" AS project
 SET "thumbnail_file_key" = (

@@ -1,3 +1,4 @@
+// Verifies Stripe signatures before passing events to donation handling.
 import { RouteHandlerMethod } from 'fastify';
 import type Stripe from 'stripe';
 import {

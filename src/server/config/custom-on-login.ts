@@ -1,3 +1,4 @@
+// Connects a successful sign-in to the app’s user record and permissions.
 import { userTable } from '../../db/schema/user';
 
 type MaybePromise<T> = T | Promise<T>;

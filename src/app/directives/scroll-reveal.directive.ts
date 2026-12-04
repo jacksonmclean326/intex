@@ -1,3 +1,4 @@
+// Reveals sections as they enter view while respecting reduced-motion settings.
 import { isPlatformBrowser } from '@angular/common';
 import {
   AfterViewInit,
@@ -33,6 +34,7 @@ export class ScrollRevealDirective implements AfterViewInit {
     )
       return;
 
+    // Don't hide content from people who have reduced motion turned on.
     if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
       this.visible.set(true);
       return;

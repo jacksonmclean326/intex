@@ -1,3 +1,4 @@
+// The shared footer keeps contact details and organization information in sync.
 import { Component, ViewEncapsulation } from '@angular/core';
 import { RouterLink } from '@angular/router';
 

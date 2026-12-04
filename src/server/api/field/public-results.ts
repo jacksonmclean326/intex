@@ -1,3 +1,4 @@
+// Returns approved field results that are cleared for public display.
 import { and, countDistinct, eq, max, sum } from 'drizzle-orm';
 import { z } from 'zod';
 import db from '../../../db';

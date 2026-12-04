@@ -1,3 +1,4 @@
+// Builds the storage keys used for photos attached to field reports.
 import { createHash } from 'node:crypto';
 
 export function fieldPhotoKey(

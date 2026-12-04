@@ -1,3 +1,4 @@
+// Donation records keep the Stripe payment details used for totals and receipts.
 import { sql } from 'drizzle-orm';
 import {
   check,

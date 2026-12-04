@@ -1,3 +1,4 @@
+// The inquiry form handles validation and sends the visitor’s message.
 import {
   Component,
   computed,

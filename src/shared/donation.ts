@@ -1,3 +1,4 @@
+// Donation labels and validation are shared by checkout and admin screens.
 export const DONATION_CURRENCY = 'usd';
 export const DONATION_PRESET_DOLLARS = [25, 50, 100, 250] as const;
 export const DONATION_MIN_CENTS = 500;

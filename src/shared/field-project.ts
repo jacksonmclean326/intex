@@ -1,3 +1,4 @@
+// The field app uses this project shape both online and in offline storage.
 import { z } from 'zod/mini';
 import type { Pillar } from '../db/schema/enum';
 

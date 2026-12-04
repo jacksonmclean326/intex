@@ -1,3 +1,4 @@
+// The staff donations view loads, filters, and exports recorded gifts.
 import { CurrencyPipe, DatePipe } from '@angular/common';
 import { Component, inject } from '@angular/core';
 import { MatTableModule } from '@angular/material/table';

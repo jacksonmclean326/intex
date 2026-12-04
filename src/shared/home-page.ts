@@ -1,3 +1,4 @@
+// Homepage defaults and validation are shared by the editor and visitor view.
 import { z } from 'zod';
 
 export const HOME_PAGE_ROUTE = 'home';

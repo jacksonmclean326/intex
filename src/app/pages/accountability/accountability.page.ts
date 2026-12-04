@@ -1,3 +1,4 @@
+// The accountability page loads and displays the organization’s annual reports.
 import { DOCUMENT } from '@angular/common';
 import { afterNextRender, Component, inject } from '@angular/core';
 import { RouterLink } from '@angular/router';

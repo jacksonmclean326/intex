@@ -1,3 +1,4 @@
+// Our Work and pillar pages share these content schemas and defaults.
 import { z } from 'zod';
 import type { Pillar } from '../db/schema/enum';
 

@@ -1,3 +1,4 @@
+// Connects the Fastify server to Angular rendering and the app’s API endpoints.
 import 'dotenv/config';
 import {
   AngularNodeAppEngine,

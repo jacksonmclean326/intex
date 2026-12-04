@@ -1,3 +1,4 @@
+// Lists the employee records available to field staff for a project.
 import { asc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import db from '../../../db';

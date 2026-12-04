@@ -1,3 +1,4 @@
+// Project editing, filters, and business details for the admin table.
 import type { inferRouterOutputs } from '@trpc/server';
 import type { AppRouter } from '../../../../server';
 import {

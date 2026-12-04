@@ -1,3 +1,4 @@
+# The dev container starts the app with the local database and file service.
 services:
   app:
     build:

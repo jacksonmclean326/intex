@@ -1,3 +1,4 @@
+// Shared tRPC setup for authorization, errors, and procedure defaults.
 import { initTRPC, TRPCError } from '@trpc/server';
 import { CreateFastifyContextOptions } from '@trpc/server/adapters/fastify';
 import superjson from 'superjson';

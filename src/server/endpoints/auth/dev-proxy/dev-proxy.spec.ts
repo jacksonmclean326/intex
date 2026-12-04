@@ -1,3 +1,4 @@
+// These checks cover the local sign-in proxy used during development.
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 import db from '../../../../db';
 import { userTable } from '../../../../db/schema/user';

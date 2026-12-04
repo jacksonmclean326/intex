@@ -1,3 +1,4 @@
+// Clears seedable records in dependency order before a dev reset.
 import { sql } from 'drizzle-orm';
 import type db from '..';
 import {

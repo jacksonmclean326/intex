@@ -1,3 +1,4 @@
+<!-- The homepage brings the hero, impact totals, pillars, and stories together. -->
 @if (canEdit()) {
   <div class="home-editor-shell">
     <section class="editor-bar" aria-label="Homepage editing">
@@ -536,16 +537,9 @@
                 </svg>
               }
               @case ('donations') {
-                <svg
-                  class="impact__icon"
-                  aria-hidden="true"
-                  viewBox="0 0 64 64">
-                  <path
-                    d="M32 25 20.5 14C14 8 18 2 24 2c3.5 0 6.2 2.5 8 5 1.8-2.5 4.5-5 8-5 6 0 10 6 3.5 12L32 25Z" />
-                  <path
-                    d="M8 37h8l8 4.5a12 12 0 0 0 6 1.5h11a5 5 0 0 1 0 10H29l11 4c4 1.5 8 .5 11-2l9-8a4 4 0 0 0-5.5-6L46 47" />
-                  <path d="M8 37v18h7l13 4 12-2" />
-                </svg>
+                <mat-icon class="impact__icon" aria-hidden="true"
+                  >volunteer_activism</mat-icon
+                >
               }
             }
             <div class="impact__text">

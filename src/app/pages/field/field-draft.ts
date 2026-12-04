@@ -1,3 +1,4 @@
+// Shared field draft types and labels used by the offline report flow.
 import type { FieldReport } from '../../../shared/field-report';
 import type { FieldDraft, FieldDraftValues } from './field-draft-schema';
 export type {

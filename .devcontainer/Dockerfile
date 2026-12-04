@@ -1,3 +1,4 @@
+# The dev image sets up the Node environment used in the workspace.
 FROM node:26-bookworm
 
 WORKDIR /workspaces/intex

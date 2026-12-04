@@ -1,3 +1,4 @@
+// Core tables for site content, inquiries, and shared photo records.
 import {
   snakeCase,
   text,

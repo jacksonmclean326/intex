@@ -1,3 +1,4 @@
+// The field app can use a valid saved staff session when the connection drops.
 import { isPlatformBrowser } from '@angular/common';
 import { inject, PLATFORM_ID } from '@angular/core';
 import { type CanActivateFn, Router } from '@angular/router';

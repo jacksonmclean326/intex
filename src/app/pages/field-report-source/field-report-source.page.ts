@@ -1,3 +1,4 @@
+// Shows the public source details for a field report and its approved photos.
 import { CurrencyPipe, DatePipe, DecimalPipe } from '@angular/common';
 import { Component, computed, inject, input } from '@angular/core';
 import { MatButton } from '@angular/material/button';

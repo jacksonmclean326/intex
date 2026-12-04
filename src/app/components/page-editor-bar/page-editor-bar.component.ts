@@ -1,3 +1,4 @@
+// This bar keeps the preview, cancel, and save actions together while editing a page.
 import { Component, input, model, output } from '@angular/core';
 import { MatButton } from '@angular/material/button';
 

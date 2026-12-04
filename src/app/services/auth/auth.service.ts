@@ -1,3 +1,4 @@
+// Sign-in state and offline field access are shared through this service.
 import { computed, Injectable, signal } from '@angular/core';
 import { isPlatformBrowser } from '@angular/common';
 import { inject, PLATFORM_ID } from '@angular/core';
@@ -100,6 +101,7 @@ async function fetchAuthSession(
 }
 
 function safeNextUri(nextUri?: string) {
+  // Keep sign-in redirects on this site; external URLs aren't valid return pages.
   return nextUri?.startsWith('/') &&
     !nextUri.startsWith('//') &&
     !nextUri.includes('\\')

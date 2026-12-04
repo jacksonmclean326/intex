@@ -1,3 +1,4 @@
+// Admin procedures for creating, editing, and removing projects and businesses.
 import { adminPhotoSchema } from '../../../shared/admin-photo';
 import { adminPhotoSelection, savePhotoChanges } from './photo-changes';
 import { asc, eq } from 'drizzle-orm';

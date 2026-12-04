@@ -1,3 +1,4 @@
+-- Updates field report reviewer references to point at user records.
 ALTER TABLE "field_entry" RENAME CONSTRAINT "field_entry_reviewer_id_project_id_fkey" TO "field_entry_reviewer_id_user_id_fkey";--> statement-breakpoint
 ALTER TABLE "field_entry" ALTER COLUMN "reviewer_id" DROP NOT NULL;--> statement-breakpoint
 UPDATE "field_entry"

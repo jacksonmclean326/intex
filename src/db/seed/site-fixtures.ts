@@ -1,3 +1,4 @@
+// Sample projects and field reports used by the local seed.
 import type { locationTable, pageTable } from '../schema/core';
 import type { Pillar } from '../schema/enum';
 import type {

@@ -1,3 +1,4 @@
+// Loads field reports for the staff review and editing screens.
 import { and, desc, eq, sql } from 'drizzle-orm';
 import { z } from 'zod';
 import db from '../../../db';

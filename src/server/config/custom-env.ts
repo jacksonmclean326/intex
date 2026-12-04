@@ -1,3 +1,4 @@
+// Loads and validates the environment before server configuration is used.
 import z from 'zod';
 
 /**

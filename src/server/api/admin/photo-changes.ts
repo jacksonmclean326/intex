@@ -1,3 +1,4 @@
+// Saves admin photo choices and removes files that are no longer in use.
 import { and, eq } from 'drizzle-orm';
 import { TRPCError } from '@trpc/server';
 import type db from '../../../db';

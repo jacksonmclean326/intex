@@ -1,3 +1,4 @@
+// Admin-only procedures for listing and exporting donations.
 import { desc, eq } from 'drizzle-orm';
 import { z } from 'zod';
 import db from '../../../db';

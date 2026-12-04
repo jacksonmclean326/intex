@@ -1,3 +1,4 @@
+// Admin procedures for reviewing and updating field report records.
 import { alias } from 'drizzle-orm/pg-core';
 import { adminPhotoSchema } from '../../../shared/admin-photo';
 import { adminPhotoSelection, savePhotoChanges } from './photo-changes';

@@ -1,3 +1,4 @@
+// Types for the seed command options and their accepted values.
 type ArgTypeMap = {
   string: string;
   boolean: boolean;

@@ -1,3 +1,4 @@
+// A small reusable dialog for asking before an action goes through.
 import { Component, inject, Injectable } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import {

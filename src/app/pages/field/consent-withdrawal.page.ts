@@ -1,3 +1,4 @@
+// This page lets someone withdraw consent for a field report or photo.
 import { afterNextRender, Component, inject, signal } from '@angular/core';
 import { form, FormField } from '@angular/forms/signals';
 import { MatButton } from '@angular/material/button';

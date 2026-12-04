@@ -1,3 +1,4 @@
+// Project and field report tables live together because their records are closely linked.
 import { sql } from 'drizzle-orm';
 import {
   boolean,

@@ -1,3 +1,4 @@
+// Video uploads use their own size and format checks before reaching storage.
 import { z } from 'zod';
 import { VIDEO_UPLOAD_MAX_BYTES } from '../../../shared/video-upload';
 import { err, ok, type Result } from '../../../utils/result';

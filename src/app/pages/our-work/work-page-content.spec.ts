@@ -1,3 +1,4 @@
+// These checks keep the shared Our Work page content in the expected shape.
 import { describe, expect, it } from 'vitest';
 import { workOverviewSchema } from '../../../shared/work-page-content';
 

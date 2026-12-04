@@ -1,3 +1,4 @@
+// Shared editor helpers keep the overview and pillar editors in sync.
 import { computed, inject, signal } from '@angular/core';
 import { z } from 'zod';
 import {

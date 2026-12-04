@@ -1,3 +1,4 @@
+// Validates and saves the editable homepage content.
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';
 import db from '../../../db';

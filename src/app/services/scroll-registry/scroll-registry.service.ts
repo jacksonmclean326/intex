@@ -1,3 +1,4 @@
+// Tracks scroll targets so pages can move focus to the right section.
 import { Injectable } from '@angular/core';
 
 @Injectable({

@@ -1,3 +1,4 @@
+// The Get Involved editor and public page share this content shape.
 import { z } from 'zod';
 
 export const GET_INVOLVED_PAGE_ROUTE = 'get-involved';

@@ -1,3 +1,4 @@
+// These checks protect the shape of the editable homepage content.
 import { describe, expect, it } from 'vitest';
 import { homePageContentSchema } from '../../../shared/home-page';
 

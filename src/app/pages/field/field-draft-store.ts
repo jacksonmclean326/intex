@@ -1,3 +1,4 @@
+// Offline field drafts and their supporting project data are kept in IndexedDB.
 import { Injectable } from '@angular/core';
 import type { fieldEmployeeSchema } from '../../../shared/field-report';
 import type { z } from 'zod';
@@ -132,6 +133,7 @@ export class FieldDraftStore {
       let changed = false;
       request.onsuccess = () => {
         const current: unknown = request.result;
+        // Skip stale writes so another tab's newer draft doesn't get overwritten.
         if (current === undefined) {
           if (expected !== undefined) return;
         } else {

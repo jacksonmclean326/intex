@@ -1,3 +1,4 @@
+// About page content, editing, and photo updates live here.
 import { Component, computed, inject, signal } from '@angular/core';
 import { FormField, form } from '@angular/forms/signals';
 import { MatButtonModule } from '@angular/material/button';

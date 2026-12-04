@@ -1,3 +1,4 @@
+// The field app has its own route and provider setup for staff reporting.
 import {
   ApplicationConfig,
   importProvidersFrom,

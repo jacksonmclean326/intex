@@ -1,3 +1,4 @@
+// Image uploads share the same file checks and storage response handling.
 import { z } from 'zod';
 import { IMAGE_UPLOAD_MAX_BYTES } from '../../../shared/image-upload';
 import { err, ok, type Result } from '../../../utils/result';

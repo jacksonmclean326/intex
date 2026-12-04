@@ -1,3 +1,4 @@
+// Loads inquiry rows with the filters and pending status used by the staff table.
 import { asc, desc, eq, getColumns, lt, sql } from 'drizzle-orm';
 import db from '../../../db';
 import { inquiryTable } from '../../../db/schema/core';

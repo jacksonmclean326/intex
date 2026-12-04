@@ -1,3 +1,4 @@
+// Queued field reports are uploaded here when the device is back online.
 import { inject, Injectable, signal } from '@angular/core';
 import { AuthService } from '../../services/auth/auth.service';
 import { fetchResult } from '../../services/fetchResult/fetchResult';

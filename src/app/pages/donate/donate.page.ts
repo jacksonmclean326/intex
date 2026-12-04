@@ -1,3 +1,4 @@
+// The donate page collects a gift choice and starts the secure checkout flow.
 import { DOCUMENT } from '@angular/common';
 import { Component, computed, inject, input, signal } from '@angular/core';
 import { form, FormField, max, min, required } from '@angular/forms/signals';

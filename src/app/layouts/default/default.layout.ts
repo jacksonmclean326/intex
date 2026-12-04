@@ -1,3 +1,4 @@
+// The public layout shares the site header, public styles, and footer across routes.
 import { RouterOutlet } from '@angular/router';
 import { afterNextRender, Component, inject } from '@angular/core';
 import { DOCUMENT } from '@angular/common';
@@ -71,7 +72,7 @@ export class DefaultLayout {
   }
 
   readonly headerConfig: HeaderConfig = {
-    title: 'Solomon Rise and Care Association',
+    title: { text: 'Solomon Rise and Care Association', path: '/' },
     menu: [
       { text: 'Home', path: '/' },
       { text: 'About', path: '/about' },

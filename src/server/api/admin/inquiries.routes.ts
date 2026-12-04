@@ -1,3 +1,4 @@
+// Admin-only inquiry actions are grouped in this router.
 import { eq } from 'drizzle-orm';
 import { TRPCError } from '@trpc/server';
 import { z } from 'zod';

@@ -1,3 +1,4 @@
+// Contact details and the public inquiry form are handled on this page.
 import {
   afterNextRender,
   Component,
