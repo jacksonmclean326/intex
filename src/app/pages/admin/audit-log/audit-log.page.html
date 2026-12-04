@@ -1,0 +1,83 @@
+<!-- The read-only audit log table and its filters are laid out here. -->
+<section class="admin-page">
+  <header class="page-header">
+    <div>
+      <h1>Audit log</h1>
+      <p>
+        The 500 most recent staff changes and exports. Entries can't be edited
+        or deleted.
+      </p>
+    </div>
+  </header>
+  @if (resource.error()) {
+    <p class="error" role="alert">Could not load the audit log.</p>
+  }
+  <div class="table-wrap">
+    <table mat-table [dataSource]="rows()" aria-label="Audit log">
+      <ng-container matColumnDef="when">
+        <th mat-header-cell *matHeaderCellDef>When</th>
+        <td mat-cell *matCellDef="let entry" data-label="When">
+          {{ entry.createdAt | date: 'medium' }}
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="who">
+        <th mat-header-cell *matHeaderCellDef>
+          Who
+          <mat-form-field
+            class="admin-filter"
+            appearance="outline"
+            subscriptSizing="dynamic">
+            <mat-label>Search staff</mat-label>
+            <input matInput type="search" [formField]="filterForm.who" />
+          </mat-form-field>
+        </th>
+        <td mat-cell *matCellDef="let entry" data-label="Who">
+          {{ entry.actorName }}<br />{{ entry.actorEmail ?? '' }}
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="action">
+        <th mat-header-cell *matHeaderCellDef>
+          Action
+          <mat-form-field
+            class="admin-filter"
+            appearance="outline"
+            subscriptSizing="dynamic">
+            <mat-label>Filter by action</mat-label>
+            <mat-select [formField]="filterForm.action">
+              <mat-option value="">All</mat-option>
+              @for (action of actions(); track action) {
+                <mat-option [value]="action">{{ action }}</mat-option>
+              }
+            </mat-select>
+          </mat-form-field>
+        </th>
+        <td mat-cell *matCellDef="let entry" data-label="Action">
+          {{ entry.actionLabel }}
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="record">
+        <th mat-header-cell *matHeaderCellDef>Record</th>
+        <td mat-cell *matCellDef="let entry" data-label="Record">
+          {{ entry.recordId ?? '—' }}
+        </td>
+      </ng-container>
+      <ng-container matColumnDef="details">
+        <th mat-header-cell *matHeaderCellDef>Details</th>
+        <td mat-cell *matCellDef="let entry" data-label="Details">
+          {{ entry.detailsText || '—' }}
+        </td>
+      </ng-container>
+      <tr mat-header-row *matHeaderRowDef="columns"></tr>
+      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      <tr *matNoDataRow>
+        <td class="empty" [attr.colspan]="columns.length">
+          @if (resource.isLoading()) {
+            Loading the audit log…
+          } @else {
+            No matching entries.
+          }
+        </td>
+      </tr>
+    </table>
+  </div>
+</section>

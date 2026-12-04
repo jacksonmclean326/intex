@@ -38,6 +38,7 @@ export class AdminLayout {
     { label: 'Projects', path: 'projects', icon: 'map' },
     { label: 'Users', path: 'users', icon: 'people' },
     { label: 'Generate Newsletter', path: 'newsletter', icon: 'campaign' },
+    { label: 'Audit log', path: 'audit-log', icon: 'history' },
   ];
 
   protected closeNav(): void {

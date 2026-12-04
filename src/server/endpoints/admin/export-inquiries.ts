@@ -5,6 +5,7 @@ import {
   matchesInquiryFilters,
 } from '../../../shared/inquiry-filters';
 import { listAdminInquiries } from '../../api/admin/list-inquiries';
+import { recordAudit } from '../../services/system/audit/audit';
 
 type Inquiry = Awaited<ReturnType<typeof listAdminInquiries>>[number];
 
@@ -60,12 +61,38 @@ export const exportInquiriesHandler: RouteHandlerMethod = async (
     return reply.code(400).send('Invalid inquiry filters.');
   }
 
+  const user = req.user;
+  if (!user) {
+    return reply.code(401).send('Unauthorized');
+  }
+
   const rows = await listAdminInquiries();
   const lines = [columns.map(([, label]) => csvCell(label)).join(',')];
   for (const row of rows) {
     if (matchesInquiryFilters(row, filters.data)) {
       lines.push(columns.map(([key]) => csvCell(row[key])).join(','));
     }
+  }
+
+  // Contact details only leave the site once the export is on record: if the
+  // audit entry cannot be saved, the download is refused.
+  const { search, email, year, type, status } = filters.data;
+  const recorded = await recordAudit({
+    actor: user,
+    action: 'inquiries.export',
+    details: {
+      year,
+      rowCount: lines.length - 1,
+      ...(type ? { type } : {}),
+      ...(status ? { status } : {}),
+      ...(search.trim() ? { search: search.trim() } : {}),
+      ...(email.trim() ? { email: email.trim() } : {}),
+    },
+  });
+  if (!recorded) {
+    return reply
+      .code(503)
+      .send('The export could not be recorded. Try again shortly.');
   }
 
   return reply

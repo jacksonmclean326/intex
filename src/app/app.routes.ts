@@ -188,6 +188,19 @@ export const routes: Routes = [
             ],
           },
           {
+            path: 'audit-log',
+            loadComponent: () =>
+              import('./pages/admin/audit-log/audit-log.page').then(
+                module => module.AuditLogAdminPage
+              ),
+            canActivate: [
+              permissionGuard(
+                ['manage_inquiries', 'approve_field_changes'],
+                true
+              ),
+            ],
+          },
+          {
             path: '',
             pathMatch: 'full',
             redirectTo: 'inquiries',

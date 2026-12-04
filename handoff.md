@@ -66,6 +66,16 @@ Open **Projects** in the admin site. Use **New project** (or **New business** wh
 
 1. In Inquiries, set any filters you want, then click **Export filtered CSV** (admins only).
 2. The file downloads to your computer and opens in Excel or Google Sheets. It has contact details in it, so store it somewhere private and delete copies you don't need.
+3. Every export is recorded in the **Audit log** with your name, the time, the filters, and how many rows were exported. If the site can't record the export, it won't download; try again in a moment.
+
+### Audit log
+
+Open **Audit log** in the admin site (admins only) to see who changed or exported what. It lists the 500 most recent entries, newest first. Use the boxes at the top to search by staff member or filter by action.
+
+- Every change made from the admin site or the field app is recorded: inquiry edits and deletes, field report edits, reviews, and deletes, projects, users, page saves, newsletter drafts and sends, and submitted field reports.
+- Each entry shows who did it, when, what kind of action it was, and the ID of the record it changed. For some actions it also shows the new status or roles.
+- It never stores what was typed (messages, notes, names in a record), so the log doesn't copy anyone's personal information.
+- Entries can't be edited or deleted from the site.
 
 ### Sending a newsletter
 
@@ -128,6 +138,19 @@ UPDATE "user" SET roles = '{admin}', updated_at = now() WHERE email = 'person@ex
 ```
 
 It should print UPDATE 1. The person should sign out and back in to see the change.
+
+### Look further back in the audit log
+
+The admin page shows the 500 most recent entries. For older history, connect to the database as in "Change someone's role" and run, for example:
+
+```sql
+SELECT created_at, actor_name, action, record_id, details
+FROM audit_log
+WHERE created_at >= '2027-01-01'
+ORDER BY created_at DESC;
+```
+
+If a change is saved but its audit entry fails to write, the change still goes through and the server log (web.stdout.log) shows "Audit log write failed". CSV exports are stricter: they're refused unless the entry is saved.
 
 ### Reset a staff member's password or MFA
 

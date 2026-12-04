@@ -4,6 +4,7 @@ import { CreateFastifyContextOptions } from '@trpc/server/adapters/fastify';
 import superjson from 'superjson';
 import { effectivePermissions } from '../services/system/permission/permission';
 import { verifyAccessToken } from '../services/system/auth/auth';
+import { recordStaffMutation } from '../services/system/audit/audit';
 import db from '../../db';
 import { Permission, userTable } from '../../db/schema/user';
 import { eq } from 'drizzle-orm';
@@ -116,8 +117,8 @@ export const authenticatedProcedure = publicProcedure.use(
  * This procedure wraps `authenticatedProcedure` and checks if the current user possesses at least one of the
  * permissions specified in the `meta.requiredPermissions` array.
  */
-export const authorizedProcedure = authenticatedProcedure.use(
-  ({ meta, ctx, next }) => {
+export const authorizedProcedure = authenticatedProcedure
+  .use(({ meta, ctx, next }) => {
     if (meta?.requiredPermissions === undefined) {
       throw new TRPCError({ code: 'INTERNAL_SERVER_ERROR' });
     }
@@ -137,5 +138,20 @@ export const authorizedProcedure = authenticatedProcedure.use(
     }
 
     return next();
-  }
-);
+  })
+  .use(async ({ ctx, type, path, getRawInput, next }) => {
+    // Every successful staff mutation is written to the audit log here, so new
+    // procedures are covered without extra code. Queries are not logged. The
+    // change has already been saved, so a failed audit write is reported in the
+    // server log rather than turned into an error for the user.
+    const result = await next();
+    if (type === 'mutation' && result.ok) {
+      await recordStaffMutation(
+        ctx.user,
+        path,
+        await getRawInput(),
+        result.data
+      );
+    }
+    return result;
+  });

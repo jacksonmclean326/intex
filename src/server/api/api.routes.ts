@@ -16,6 +16,7 @@ import { fieldReportsAdminRouter } from './admin/field-reports.routes';
 import { projectsAdminRouter } from './admin/projects.routes';
 import { usersAdminRouter } from './admin/users.routes';
 import { newsletterAdminRouter } from './admin/newsletter.routes';
+import { auditLogAdminRouter } from './admin/audit-log.routes';
 import { saveGetInvolvedPage } from './admin/save-get-involved-page';
 import { router } from './trpc';
 import { submitFieldReport } from './field/submit-report';
@@ -60,6 +61,7 @@ export const appRouter = router({
     recordOptions: recordOptionsAdminRouter,
     users: usersAdminRouter,
     newsletter: newsletterAdminRouter,
+    auditLog: auditLogAdminRouter,
     saveGetInvolvedPage,
   },
 });
