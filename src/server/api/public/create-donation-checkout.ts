@@ -28,6 +28,7 @@ export const createDonationCheckout = publicProcedure
         .max(DONATION_MAX_CENTS),
       frequency: z.enum(donationFrequencyEnum.enumValues),
       projectId: z.uuid().nullable(),
+      newsletterOptIn: z.boolean(),
     })
   )
   .output(z.object({ url: z.url() }))
@@ -56,6 +57,7 @@ export const createDonationCheckout = publicProcedure
     const productName = `${monthly ? 'Monthly donation' : 'Donation'} to ${recipient}`;
     const metadata = {
       source: DONATION_SOURCE,
+      newsletter_opt_in: input.newsletterOptIn ? 'true' : 'false',
       ...(project ? { [DONATION_PROJECT_KEY]: project.id } : {}),
     };
     const canceled = new URL('/donate?status=canceled', selfUrl);

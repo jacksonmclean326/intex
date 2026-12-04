@@ -14,4 +14,7 @@ import z from 'zod';
 export const customEnv = z.object({
   TURNSTILE_SITE_KEY: z.string().min(1).optional(),
   TURNSTILE_SECRET_KEY: z.string().min(1).optional(),
+  GEMINI_API_KEY: z.string().min(1).optional(),
+  GEMINI_MODEL: z.string().min(1).default('gemini-3.1-flash-lite'),
+  GEMINI_FALLBACK_MODEL: z.string().min(1).default('gemini-3.8-flash'),
 });

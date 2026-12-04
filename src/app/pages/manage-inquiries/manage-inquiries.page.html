@@ -31,7 +31,7 @@
             </mat-select>
           </mat-form-field>
         </th>
-        <td mat-cell *matCellDef="let row">
+        <td mat-cell *matCellDef="let row" data-label="Received">
           {{ row.createdAt | date: 'mediumDate' }}
         </td>
       </ng-container>
@@ -46,7 +46,9 @@
             <input matInput type="search" [formField]="filterForm.search" />
           </mat-form-field>
         </th>
-        <td mat-cell *matCellDef="let row">{{ row.name }}</td>
+        <td mat-cell *matCellDef="let row" data-label="Name">
+          {{ row.name }}
+        </td>
       </ng-container>
       <ng-container matColumnDef="email">
         <th mat-header-cell *matHeaderCellDef>
@@ -59,7 +61,9 @@
             <input matInput type="search" [formField]="filterForm.email" />
           </mat-form-field>
         </th>
-        <td mat-cell *matCellDef="let row">{{ row.email }}</td>
+        <td mat-cell *matCellDef="let row" data-label="Email">
+          {{ row.email }}
+        </td>
       </ng-container>
       <ng-container matColumnDef="type">
         <th mat-header-cell *matHeaderCellDef>
@@ -77,7 +81,9 @@
             </mat-select>
           </mat-form-field>
         </th>
-        <td mat-cell *matCellDef="let row">{{ row.type | enumLabel }}</td>
+        <td mat-cell *matCellDef="let row" data-label="Type">
+          {{ row.type | enumLabel }}
+        </td>
       </ng-container>
       <ng-container matColumnDef="status">
         <th mat-header-cell *matHeaderCellDef>
@@ -97,7 +103,7 @@
             </mat-select>
           </mat-form-field>
         </th>
-        <td mat-cell *matCellDef="let row">
+        <td mat-cell *matCellDef="let row" data-label="Status">
           <div class="admin-status-group">
             <span class="admin-status" [attr.data-status]="row.status">{{
               row.status | enumLabel
@@ -110,10 +116,32 @@
       </ng-container>
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef>Actions</th>
-        <td mat-cell *matCellDef="let row">
-          <button mat-button type="button" (click)="open(row)">View</button>
-          <a mat-button [href]="emailLink(row.email)">Reply</a>
-          <button mat-button type="button" (click)="remove(row)">Delete</button>
+        <td mat-cell *matCellDef="let row" data-label="Actions">
+          <div class="admin-actions">
+            <button
+              mat-icon-button
+              class="admin-icon-view"
+              type="button"
+              [attr.aria-label]="'View inquiry from ' + row.name"
+              (click)="open(row)">
+              <mat-icon aria-hidden="true">visibility</mat-icon>
+            </button>
+            <a
+              mat-icon-button
+              class="admin-icon-reply"
+              [href]="emailLink(row.email)"
+              [attr.aria-label]="'Reply to ' + row.name + ' by email'">
+              <mat-icon aria-hidden="true">mail</mat-icon>
+            </a>
+            <button
+              mat-icon-button
+              class="admin-icon-delete"
+              type="button"
+              [attr.aria-label]="'Delete inquiry from ' + row.name"
+              (click)="remove(row)">
+              <mat-icon aria-hidden="true">delete</mat-icon>
+            </button>
+          </div>
         </td>
       </ng-container>
       <tr mat-header-row *matHeaderRowDef="columns"></tr>

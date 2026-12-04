@@ -15,6 +15,7 @@ import {
   MatDialogRef,
 } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
@@ -47,12 +48,12 @@ type InquiryDraft = { status: InquiryRecord['status']; note: string };
     MatButtonModule,
     MatDialogModule,
     MatFormFieldModule,
+    MatIconModule,
     MatInputModule,
     MatSelectModule,
     MatTableModule,
   ],
   templateUrl: './manage-inquiries.page.html',
-  styleUrl: './manage-inquiries.page.scss',
 })
 export class ManageInquiriesPage {
   private readonly trpc = inject(TRPC_CLIENT);

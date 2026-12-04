@@ -23,7 +23,7 @@
             <input matInput type="search" [formField]="filterForm.search" />
           </mat-form-field>
         </th>
-        <td mat-cell *matCellDef="let user">
+        <td mat-cell *matCellDef="let user" data-label="Name">
           {{ user.firstName }} {{ user.lastName }}
         </td>
       </ng-container>
@@ -38,7 +38,9 @@
             <input matInput type="search" [formField]="filterForm.email" />
           </mat-form-field>
         </th>
-        <td mat-cell *matCellDef="let user">{{ user.email }}</td>
+        <td mat-cell *matCellDef="let user" data-label="Email">
+          {{ user.email }}
+        </td>
       </ng-container>
       <ng-container matColumnDef="roles">
         <th mat-header-cell *matHeaderCellDef>
@@ -56,7 +58,7 @@
             </mat-select>
           </mat-form-field>
         </th>
-        <td mat-cell *matCellDef="let user">
+        <td mat-cell *matCellDef="let user" data-label="Roles">
           @for (role of user.roles; track $index) {
             {{ role | enumLabel }}{{ $last ? '' : ', ' }}
           } @empty {
@@ -66,16 +68,30 @@
       </ng-container>
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef>Actions</th>
-        <td mat-cell *matCellDef="let user">
-          <button mat-button type="button" (click)="edit(user)">Edit</button>
-          <button
-            mat-button
-            type="button"
-            color="warn"
-            [disabled]="user.id === currentUserId()"
-            (click)="remove(user)">
-            Delete
-          </button>
+        <td mat-cell *matCellDef="let user" data-label="Actions">
+          <div class="admin-actions">
+            <button
+              mat-icon-button
+              class="admin-icon-edit"
+              type="button"
+              [attr.aria-label]="
+                'Edit user ' + user.firstName + ' ' + user.lastName
+              "
+              (click)="edit(user)">
+              <mat-icon aria-hidden="true">edit</mat-icon>
+            </button>
+            <button
+              mat-icon-button
+              class="admin-icon-delete"
+              type="button"
+              [attr.aria-label]="
+                'Delete user ' + user.firstName + ' ' + user.lastName
+              "
+              [disabled]="user.id === currentUserId()"
+              (click)="remove(user)">
+              <mat-icon aria-hidden="true">delete</mat-icon>
+            </button>
+          </div>
         </td>
       </ng-container>
       <tr mat-header-row *matHeaderRowDef="columns"></tr>

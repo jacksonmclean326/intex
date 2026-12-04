@@ -26,7 +26,7 @@
             </mat-select>
           </mat-form-field>
         </th>
-        <td mat-cell *matCellDef="let row">
+        <td mat-cell *matCellDef="let row" data-label="Date">
           {{
             row.dateOfEntry
               ? (row.dateOfEntry | date: 'mediumDate' : 'UTC')
@@ -50,7 +50,7 @@
             </mat-select>
           </mat-form-field>
         </th>
-        <td mat-cell *matCellDef="let row">
+        <td mat-cell *matCellDef="let row" data-label="Type">
           {{ row.entryType | enumLabel }}
         </td>
       </ng-container>
@@ -73,7 +73,7 @@
             </mat-select>
           </mat-form-field>
         </th>
-        <td mat-cell *matCellDef="let row">
+        <td mat-cell *matCellDef="let row" data-label="Project">
           {{ row.projectName }}
         </td>
       </ng-container>
@@ -98,7 +98,7 @@
             </mat-select>
           </mat-form-field>
         </th>
-        <td mat-cell *matCellDef="let row">
+        <td mat-cell *matCellDef="let row" data-label="Location">
           {{ row.locationName }}
         </td>
       </ng-container>
@@ -109,11 +109,11 @@
             class="admin-filter"
             appearance="outline"
             subscriptSizing="dynamic">
-            <mat-label>Search reports or operator email</mat-label>
+            <mat-label>Search operator</mat-label>
             <input matInput type="search" [formField]="filterForm.search" />
           </mat-form-field>
         </th>
-        <td mat-cell *matCellDef="let row">
+        <td mat-cell *matCellDef="let row" data-label="Operator">
           {{ row.fieldOperatorName }}
         </td>
       </ng-container>
@@ -135,7 +135,7 @@
             </mat-select>
           </mat-form-field>
         </th>
-        <td mat-cell *matCellDef="let row">
+        <td mat-cell *matCellDef="let row" data-label="Review">
           <span class="admin-status" [attr.data-status]="row.reviewStatus">
             {{ row.reviewStatus | enumLabel }}
           </span>
@@ -143,29 +143,54 @@
       </ng-container>
       <ng-container matColumnDef="actions">
         <th mat-header-cell *matHeaderCellDef>Actions</th>
-        <td mat-cell *matCellDef="let row">
-          <button mat-button type="button" (click)="edit(row)">Edit</button>
-          @if (row.reviewStatus !== 'approved') {
-            <button mat-button type="button" (click)="review(row, 'approved')">
-              Approve
-            </button>
-          }
-          @if (row.reviewStatus !== 'rejected') {
+        <td mat-cell *matCellDef="let row" data-label="Actions">
+          <div class="field-report-actions">
+            @if (row.reviewStatus === 'pending') {
+              <button
+                mat-flat-button
+                class="review-accept"
+                type="button"
+                (click)="review(row, 'approved')">
+                Accept
+              </button>
+            }
+            @if (row.reviewStatus === 'pending') {
+              <button
+                mat-flat-button
+                class="review-reject"
+                type="button"
+                (click)="review(row, 'rejected')">
+                Reject
+              </button>
+            }
             <button
-              mat-button
+              mat-icon-button
+              class="admin-icon-edit"
               type="button"
-              color="warn"
-              (click)="review(row, 'rejected')">
-              Reject
+              [attr.aria-label]="
+                'Edit field report from ' + row.fieldOperatorName
+              "
+              (click)="edit(row)">
+              <mat-icon aria-hidden="true">edit</mat-icon>
             </button>
-          }
-          <button mat-button color="warn" type="button" (click)="remove(row)">
-            Delete
-          </button>
+            <button
+              mat-icon-button
+              class="admin-icon-delete"
+              type="button"
+              [attr.aria-label]="
+                'Delete field report from ' + row.fieldOperatorName
+              "
+              (click)="remove(row)">
+              <mat-icon aria-hidden="true">delete</mat-icon>
+            </button>
+          </div>
         </td>
       </ng-container>
       <tr mat-header-row *matHeaderRowDef="columns"></tr>
-      <tr mat-row *matRowDef="let row; columns: columns"></tr>
+      <tr
+        mat-row
+        *matRowDef="let row; columns: columns"
+        [attr.id]="'report-' + row.id"></tr>
       <tr *matNoDataRow>
         <td class="empty" [attr.colspan]="columns.length">
           @if (resource.isLoading()) {
@@ -264,10 +289,14 @@
           step="0.01"
           [formField]="reportForm.revenueDollars" />
       </mat-form-field>
-      <div>
-        <strong>Review status</strong>
-        <p>{{ selected()?.reviewStatus ?? '' | enumLabel }}</p>
-      </div>
+      <mat-form-field appearance="outline">
+        <mat-label>Review status</mat-label>
+        <mat-select [formField]="reportForm.reviewStatus">
+          @for (status of reviewStatuses; track status) {
+            <mat-option [value]="status">{{ status | enumLabel }}</mat-option>
+          }
+        </mat-select>
+      </mat-form-field>
       <div>
         <strong>Reviewed by</strong>
         <p>{{ reviewer() }}</p>

@@ -1,0 +1,152 @@
+:host {
+  display: block;
+}
+
+.newsletter-page {
+  display: grid;
+  gap: 1.25rem;
+  max-width: 68rem;
+  margin-inline: auto;
+}
+
+.newsletter-page header,
+.draft-heading {
+  margin-bottom: 0.75rem;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 1rem;
+}
+
+h1,
+h2,
+p {
+  margin-top: 0;
+}
+h1 {
+  margin-bottom: 0.35rem;
+}
+h2 {
+  margin-bottom: 0.75rem;
+  font-size: 1.15rem;
+}
+
+.newsletter-card {
+  min-width: 0;
+  padding: clamp(1rem, 2vw, 1.5rem);
+  border: 1px solid #dbe2eb;
+  border-radius: 1rem;
+  background: #fff;
+}
+
+.period-fields {
+  display: flex;
+  gap: 1rem;
+}
+.period-fields mat-form-field {
+  flex: 1;
+  min-width: 0;
+}
+.recipient-count {
+  margin: 0 0 0.75rem;
+  font-weight: 600;
+}
+.last-sent {
+  margin-bottom: 0.75rem;
+}
+.sent-confirmation {
+  display: flex;
+  align-items: center;
+  justify-content: flex-end;
+  gap: 0.75rem;
+  margin: 0 0 0.75rem;
+  color: #566174;
+}
+.privacy-note {
+  max-width: 55rem;
+  margin: 0.9rem 0 0;
+  color: #566174;
+  font-size: 0.9rem;
+}
+.draft-progress {
+  display: flex;
+  align-items: center;
+  gap: 0.9rem;
+  margin-top: 1rem;
+  padding: 0.9rem 1rem;
+  border-radius: 0.75rem;
+  background: #f3f6fa;
+  color: #26364d;
+}
+.draft-progress div {
+  display: grid;
+  gap: 0.2rem;
+}
+.draft-progress span {
+  color: #566174;
+  font-size: 0.9rem;
+}
+.project-photo-section {
+  margin-bottom: 1.5rem;
+}
+.project-photo-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 13rem), 1fr));
+  gap: 1rem;
+}
+.project-photo-grid figure {
+  min-width: 0;
+  margin: 0;
+}
+.project-photo-grid figcaption {
+  margin-top: 0.45rem;
+  font-weight: 600;
+}
+.full-width {
+  width: 100%;
+}
+.body-field textarea {
+  min-height: 14rem;
+  resize: vertical;
+}
+.source-list {
+  display: grid;
+  gap: 0.9rem;
+  margin: 0;
+  padding-left: 1.2rem;
+}
+.source-list p {
+  margin: 0.35rem 0;
+  white-space: pre-wrap;
+}
+.source-list span {
+  color: #566174;
+  font-size: 0.85rem;
+}
+.error {
+  color: #a12b32;
+}
+.draft-notice {
+  padding: 0.75rem 1rem;
+  border-radius: 0.75rem;
+  background: #f3f6fa;
+  color: #33465f;
+}
+
+@media (max-width: 40rem) {
+  .newsletter-page header,
+  .draft-heading {
+    flex-direction: column;
+  }
+  .period-fields {
+    flex-direction: column;
+    gap: 0;
+  }
+  .draft-heading button {
+    width: 100%;
+  }
+  .sent-confirmation {
+    align-items: flex-start;
+    flex-direction: column;
+  }
+}

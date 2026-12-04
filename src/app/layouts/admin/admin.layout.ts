@@ -33,10 +33,10 @@ export class AdminLayout {
 
   protected readonly sections = [
     { label: 'Inquiries', path: 'inquiries', icon: 'mail' },
-    { label: 'Donations', path: 'donations', icon: 'volunteer_activism' },
     { label: 'Field reports', path: 'field-reports', icon: 'assignment' },
     { label: 'Projects', path: 'projects', icon: 'map' },
     { label: 'Users', path: 'users', icon: 'people' },
+    { label: 'Generate Newsletter', path: 'newsletter', icon: 'campaign' },
   ];
 
   protected closeNav(): void {

@@ -16,6 +16,7 @@ import {
   MatDialogRef,
 } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatDatepickerModule } from '@angular/material/datepicker';
 import { provideNativeDateAdapter } from '@angular/material/core';
@@ -84,6 +85,7 @@ function serializeBusinessDate(value: Date | null): string | null {
     FormField,
     MatDialogModule,
     MatButtonModule,
+    MatIconModule,
     MatFormFieldModule,
     MatInputModule,
     MatDatepickerModule,
@@ -91,7 +93,6 @@ function serializeBusinessDate(value: Date | null): string | null {
     MatTableModule,
   ],
   templateUrl: './projects.page.html',
-  styleUrl: './projects.page.scss',
   providers: [provideNativeDateAdapter()],
 })
 export class ProjectsAdminPage {
@@ -116,7 +117,6 @@ export class ProjectsAdminPage {
     'pillar',
     'location',
     'employees',
-    'thumbnail',
     'actions',
   ];
   protected readonly filters = signal({ search: '', pillar: '', location: '' });

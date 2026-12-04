@@ -1,6 +1,7 @@
 import { sql } from 'drizzle-orm';
 import {
   check,
+  boolean,
   index,
   integer,
   snakeCase,
@@ -30,6 +31,7 @@ export const donationTable = snakeCase.table(
     currency: text().notNull(),
     donorName: text(),
     donorEmail: text(),
+    newsletterOptIn: boolean().notNull().default(false),
     paidAt: timestamp({ precision: 3, withTimezone: true }).notNull(),
     // The project the donor chose; null for a general gift. Deleting a
     // project keeps its gifts, which then count as general.

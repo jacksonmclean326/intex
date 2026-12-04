@@ -14,6 +14,7 @@ import {
   MatDialogRef,
 } from '@angular/material/dialog';
 import { MatFormFieldModule } from '@angular/material/form-field';
+import { MatIconModule } from '@angular/material/icon';
 import { MatInputModule } from '@angular/material/input';
 import { MatSelectModule } from '@angular/material/select';
 import { MatTableModule } from '@angular/material/table';
@@ -57,13 +58,13 @@ const emptyDraft = (): UserDraft => ({
     FormField,
     MatDialogModule,
     MatButtonModule,
+    MatIconModule,
     MatFormFieldModule,
     MatInputModule,
     MatSelectModule,
     MatTableModule,
   ],
   templateUrl: './users.page.html',
-  styleUrl: './users.page.scss',
 })
 export class UsersAdminPage {
   private readonly trpc = inject(TRPC_CLIENT);
